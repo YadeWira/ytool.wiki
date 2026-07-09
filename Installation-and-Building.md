@@ -23,8 +23,8 @@ is faster to skim.
 # 1. native objects (lz4/zstd/xxhash), linked INTO the binary
 bash contrib/build-native-linux.sh
 
-# 2. optional plugins (srep, packjpg, preflate, fast-lzma2, brunsli, packmp3)
-#    as .so files + srep64, loaded at runtime next to the binary
+# 2. optional plugins (srep, packjpg, preflate, fast-lzma2, brunsli, packmp3,
+#    packpng) as .so files + srep64, loaded at runtime next to the binary
 bash contrib/build-plugins-linux.sh
 
 # 3. the ytool binary itself
@@ -36,14 +36,23 @@ fpc -Mdelphi -Sg -O2 -FU.fpcout -Fucompat -Fucommon -Fuprecompressor -Fuio \
 Step 1 and step 3 are both required for a working binary at all; step 2 is optional —
 without it, `ytool` still works with every codec that has a system-library fallback
 (see below) or is built into the binary, but the plugin-only codecs (packJPG, brunsli,
-packMP3, preflate, fast-lzma2 final-stage, srep dedup) stay unavailable.
+packMP3, preflate, fast-lzma2 final-stage, packPNG, srep dedup) stay unavailable.
+
+`packpng` (`libpackpng.so`/`packpng.dll`) is the one plugin **not** built from source
+by this script — [packPNG](https://github.com/YadeWira/packPNG) needs a Rust
+toolchain (cross-compiled) plus a cmake build of kanzi-cpp, much heavier than the
+plain clang++/g++/cmake this script otherwise needs. Since it's the same author's own
+project (not a third-party unknown), the script instead downloads the prebuilt shared
+library from a pinned packPNG GitHub release (`v2.0b` as of this writing) — same
+approach as fetching a source tarball, just further downstream in that project's own
+build pipeline.
 
 ## Windows build
 
 ```bash
 # on Linux: cross-compile everything Windows-side needs
 bash contrib/build-native-windows.sh    # native xxHash object (mingw-w64)
-bash contrib/build-plugins-windows.sh   # 8 plugin DLLs + srep.exe (mingw-w64 + cmake)
+bash contrib/build-plugins-windows.sh   # 9 plugin DLLs + srep.exe (mingw-w64 + cmake)
 # then copy the source tree + the produced .dll/.exe files to a Windows machine
 ```
 ```powershell
