@@ -1,0 +1,253 @@
+# CLI Reference
+
+`ytool` has exactly 8 subcommands. Run `ytool` with no arguments to list them; run
+`ytool <command>` with no further arguments to print that command's own usage.
+
+```
+$ ytool
+ytool - open-source recreation of xtool by Razor12911
+
+Available commands:
+
+  decode
+  erase
+  execute
+  extract
+  find
+  generate
+  precomp
+  replace
+
+Launch program with command to see its usage
+```
+
+| Command | Purpose |
+|---|---|
+| [`precomp`](#precomp) | The core precompressor — detect and re-compress embedded streams |
+| [`decode`](#decode) | Restore data processed by `precomp` (format-polymorphic, see below) |
+| [`generate`](#generate) | Legacy database generator — see [Legacy Toolkit](Legacy-Toolkit) |
+| [`find`](#find) | Legacy stream search — see [Legacy Toolkit](Legacy-Toolkit) |
+| [`erase`](#erase) | Legacy in-place stream blanking — see [Legacy Toolkit](Legacy-Toolkit) |
+| [`replace`](#replace) | Legacy stream replacement — **flaky, see [Legacy Toolkit](Legacy-Toolkit)** |
+| [`extract`](#extract) | Legacy byte-range extraction — see [Legacy Toolkit](Legacy-Toolkit) |
+| [`execute`](#execute) | Parallel external-program execution helper |
+
+> Two commands you will **not** find here — `patch` and `archive` — used to be listed
+> in `--help` but were never wired to any handler; they were removed as dead code. See
+> [Changelog](Changelog#beyond-the-changelog).
+
+## `precomp`
+
+```
+ytool - open-source recreation of xtool by Razor12911
+
+precomp - data precompressor
+
+Usage:
+  ytool precomp [parameters] input output
+
+
+Parameters:
+  -m#  - codecs to use for precompression (separate with "+" if more than one)
+  -c#  - scanning range of precompressor [16mb]
+  -t#  - number of working threads [50p]
+  -d#  - scan depth [0]
+  -dd  - use stream deduplication
+  -l#  - compression level for fast lzma2 (separate params with ":") [0]
+               d# - dictionary size
+  -lm  - low memory mode
+  -s   - skip stream verification
+  -v   - enables verbose mode
+  -df# - set patching threshold to accept streams [5p]
+               l# - patch compression level (1-22) [1]
+  -x#  - extract streams to directory path
+  -dm# - deduplication memory usage limit (#=size) [75p]
+  -db# - decode block size [512mb]
+  -sp# - srep parameters (separate params with ":")
+  -p#  - prefetch cache [0mb]
+  -r#  - reassign streams detected to another codec
+
+  -lz4#, -zstd#, -oodle# - specify custom library name
+```
+
+### Flag notes
+
+- **`-m#`** — the codec/method string. Chain multiple with `+` (e.g. `-mzlib+zstd`).
+  See [Codec Reference](Codec-Reference) for every valid name and the full static list
+  below.
+- **`-dd`** — in-memory deduplication (no external tool needed, works on both
+  platforms). `-dd<N>` (e.g. `-dd1`) instead uses the external `srep`/`srep.exe`
+  dedup helper if present next to the binary — falls back silently to in-memory dedup
+  if it isn't (never a hard failure).
+- **`-l#`** — the *final-stage* compressor (fast-lzma2), applied on top of whatever
+  `-m` already precompressed. `-l0` (the default) disables it.
+- **`-r#`** — if a codec fails to precompress a detected stream, reassign it to a
+  different codec instead of storing it literally. See
+  [Reversibility & Fallback Contract](Reversibility-and-Fallback-Contract).
+- **`-lz4#` / `-zstd#` / `-oodle#`** — point a codec at a specific library file instead
+  of the bundled/system default. `-oodle<path>` is also how you activate the Oodle
+  codec at all, since no library ships with `ytool` (see
+  [Codec Reference](Codec-Reference#oodle)).
+
+### Full static `-m` codec/method name list
+
+```
+zlib, reflate, preflate, png,
+lz4, lz4hc, lz4f,
+lzo1x, lzo2a, lzo1c,
+zstd,
+flac, packjpg, brunsli, jojpeg, packmp3, wavpack,
+lzna, kraken, mermaid, selkie, hydra, leviathan,
+xor, aes, rc4,
+gdeflate,
+none
+```
+
+A few codec units (`PrecompINI`, `PrecompINIEx`, `PrecompSearch`, `PrecompDLL`,
+`PrecompEXE`) register their names **dynamically at runtime** from an external `.ini`
+config matching the binary's own filename, rather than from a fixed list in source —
+those names depend entirely on whatever config file (if any) is shipped alongside your
+binary, and can't be enumerated here.
+
+### Undocumented flags (present in source, not printed by `--help`)
+
+Two flags are parsed by `precomp` but don't appear in its printed usage text:
+
+- **`-e<name>`** — use an external compressor executable (looked up as
+  `<PluginsPath>/<name>`) for the final compression stage instead of the built-in
+  fast-lzma2 (`-l#`). Only activates if the named executable actually exists next to
+  the binary.
+- **`-X<dir>`** — like `-x<dir>` (extract detected streams), but extracts *only*
+  streams that failed to be processed, instead of every detected stream. Recreates
+  xtool's `0.8.5` changelog item — see [Changelog](Changelog).
+
+## `decode`
+
+```
+ytool - open-source recreation of xtool by Razor12911
+
+decode - restores data processed by ytool
+
+Usage:
+  ytool decode input [decode_data] output
+
+Parameters:
+  t# - number of working threads [Threads/2]
+```
+
+`decode` is **format-polymorphic**: it reads a magic 4-byte value at the start of
+`input` and dispatches to the right decoder based on what it finds (`precomp` output,
+or one of the legacy-toolkit formats). See
+[Precomp File Format](Precomp-File-Format) for the exact magic values and dispatch
+logic.
+
+## `generate`
+
+```
+ytool - open-source recreation of xtool by Razor12911
+
+generate - database generator
+
+Usage:
+  ytool generate [parameters] extracted_streams original_data database_output
+
+
+Parameters:
+  -m#  - codec to use for precompression
+  -c#  - scanning range [16mb]
+  -t#  - number of working threads [50p]
+```
+
+Part of the legacy binary-patching toolkit. See [Legacy Toolkit](Legacy-Toolkit) —
+`generate`'s output format is different from `find`'s, and its real consumer in the
+codebase was never conclusively identified.
+
+## `find`
+
+```
+ytool - open-source recreation of xtool by Razor12911
+
+find - search for sectors within files
+
+Usage:
+  ytool find [parameters] extracted_streams original_data [decode_data]
+
+
+Parameters:
+  -c#  - scanning range [16mb]
+  -t#  - number of working threads [50p]
+```
+
+Verified: `find` → `extract` is a real, working, bit-exact chain. See
+[Legacy Toolkit](Legacy-Toolkit).
+
+## `erase`
+
+```
+ytool - open-source recreation of xtool by Razor12911
+
+erase - blank out sectors within files
+
+Usage:
+  ytool erase [parameters] extracted_streams original_data [decode_data]
+
+
+Parameters:
+  -c#  - scanning range [16mb]
+  -t#  - number of working threads [50p]
+```
+
+Runs and finds matches (shares `find`'s search logic); the actual blanking effect
+wasn't independently verified. See [Legacy Toolkit](Legacy-Toolkit).
+
+## `replace`
+
+```
+ytool - open-source recreation of xtool by Razor12911
+
+replace - replace sectors with another within files
+
+Usage:
+  ytool replace [parameters] old_streams new_streams original_data [decode_data]
+
+
+Parameters:
+  -c#  - scanning range [16mb]
+  -t#  - number of working threads [50p]
+```
+
+**Known unreliable** — showed inconsistent exit codes across identical repeated
+invocations in testing. See [Legacy Toolkit](Legacy-Toolkit#replace) before relying on
+this command for anything.
+
+## `extract`
+
+```
+ytool - open-source recreation of xtool by Razor12911
+
+extract - extract sectors from files
+
+Usage:
+  ytool extract decode_data original_data extracted_streams 
+```
+
+No `Parameters:` section — purely positional. Consumes the `decode_data` file that
+`find` (or `erase`) produced. See [Legacy Toolkit](Legacy-Toolkit).
+
+## `execute`
+
+```
+ytool - open-source recreation of xtool by Razor12911
+
+execute - parallel program execution
+
+Usage:
+  ytool execute [parameters] input output [exec_syntax]
+
+
+Parameters:
+  -c#  - chunk size [64mb]
+  -t#  - number of working threads [50p]
+```
+
+Runs an external program over chunked input/output with parallel worker threads.

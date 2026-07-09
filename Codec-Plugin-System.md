@@ -1,0 +1,86 @@
+# Codec Plugin / Dynamic Loading System
+
+Most codecs don't link against their backing library at compile time — they load it
+dynamically at startup, so a missing library degrades gracefully to "codec
+unavailable" instead of a hard crash or link failure.
+
+## `TLibImport`
+
+`common/LibImport.pas`'s `TLibImport` class wraps FPC's `dynlibs` unit
+(`TLibHandle`/`LoadLibrary`), providing a uniform `LoadLib`/`GetProcAddr`/`Loaded`
+interface across Windows and Unix. Every `imports/*.pas` unit follows the same
+skeleton: a module-level `Lib: TLibImport`, an `Init` procedure that tries to load the
+library and resolve its function pointers, and `initialization`/`finalization`
+sections that call `Init`/`Deinit`. A `DLLLoaded: Boolean` flag (checked before any
+codec attempts to use the library) is only set once every function pointer the codec
+actually needs resolved successfully.
+
+## Load order
+
+The exact fallback chain varies slightly per codec but follows this general pattern
+(`imports/ZLibDLL.pas`'s `Init` as the concrete example):
+
+1. **User-specified path** — a CLI flag like `-zlib<path>`, tried first.
+2. **Bundled name** — `PluginsPath + 'zlib1.dll'` (or the codec's equivalent), a file
+   expected to sit next to the `ytool` binary.
+3. **System library** (Unix only) — e.g. `libz.so.1` by soname, via the OS's normal
+   dynamic-linker search path.
+
+At each step, the codec doesn't just check `Lib.Loaded` — it also verifies that a
+known symbol actually resolves (`zlibVersion` for zlib) before considering that step
+successful, since a file loading doesn't guarantee it's the right library.
+
+Some codecs go further: zlib's `Init` inspects `zlibCompileFlags()` to detect whether
+the loaded build uses `stdcall` (a Windows-API-flavored zlib build) or `cdecl`
+(POSIX-flavored), and binds a different set of function pointers accordingly — the
+same *Pascal* code has to work against either ABI depending on what library it finds
+at runtime.
+
+## The `DLLLoaded` gate
+
+Codec units check `DLLLoaded` before registering themselves as available at all — see
+`PrecompMain.pas`'s `CodecAvailable[...]` checks, gated on each `imports/*.pas` unit's
+`DLLLoaded`. If a library never loads, the codec simply never appears as usable via
+`-m`; there's no error dialog or startup failure, `ytool` just runs with fewer codecs.
+
+## Oodle as the dormant-by-design case study
+
+Oodle (`imports/OodleDLL.pas`) is the clearest example of graceful degradation by
+design, not by accident — no Oodle library ships with `ytool` at all (proprietary, no
+legal redistribution), so it is *expected* to stay dormant on a fresh install.
+
+The `0.9.6`-recreated `-oodl#` multi-library loader (see
+[Changelog](Changelog#0906)) tries every candidate in order — each `-oodle<path>` the
+user passed, then default filenames `oo2core_9` down to `oo2core_3`, then
+`oo2ext_9` down to `oo2ext_3` — and accepts the **first one that both loads and
+resolves `Oodle_CheckVersion`**, rather than the pre-`0.9.6` behavior of trying only
+one candidate without validating it was actually a real Oodle library:
+
+```pascal
+// 0.9.6 (-oodl#): se prueban varias librerias oodle EN ORDEN; gana la primera que carga
+// Y resuelve Oodle_CheckVersion. ...
+```
+
+If you legally have an `oo2core`/`oo2ext` DLL/`.so` (e.g. extracted from a game you
+own), drop it next to the binary under one of the default names, or point
+`-oodle<path>` at it directly, and the codec activates immediately with no rebuild
+required.
+
+## Gotcha: FPU exception masking (packJPG / packMP3)
+
+FPC unmasks FPU exceptions by default (unlike a typical C runtime, which masks them).
+packJPG's DCT math and packMP3's IMDCT math both assume the C-runtime-masked mode —
+without a fix, a completely normal floating-point operation inside either library
+raises `SIGFPE` and crashes the whole process the moment that codec runs. The fix is
+one line, applied right after each library successfully loads
+(`imports/PackJPGDLL.pas`, mirrored in `imports/PackMP3DLL.pas`):
+
+```pascal
+if DLLLoaded then
+  SetExceptionMask([exInvalidOp, exDenormalized, exZeroDivide, exOverflow,
+    exUnderflow, exPrecision]);
+```
+
+This is the single most important gotcha for anyone wiring a new floating-point-heavy
+C/C++ library into `ytool` — see
+[Build System Internals](Build-System-Internals) for where else this pattern applies.

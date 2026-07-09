@@ -1,0 +1,159 @@
+# Codec Reference
+
+This page goes deeper than the README's status table: per-codec library source, the
+exact `-m` name(s), binary form per platform, and how "verified" was actually
+established for each. See [CLI Reference](CLI-Reference#full-static--m-codecmethod-name-list)
+for the complete flat name list.
+
+**Verification methodology**, stated once here rather than repeated per codec below:
+every codec's own `Process` step performs a `CompareMem`/hash round-trip check before
+returning success — that's the reversibility contract itself (see
+[Reversibility & Fallback Contract](Reversibility-and-Fallback-Contract)), true for
+every codec regardless of platform. Beyond that self-check, each codec listed as
+"✅ verified" below was additionally exercised through `precomp`+`decode` end-to-end on
+real or synthetic sample data on the platform(s) marked, with the final decoded output
+byte-compared against the original — not just "compiles" or "the internal self-check
+passed once."
+
+## zlib / deflate / preflate / png
+
+- **`-m` names**: `zlib`, `reflate`, `preflate`, `png`
+- **Library**: zlib (system, always available); [deus-libri/preflate](https://github.com/deus-libri/preflate)
+  improves reconstruction of raw-deflate streams from *any* encoder's settings, not
+  just zlib's own.
+- **PNG** isn't a separate compression library — it's zlib/preflate applied to a PNG
+  file's `IDAT` chunk stream specifically.
+- **Linux**: `libz.so.1` (system) + `libpreflate.so` (plugin build). **Windows**: zlib
+  built into the binary + `preflate_dll.dll`.
+- Verified ✅ Linux, ✅ Windows.
+
+## LZ4 (`lz4`, `lz4hc`, `lz4f`)
+
+- **Library**: liblz4, **built into the binary itself** as a native C object on both
+  platforms (not dynamically loaded, unlike most other codecs) — see
+  [Installation and Building](Installation-and-Building#runtime-library-resolution).
+- Verified ✅ Linux, ✅ Windows.
+
+## Zstandard (`zstd`)
+
+- **Library**: libzstd, also built into the binary as a native object.
+- Verified ✅ Linux, ✅ Windows.
+
+## LZO (`lzo1x`, `lzo2a`, `lzo1c`)
+
+- **Library**: [Oberhumer LZO](https://www.oberhumer.com/opensource/lzo/) 2.10.
+- **Linux**: system `liblzo2.so.2`. **Windows**: `lzo2.dll` (cross-compiled from the
+  official tarball).
+- A regression fixed this session: `LZORestore`'s `lzo1c` branch had a copy-paste bug
+  calling `lzo2a_999_compress` instead of `lzo1c_999_compress` (the two produce
+  different bitstreams, so decode could never round-trip an `lzo1c` stream correctly).
+  Fixed and verified against the real library.
+- Verified ✅ Linux, ✅ Windows.
+
+## JPEG — packJPG (`packjpg`)
+
+- **Library**: [packJPG](https://github.com/packjpg/packJPG).
+- **Linux**: `libpackjpg.so`. **Windows**: `packjpg_dll.dll`.
+- **Gotcha**: FPC unmasks FPU exceptions by default; packJPG's DCT math assumes the
+  IEEE-masked mode C programs normally get, so without a fix it SIGFPEs and crashes.
+  Fixed via `SetExceptionMask(...)` right after the library loads
+  (`imports/PackJPGDLL.pas`) — see [Codec Plugin System](Codec-Plugin-System).
+- Verified ✅ Linux, ✅ Windows.
+
+## JPEG (alternative) — brunsli (`brunsli`)
+
+- **Library**: [google/brunsli](https://github.com/google/brunsli) (+ brotli, vendored
+  as a build dependency).
+- **Linux**: `libbrunsli.so`. **Windows**: `brunsli.dll` (cmake+mingw-w64, linking only
+  the library targets — the upstream test suite uses gtest and can't run cross-host,
+  so it's excluded from the build entirely, not just skipped).
+- Verified ✅ Linux, ✅ Windows.
+
+## MP3 (`packmp3`)
+
+- **Library**: [packjpg/packMP3](https://github.com/packjpg/packMP3) v1.0g — the
+  **original upstream project**, not a fork.
+- **Linux**: `libpackmp3.so`. **Windows**: `packmp3_dll.dll`.
+- **Gotcha**: same FPU-exception-masking fix as packJPG (`imports/PackMP3DLL.pas`).
+  Also: on Windows, the actual `pmplib_*` function bodies are compiled out entirely
+  unless `-DBUILD_LIB` is passed (they live inside `#if defined(BUILD_LIB)` in the
+  `.cpp`, not just the header) — an easy silent-failure trap if you're compiling by
+  hand instead of using `build-plugins-windows.sh`.
+- Verified ✅ Linux, ✅ Windows.
+
+## FLAC / WAV (`flac`)
+
+- **Library**: [xiph/flac](https://github.com/xiph/flac).
+- **Linux**: system `libFLAC.so` (no plugin build needed). **Windows**:
+  `libFLAC_dynamic.dll` (cmake+mingw-w64, multithreading disabled to simplify the
+  cross-compile — irrelevant for this use case, which processes one stream at a time).
+- Verified ✅ Linux, ✅ Windows.
+
+## WavPack / WAV (`wavpack`)
+
+- **Library**: [dbry/WavPack](https://github.com/dbry/WavPack).
+- **Linux**: system `libwavpack.so.1` (no plugin build needed). **Windows**:
+  `wavpackdll.dll` (cmake+mingw-w64).
+- Unlike FLAC, xtool's own changelog only ever mentioned WavPack as an *external
+  plugin transfer target* (0.8.6) — ytool built it as a genuine first-class codec
+  instead. See [Changelog](Changelog#beyond-the-changelog).
+- Verified ✅ Linux, ✅ Windows.
+
+## fast-lzma2 (final-stage compressor, `-l#`)
+
+- **Library**: [conor42/fast-lzma2](https://github.com/conor42/fast-lzma2).
+- Not selected via `-m` — it's the internal engine behind `precomp`'s `-l#` flag,
+  applied as a final compression pass over whatever `-m` already produced.
+- **Linux**: `libfast-lzma2.so`. **Windows**: `fast-lzma2.dll` (`-DFL2_DLL_EXPORT=1`).
+- Verified ✅ Linux, ✅ Windows.
+
+## Deduplication, in-memory (`-dd`)
+
+- No external dependency — implemented directly in `PrecompMain.pas`.
+- Works identically on both platforms with no extra setup.
+- Verified ✅ Linux, ✅ Windows.
+
+## Deduplication, external (`-dd<N>`, srep)
+
+- **Library**: [Intensity/srep](https://github.com/Intensity/srep).
+- **Linux**: `srep64`. **Windows**: `srep.exe` — the upstream fork only shipped a Unix
+  build; the Windows build needed a from-scratch Win32 threading backend (adapted from
+  the public-domain LZMA SDK, same API srep already expected), `-DUNICODE`/`-D_UNICODE`,
+  `-lole32 -luuid`, and a filename-case shim for `<ShObjIdl.h>`. Full story in
+  [Build System Internals](Build-System-Internals#srep-windows-port).
+- Verified ✅ Linux, ✅ Windows — including a same-input size comparison between
+  platforms (186791 bytes on Windows vs 186737 on Linux for an identical duplicate-heavy
+  test file, both bit-exact) confirming it's genuinely the same algorithm on both, not
+  a divergent reimplementation.
+- If the `srep64`/`srep.exe` binary isn't present next to `ytool`, `-dd<N>` silently
+  falls back to in-memory dedup rather than failing — always reversible either way.
+
+## Closed / unavailable codecs
+
+### Oodle
+
+- **`-m` names** (registered, but require the codec to be active): `lzna`, `kraken`,
+  `mermaid`, `selkie`, `hydra`, `leviathan`.
+- Proprietary (RAD Game Tools / Epic). No library ships with `ytool` — the *loader* is
+  open-source and ready (`imports/OodleDLL.pas`, plus a `0.9.6`-recreated `-oodl#`
+  multi-library-attempt loader), but it stays permanently dormant unless you legally
+  supply your own `oo2core`/`oo2ext` DLL/`.so` via `-oodle<path>` or by placing it next
+  to the binary. Investigated whether an open-source encoder exists that could replace
+  this entirely: it doesn't — the only open reimplementations decode-only or are pinned
+  to one specific Oodle version's bitstream (not general enough to round-trip arbitrary
+  real-world Oodle streams), so a self-contained open build is not possible.
+
+### TAK
+
+- No open-source **encoder** exists anywhere — only a reverse-engineered decoder
+  (in FFmpeg). Since `decode(precomp(x))==x` requires re-encoding to verify, and there
+  is nothing to re-encode with, TAK cannot be supported in an open build at all,
+  period — not even in a dormant/loader-ready state like Oodle.
+
+### `jojpeg`
+
+- Registered as a codec name in `precompressor/PrecompMedia.pas`'s `MediaCodecs` array,
+  but no known public source exists for the actual `jojpeg_dll`/`jojpeg_dll.dll`
+  library it would load — same situation as Oodle (dormant, no library ships), except
+  there's no legal path for a user to supply one either, since it isn't clear the
+  library is legitimately obtainable at all.

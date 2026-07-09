@@ -1,1 +1,73 @@
-Welcome to the ytool wiki!
+# ytool
+
+**ytool** is an open-source recreation of **xtool**, the data precompressor originally
+written by [Razor12911](https://github.com/Razor12911). It's an in-place refactor of
+xtool's last open-source snapshot (`0.7.9` / `ES_R54`), migrated from Delphi to **Free
+Pascal (FPC 3.2.2, `{$mode delphi}`)**, running natively on **Linux and Windows**.
+
+A precompressor scans a file for embedded compressed/encoded streams (zlib, JPEG,
+FLAC/WAV, MP3, LZ4, ...), decompresses them to their raw form, and re-compresses that
+raw form with a stronger general-purpose compressor. The result is a smaller archive
+than running a plain compressor over the original file, and `decode` reverses the whole
+pipeline back to the exact original bytes.
+
+> **The one invariant that matters: `decode(precomp(x)) == x`, always, bit-exact.**
+> Every codec verifies its own round-trip before trusting a precompressed stream; on
+> any failure the stream falls back to being stored literally. See
+> [Reversibility & Fallback Contract](Reversibility-and-Fallback-Contract) for the
+> mechanism.
+
+For the quick-start build/usage commands, see the
+[repo README](https://github.com/YadeWira/ytool/blob/fpc-migration/README.md) — this
+wiki goes deeper: full CLI reference, per-codec verification detail, on-disk format
+internals, build-script rationale, and project history.
+
+## At a glance
+
+| | Linux | Windows |
+|---|---|---|
+| Core codecs (zlib, LZ4, Zstandard, LZO, JPEG, audio, MP3) | ✅ | ✅ |
+| Dedup, in-memory (`-dd`) | ✅ | ✅ |
+| Dedup, external (`-dd<N>`, srep) | ✅ | ✅ |
+| Oodle | 🔒 dormant without your own `oo2core`/`oo2ext` | same |
+| TAK, `jojpeg` | ❌ no open-source encoder/source exists | same |
+
+Full detail: [Codec Reference](Codec-Reference).
+
+## Wiki map
+
+- **Getting Started** — [build instructions](Installation-and-Building) beyond the
+  README's copy-paste block: the *why* behind every build-script gotcha.
+- **Reference** — the [full CLI](CLI-Reference) for all 8 subcommands, a
+  [per-codec deep dive](Codec-Reference), the [on-disk file format](Precomp-File-Format),
+  and honest documentation of the [legacy find/erase/replace toolkit](Legacy-Toolkit)'s
+  real verification status.
+- **Architecture** — [how the codebase is organized](Architecture-Overview), the
+  [reversibility mechanism](Reversibility-and-Fallback-Contract), the
+  [plugin-loading system](Codec-Plugin-System), [build-script internals](Build-System-Internals),
+  and the [test suite](Testing-and-Regression-Suite).
+- **Project History** — [ytool's relationship to xtool](Relationship-to-xtool), the
+  [changelog](Changelog) of what's been recreated, a single
+  [known-issues list](Known-Issues-and-Limitations), an [FAQ](FAQ), and
+  [what's in each release](Releases-and-Downloads).
+- **Contributing** — [how to build and test a change](Contributing), and the
+  [third-party license table](Licensing-and-Third-Party-Attribution) for every vendored
+  dependency.
+
+## Project status
+
+Current version reference: **v0.9.7** (recreates xtool's own changelog up to that
+version — see [Changelog](Changelog)). Prebuilt binaries for Linux and Windows are on
+the [Releases page](https://github.com/YadeWira/ytool/releases) — see
+[Releases & Downloads](Releases-and-Downloads) for exactly what's included and how it
+was verified.
+
+## Getting help
+
+Bug reports and questions: [GitHub Issues](https://github.com/YadeWira/ytool/issues)
+(Discussions is not enabled on this repo). Check the [FAQ](FAQ) and
+[Known Issues](Known-Issues-and-Limitations) first.
+
+---
+*ytool is an independent community continuation, not affiliated with or endorsed by the
+original xtool author.*

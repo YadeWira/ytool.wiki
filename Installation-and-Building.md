@@ -1,0 +1,114 @@
+# Installation and Building
+
+Prebuilt binaries are on the [Releases page](https://github.com/YadeWira/ytool/releases)
+(see [Releases & Downloads](Releases-and-Downloads)). This page covers building from
+source, including *why* each build step exists — for the raw copy-paste commands with
+no explanation, the [README](https://github.com/YadeWira/ytool/blob/fpc-migration/README.md)
+is faster to skim.
+
+## Prerequisites
+
+**Linux**: FPC 3.2.2+, a C compiler (`clang++` or `g++`), `git`, `cmake` (for brunsli).
+
+**Windows**: two phases, on two different machines/toolchains —
+1. Cross-compile the native objects and plugin libraries **from Linux** using
+   `x86_64-w64-mingw32-gcc`/`g++` and `cmake`.
+2. Compile the actual `ytool.exe` **on Windows** with FPC/Lazarus 3.2.2 (there is no
+   Linux→Windows cross-compiler for this codebase's full dependency set — see
+   [Build System Internals](Build-System-Internals) for why).
+
+## Linux build
+
+```bash
+# 1. native objects (lz4/zstd/xxhash), linked INTO the binary
+bash contrib/build-native-linux.sh
+
+# 2. optional plugins (srep, packjpg, preflate, fast-lzma2, brunsli, packmp3)
+#    as .so files + srep64, loaded at runtime next to the binary
+bash contrib/build-plugins-linux.sh
+
+# 3. the ytool binary itself
+fpc -Mdelphi -Sg -O2 -FU.fpcout -Fucompat -Fucommon -Fuprecompressor -Fuio \
+  -Fuimports -Fusources -Fucontrib/mORMot -Fucontrib/LZ4Delphi -Fucontrib/ZSTD4Delphi \
+  -Fucontrib/XXHASH4Delphi -Fucontrib/ParseExpression -oytool ytool.dpr
+```
+
+Step 1 and step 3 are both required for a working binary at all; step 2 is optional —
+without it, `ytool` still works with every codec that has a system-library fallback
+(see below) or is built into the binary, but the plugin-only codecs (packJPG, brunsli,
+packMP3, preflate, fast-lzma2 final-stage, srep dedup) stay unavailable.
+
+## Windows build
+
+```bash
+# on Linux: cross-compile everything Windows-side needs
+bash contrib/build-native-windows.sh    # native xxHash object (mingw-w64)
+bash contrib/build-plugins-windows.sh   # 8 plugin DLLs + srep.exe (mingw-w64 + cmake)
+# then copy the source tree + the produced .dll/.exe files to a Windows machine
+```
+```powershell
+# on Windows, with FPC/Lazarus 3.2.2 installed:
+pwsh -File contrib\winbuild.ps1
+```
+
+`winbuild.ps1` runs the same FPC flags as the Linux build (adjusted for `\` paths) and
+defensively renames the output if FPC drops the `.exe` extension from `-o` (a real,
+observed FPC-on-Windows quirk — see
+[Build System Internals](Build-System-Internals#winbuildps1)).
+
+## Runtime library resolution
+
+Several codecs load their backing library dynamically at startup via `TLibImport`
+(FPC's `dynlibs`, see [Codec Plugin System](Codec-Plugin-System)). Load order is:
+1. a user-specified path (e.g. `-zlib<path>`, `-zstd<path>`, `-lz4<path>`,
+   `-oodle<path>`),
+2. a bundled file next to the binary (the Windows `.dll` name),
+3. **on Linux only**, a system library by soname.
+
+| Codec | Bundled name (Windows) | System fallback (Linux) |
+|---|---|---|
+| zlib | `zlibwapi.dll` | `libz.so.1` |
+| Zstandard | `libzstd.dll` | `libzstd.so.1` (also built into the binary as a native object) |
+| LZ4 | `liblz4.dll` | `liblz4.so.1` (also built into the binary) |
+| LZO | `lzo2.dll` | `liblzo2.so.2` |
+| FLAC | `libFLAC_dynamic.dll` | `libFLAC.so` (system, no plugin build needed on Linux) |
+| WavPack | `wavpackdll.dll` | `libwavpack.so.1` (system, no plugin build needed on Linux) |
+
+zstd and LZ4 are the odd ones out: they're **built into the `ytool` binary itself** as
+native C objects (step 1 of the build, both platforms) — the `.so`/`.dll` fallback
+above only applies if you deliberately pass `-zstd<path>`/`-lz4<path>` to load a
+*different* build instead of the one baked in.
+
+Plugin-only codecs (packJPG, brunsli, packMP3, preflate, fast-lzma2, srep) have **no
+system-library fallback at all** on either platform — they only work if step 2's build
+script produced the matching `.so`/`.dll`/`.exe` next to the binary. Oodle never has a
+bundled or system fallback; see [Codec Reference](Codec-Reference#oodle) for why.
+
+## Verifying your build
+
+```bash
+tests/regression.sh              # rebuilds + runs the full corpus, must print 0 FAIL
+NO_BUILD=1 tests/regression.sh   # skip the rebuild, test the binary that's already there
+```
+
+See [Testing & Regression Suite](Testing-and-Regression-Suite) for exactly what's
+covered and how many round-trips run.
+
+## Troubleshooting
+
+- **"no existe el fichero o el directorio" for `.so`/`.dll` files, or a codec silently
+  reports unavailable**: run the matching `build-plugins-*.sh` script — most codecs
+  beyond zlib/zstd/lz4/lzo/FLAC/WavPack need it (see the table above).
+- **`SIGFPE`/crash inside a media codec (packjpg, packmp3)**: this is a known FPC↔C
+  interop gotcha (FPC unmasks FPU exceptions that these libraries' floating-point code
+  assumes stay masked) — already fixed in `imports/PackJPGDLL.pas`/`PackMP3DLL.pas` via
+  `SetExceptionMask(...)` right after the library loads. If you see this, you're likely
+  running against a stale/manually-built library that skipped that fix — rebuild via
+  the provided scripts rather than compiling the upstream source directly.
+- **Windows cross-compile link errors mentioning `__imp_Co*` (COM)**: srep's Windows
+  build needs `-lole32 -luuid`; already wired into `build-plugins-windows.sh` — if
+  you're invoking the compiler by hand, add those flags.
+- **`#error "You must define OS!"` compiling srep for Windows**: needs `-DFREEARC_WIN`;
+  already in the build script.
+- **FPC drops `.exe` from `-o` on Windows**: cosmetic, `winbuild.ps1` already renames
+  the output; harmless if you're driving FPC yourself, just rename manually.
