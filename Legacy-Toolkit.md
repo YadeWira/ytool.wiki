@@ -23,15 +23,21 @@ run `find` against the same original file, then `extract` using the `decode_data
 See [Precomp File Format](Precomp-File-Format#legacy-toolkit-formats-contrast) for the
 exact record format.
 
-## `erase` (partially verified)
+## `erase` (verified, bit-exact)
 
 `erase [parameters] extracted_streams original_data [decode_data]` shares `find`'s
-underlying search logic (confirmed by reading the source: the matching code is nearly
-identical) — it ran and correctly located the same matches `find` did in testing.
-**The actual erase/blanking effect on `original_data` was not independently
-verified** — i.e. it wasn't confirmed that the bytes at the matched positions are
-correctly zeroed/removed in the output. Treat "finds the right streams" as confirmed
-and "erases them correctly" as unconfirmed.
+underlying search logic — it correctly locates the same matches `find` does. Unlike
+`find`, it's **destructive**: it opens `original_data` itself (not a copy) and does
+`SStream.Fill(0, PEntry.Size)` at each match position, overwriting those exact byte
+ranges with zeros in place (`io/IOErase.pas:320-333`). It does not truncate, does not
+shift any bytes, and the file's size is unchanged.
+
+**Verified end-to-end**: extracted 6 zlib streams (~4KB each) from a 144KB test file
+with `precomp -x`, ran `find` on a copy to confirm the same positions, then ran `erase`
+on that copy and diffed it byte-by-byte against the untouched original. Every changed
+byte fell exactly inside one of the 6 matched ranges (zero diffs outside them), every
+byte inside those ranges was `0x00`, and the file size was identical before and after.
+`erase` does exactly what its name says, nothing more, nothing less.
 
 ## `generate` (consumer identified: `precompressor/PrecompSearch.pas`)
 
@@ -105,7 +111,8 @@ tools.
 
 ## Bottom line
 
-Only `find` → `extract` should be considered production-verified. `erase` and
-`generate` are "runs, does something plausible, not independently confirmed correct."
-`replace` has an observed, unresolved reliability issue. Cross-referenced in
+`find` → `extract` and `erase` should both be considered production-verified.
+`generate` runs correctly but serves a different consumer than `find`/`erase`/`replace`
+(see above — it's not part of this toolkit's own manifest format). `replace` has an
+observed, unresolved reliability issue. Cross-referenced in
 [Known Issues & Limitations](Known-Issues-and-Limitations).
