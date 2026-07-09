@@ -99,7 +99,6 @@ zstd,
 flac, packjpg, brunsli, jojpeg, packmp3, wavpack,
 lzna, kraken, mermaid, selkie, hydra, leviathan,
 xor, aes, rc4,
-gdeflate,
 none
 ```
 

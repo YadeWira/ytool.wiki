@@ -69,9 +69,16 @@ pattern minus the old/new matching logic that's unique to `replace`.
 chunked input, in parallel across worker threads, capturing stdin/stdout. This is a
 general-purpose "run any external tool over my data in parallel chunks" helper, mostly
 independent of the reversibility concerns above since it's just a process-execution
-harness, not a codec. Verification here was limited to confirming the subcommand
-dispatches and runs without crashing — it wasn't stress-tested with a variety of real
-external tools.
+harness, not a codec.
+
+**Broken on Linux**: it calls into `common/Utils.pas`'s `Exec`/`ExecStdin`/
+`ExecStdout`/`ExecStdio` family, which raises an exception outright on that platform
+(unported Windows `CreateProcess`/pipe code — see [Known Issues and
+Limitations](Known-Issues-and-Limitations#external-process-execution-is-broken-on-linux)).
+The `-e<exe>` external-codec mechanism in the precompressor shares the exact same root
+cause. On Windows, verification was limited to confirming the subcommand dispatches
+and runs without crashing — it wasn't stress-tested with a variety of real external
+tools.
 
 ## Bottom line
 
