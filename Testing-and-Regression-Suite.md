@@ -7,7 +7,7 @@ combination that matters, and exits non-zero the instant any round-trip fails.
 ## Synthetic corpus: `gen_corpus.py`
 
 Deterministic (fixed seed, xorshift64 PRNG — same corpus every run) generator
-producing 11 files, each targeting a specific code path:
+producing 16 files, each targeting a specific code path:
 
 | File | Targets |
 |---|---|
@@ -22,6 +22,15 @@ producing 11 files, each targeting a specific code path:
 | `23_dup_streams.bin` | 30 distinct zlib streams × 3 identical copies each — exercises `-dd` deduplication |
 | `30_over_chunk_20m.bin` | ~20MB of zlib streams, deliberately crosses the 16MB chunk boundary |
 | `60_wav_pcm.bin` | Synthetic RIFF/WAV PCM — exercises the FLAC/WavPack lossless audio codecs |
+| `61_png_min.bin` | PNG container, pixel data is pure noise — exercises the classic `-mpng` (deflate re-encode, doesn't care about pixel structure) |
+| `62_png_photo.bin` | PNG container with a real gradient (spatial correlation) — exercises `-mpackpng` (WebP-lossless) for real; noise like `61_png_min.bin` would always lose to literal and give hollow coverage |
+| `70_lz4f.bin` *(optional)* | Real LZ4 frame — needs the python `lz4` module on the corpus-generating machine |
+| `71_jpeg_min.bin` *(optional)* | Real baseline JPEG — needs Pillow |
+| `72_mp3_min.bin` *(optional)* | Real CBR MP3 with LAME tag — needs the `lame` CLI |
+
+The three "optional" files degrade gracefully: if the generating tool isn't present,
+the file simply isn't written and its methods run over one fewer corpus file (still
+reversible, just without real coverage for that specific codec on that machine).
 
 ## Real-format seed corpus: `testdata/`
 
@@ -32,26 +41,38 @@ regression run.
 
 ## `regression.sh`
 
-**`METHODS`** — 9 method strings tested against **every** corpus file:
+**`METHODS`** — 20 method strings tested against **every** corpus file:
 
 ```
-""  "-mzlib"  "-mzlib+zstd"  "-mzlib -dd"  "-mzlib -dd1"  "-mzlib -r zstd"
+""  "-mzlib"  "-mzlib+zstd"  "-mzlib -dd"  "-mzlib -dd1"
+"-mzlib -r zstd"  "-mzlib -r xor"  "-mzlib -r aes"  "-mzlib -r rc4"
 "-mlzo1x"  "-mwavpack"  "-mflac"
+"-mpng"  "-mpackpng"  "-mpreflate"  "-mreflate"
+"-mlz4f"  "-mpackjpg"  "-mbrunsli"  "-mpackmp3"
 ```
 
 (`-dd` exercises in-memory dedup; `-dd1` exercises the external `srep`/`srep.exe`
 dedup helper — falls back silently to in-memory dedup if the binary isn't present,
-still reversible either way; `-r zstd` exercises the reassign-on-failure fallback;
-`-mlzo1x`/`-mwavpack`/`-mflac` exercise their respective codecs specifically.)
+still reversible either way; `-r zstd`/`-r xor`/`-r aes`/`-r rc4` exercise the
+reassign mechanism — the only way to exercise `PrecompCrypto.pas` at all, since its
+own `Scan1` is a no-op; `-mreflate` degrades to 0 streams if `libreflate` isn't
+present, same graceful-degrade criterion as `-dd1` with `srep`.)
 
-**Combination count**: 11 corpus files × 9 methods = **99 baseline round-trips**.
+**Baseline combination count**: 16 corpus files × 20 methods = **320 round-trips**.
 
 If `gcc` + `liblzo2` are available, the script additionally compiles `tests/lzo_gen.c`
-on the fly to synthesize a 12th corpus file, `50_lzo1x.bin` — a real, detectable
+on the fly to synthesize a 17th corpus file, `50_lzo1x.bin` — a real, detectable
 `lzo1x` stream (the codec had no dedicated test coverage before this was added) — for
-**+9 more (108 total)**. Under `FULL=1`, a 13th file — a 300MB slice of
+**+20 more (340 total)**. Under `FULL=1`, an 18th file — a 300MB slice of
 `test-files2.tar` (a large, gitignored real-world sample tarball, not committed) — adds
-**+9 more (117 total)**.
+**+20 more (360 total)**.
+
+Not every method achieves *real* coverage on every file — e.g. `-mlz4f` detects the
+LZ4F magic on `70_lz4f.bin` but the re-encode doesn't reproduce the frame byte-for-byte,
+so it falls back to the safe literal path (still reversible, just not a full codec
+exercise). This is a known, documented limitation, not a bug — see the comments at the
+top of `tests/regression.sh` for the current per-method coverage breakdown, since that
+detail changes more often than this page and the script is the source of truth.
 
 ## Environment toggles
 
@@ -60,7 +81,7 @@ on the fly to synthesize a 12th corpus file, `50_lzo1x.bin` — a real, detectab
   not executable.
 - **`FULL=1`** — additionally include the 300MB real-world slice described above.
 - **Default** (neither set) — rebuilds native objects + the FPC binary, then runs only
-  the synthetic corpus (99–108 combinations depending on `lzo_gen.c` availability).
+  the synthetic corpus (320–340 combinations depending on `lzo_gen.c` availability).
 
 ## Running it
 

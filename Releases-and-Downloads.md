@@ -4,12 +4,13 @@ All releases are on the [GitHub Releases page](https://github.com/YadeWira/ytool
 
 ## Current release: `v0.9.7` (pre-release)
 
-Two assets:
+Two assets (updated after the `-mpackpng` codec was added — see
+[Codec Reference](Codec-Reference#png-family-alternative--packpng-packpng)):
 
-- **`ytool-linux-x64.tar.gz`** — the `ytool` binary + every buildable plugin `.so` +
-  `srep64`.
-- **`ytool-windows-x64.zip`** — `ytool.exe` + every buildable plugin `.dll` + `srep.exe`
-  + `zlib1.dll`.
+- **`ytool-linux-x64.tar.gz`** — the `ytool` binary + every buildable plugin `.so`
+  (including `libpackpng.so`) + `srep64`.
+- **`ytool-windows-x64.zip`** — `ytool.exe` + every buildable plugin `.dll` (including
+  `packpng.dll`) + `srep.exe` + `zlib1.dll`.
 
 Neither includes Oodle (never shipped, proprietary) or `jojpeg` (no known source) —
 see [Known Issues & Limitations](Known-Issues-and-Limitations#unavailable-codecs).

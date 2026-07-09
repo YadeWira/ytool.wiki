@@ -27,6 +27,28 @@ passed once."
   built into the binary + `preflate_dll.dll`.
 - Verified ✅ Linux, ✅ Windows.
 
+## PNG family (alternative) — packPNG (`packpng`)
+
+- **Library**: [packPNG](https://github.com/YadeWira/packPNG) (same author as `ytool`,
+  sibling project) — preflate + WebP-lossless (`TCIP` backend), a real 2-D image codec
+  applied to the un-filtered pixels, not just deflate re-encoding of the raw `IDAT`
+  bytes the way the classic `-mpng` above does.
+- **Linux**: `libpackpng.so`. **Windows**: `packpng.dll`.
+- Covers PNG and JNG (own signature, same chunk structure, ends at `IEND` same as
+  PNG) — detected by walking `[length+type+data+crc]` chunks with CRC32 validation
+  until `IEND`, to find the exact size of an embedded container inside a larger
+  arbitrary file. **APNG is not yet covered** by this container-size walker (it
+  reuses the same PNG chunk structure but wasn't specifically tested). **MNG is
+  intentionally excluded**: it ends at `MEND`, not `IEND`, and packPNG's own CLI never
+  needed to detect that boundary inside a larger blob (it always gets a whole
+  standalone file) — writing that boundary parser from scratch was deferred rather
+  than risked.
+- **Ratio**: ~45.7% on real-world PNGs vs. the classic `-mpng`'s ~100% (i.e. almost no
+  gain) on the same corpus — the classic codec only re-encodes the already-optimally
+  -compressed deflate stream, while `packpng` models the actual pixels.
+- Verified ✅ Linux (16/16 real-world PNGs from packPNG's own benchmark set,
+  bit-exact), ✅ Windows (VM round-trip on a real PNG, bit-exact).
+
 ## LZ4 (`lz4`, `lz4hc`, `lz4f`)
 
 - **Library**: liblz4, **built into the binary itself** as a native C object on both
