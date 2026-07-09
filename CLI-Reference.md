@@ -1,6 +1,6 @@
 # CLI Reference
 
-`ytool` has exactly 8 subcommands. Run `ytool` with no arguments to list them; run
+`ytool` has exactly 9 subcommands. Run `ytool` with no arguments to list them; run
 `ytool <command>` with no further arguments to print that command's own usage.
 
 ```
@@ -9,6 +9,7 @@ ytool - open-source recreation of xtool by Razor12911
 
 Available commands:
 
+  analyze
   decode
   erase
   execute
@@ -23,6 +24,7 @@ Launch program with command to see its usage
 
 | Command | Purpose |
 |---|---|
+| [`analyze`](#analyze) | **ytool-exclusive, no xtool equivalent** — try every codec on a file and recommend a `-m` combination |
 | [`precomp`](#precomp) | The core precompressor — detect and re-compress embedded streams |
 | [`decode`](#decode) | Restore data processed by `precomp` (format-polymorphic, see below) |
 | [`generate`](#generate) | Legacy database generator — see [Legacy Toolkit](Legacy-Toolkit) |
@@ -31,6 +33,37 @@ Launch program with command to see its usage
 | [`replace`](#replace) | Legacy stream replacement — **flaky, see [Legacy Toolkit](Legacy-Toolkit)** |
 | [`extract`](#extract) | Legacy byte-range extraction — see [Legacy Toolkit](Legacy-Toolkit) |
 | [`execute`](#execute) | Parallel external-program execution helper |
+
+## `analyze`
+
+`analyze input` — **exclusive to `ytool`, no equivalent in xtool.** Tries every codec
+with its own independent stream detection (`zlib`, `reflate`, `preflate`, `lz4`,
+`lz4hc`, `lz4f`, `lzo1x`, `lzo2a`, `lzo1c`, `zstd`, `flac`, `wavpack`, `packjpg`,
+`brunsli`, `packmp3`, `packpng`, `png`) against the input file with a **real
+compression pass each** (not just signature detection), reports the resulting size
+and ratio per codec, and recommends a `-m` combination for `precomp`. Excludes
+codecs that only activate via `-r` reassign (`xor`/`aes`/`rc4`, since `PrecompCrypto`'s
+own detection is a no-op) and codecs needing a proprietary library not bundled by
+default (`jojpeg`, the Oodle family).
+
+Produces no output file — console report only.
+
+**Implementation note**: each trial runs as a separate child process (`ytool precomp
+-m<codec> input <tempfile>`, size read back and tempfile discarded), not by calling
+the encode pipeline directly in-process multiple times. That pipeline
+(`PrecompMain.Encode`) was found to assume it's called at most once per process — a
+global flag (`EncFreed`) and several `TMemoryStream`/`TDataStore` globals are never
+reset between calls, so a second in-process call reliably crashes with an access
+violation. The `EncFreed` reset was fixed anyway (harmless, correct regardless), but
+the deeper assumption — that a whole pipeline of once-per-process globals would need
+auditing to make truly re-entrant — was too large a change for this feature, so
+`analyze` sidesteps it entirely by reusing the same battle-tested single-shot
+`precomp` path per trial, via a subprocess.
+
+If two or more winning codecs compete for the *same* stream (e.g. `packjpg` and
+`brunsli` both handle JPEG), the naive union of "all individual winners" isn't always
+better than the single best one — `analyze` runs the combined trial too and picks
+whichever of the two (combined vs. best single) actually produced the smaller output.
 
 > Two commands you will **not** find here — `patch` and `archive` — used to be listed
 > in `--help` but were never wired to any handler; they were removed as dead code. See

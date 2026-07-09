@@ -38,7 +38,7 @@ Full detail: [Codec Reference](Codec-Reference).
 
 - **Getting Started** — [build instructions](Installation-and-Building) beyond the
   README's copy-paste block: the *why* behind every build-script gotcha.
-- **Reference** — the [full CLI](CLI-Reference) for all 8 subcommands, a
+- **Reference** — the [full CLI](CLI-Reference) for all 9 subcommands, a
   [per-codec deep dive](Codec-Reference), the [on-disk file format](Precomp-File-Format),
   and honest documentation of the [legacy find/erase/replace toolkit](Legacy-Toolkit)'s
   real verification status.
