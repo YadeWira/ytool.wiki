@@ -74,7 +74,12 @@ passed once."
 
 ## JPEG — packJPG (`packjpg`)
 
-- **Library**: [packJPG](https://github.com/packjpg/packJPG).
+- **Library**: [packJPG](https://github.com/YadeWira/packJPG) — the `ytool` author's
+  own fork (v4.0e), **not** the original [packjpg.encode.su](http://packjpg.encode.su)
+  release; built from that fork by `contrib/build-plugins-linux.sh`/`-windows.sh`
+  (`git clone https://github.com/YadeWira/packJPG`). Licensed LGPL v3 in the fork —
+  see [Licensing and Third-Party Attribution](Licensing-and-Third-Party-Attribution#copyleft-components-fastmm4-avx-and-packjpg)
+  for why that's fine (loaded as a separate runtime library, not statically linked).
 - **Linux**: `libpackjpg.so`. **Windows**: `packjpg_dll.dll`.
 - **Gotcha**: FPC unmasks FPU exceptions by default; packJPG's DCT math assumes the
   IEEE-masked mode C programs normally get, so without a fix it SIGFPEs and crashes.
