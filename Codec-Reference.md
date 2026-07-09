@@ -34,19 +34,20 @@ passed once."
   applied to the un-filtered pixels, not just deflate re-encoding of the raw `IDAT`
   bytes the way the classic `-mpng` above does.
 - **Linux**: `libpackpng.so`. **Windows**: `packpng.dll`.
-- Covers PNG, JNG, and MNG — detected by walking `[length+type+data+crc]` chunks with
-  CRC32 validation to find the exact size of an embedded container inside a larger
-  arbitrary file. PNG/JNG terminate at `IEND`; MNG terminates at `MEND` instead — MNG's
-  own embedded PNG/JNG sub-images *do* each end in their own `IEND`, but since MNG's
-  chunk layout is flat (no real nesting), the walker just ignores `IEND` entirely in
-  MNG mode and only stops at the container's true `MEND`. **APNG is not yet
-  specifically tested** by this container-size walker (it reuses the same PNG chunk
-  structure, so it should work, but hasn't been verified against a real APNG file).
+- Covers PNG, APNG, JNG, and MNG — detected by walking `[length+type+data+crc]`
+  chunks with CRC32 validation to find the exact size of an embedded container inside
+  a larger arbitrary file. PNG/APNG/JNG terminate at `IEND`; MNG terminates at `MEND`
+  instead — MNG's own embedded PNG/JNG sub-images *do* each end in their own `IEND`,
+  but since MNG's chunk layout is flat (no real nesting), the walker just ignores
+  `IEND` entirely in MNG mode and only stops at the container's true `MEND`.
 - **Ratio**: ~45.7% on real-world PNGs vs. the classic `-mpng`'s ~100% (i.e. almost no
   gain) on the same corpus — the classic codec only re-encodes the already-optimally
-  -compressed deflate stream, while `packpng` models the actual pixels.
-- Verified ✅ Linux (16/16 real-world PNGs from packPNG's own benchmark set,
-  bit-exact), ✅ Windows (VM round-trip on a real PNG, bit-exact).
+  -compressed deflate stream, while `packpng` models the actual pixels. MNG/JNG/APNG
+  gains vary by content (real-world MNG sample set: ~67-92% of original).
+- Verified ✅ Linux — 16/16 real-world PNGs (packPNG's own benchmark set), 10/10
+  real-world MNG, 13/13 real-world JNG, and 2/2 real-world APNG (animated) from a local
+  file-format sample collection, all bit-exact. ✅ Windows (VM round-trip on a real
+  PNG, bit-exact).
 
 ## LZ4 (`lz4`, `lz4hc`, `lz4f`)
 
