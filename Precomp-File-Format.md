@@ -57,9 +57,11 @@ similar-sounding purposes:
   named `Filename`. This chain is verified end-to-end, bit-exact.
 - **`generate`**: a *different* record type, `TEntryStruct` (`Position: Int64`,
   `OldSize`/`NewSize`/`DepthSize: Integer` — no filename field at all) tagged with
-  `YTOOL_DB` (`$31445458`), not `YTOOL_IODEC`. Nothing in the codebase was
-  conclusively identified as consuming this format — see
-  [Legacy Toolkit](Legacy-Toolkit#generate) for what was and wasn't verified.
+  `YTOOL_DB` (`$31445458`), not `YTOOL_IODEC`. Its real consumer is
+  `precompressor/PrecompSearch.pas`, which loads `.xtl`-named files with this exact
+  format as a plugin to force a known codec for previously-seen streams — see
+  [Legacy Toolkit](Legacy-Toolkit#generate-consumer-identified-precompressorprecompsearchpas)
+  for detail.
 
 Do not assume `generate`'s output can be fed into `extract`/`find`/`erase` — they use
 incompatible record layouts under different magic tags.

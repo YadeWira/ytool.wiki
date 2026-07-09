@@ -57,8 +57,8 @@ On Windows (Delphi or FPC), both features work as originally written.
 |---|---|
 | `find` → `extract` | ✅ Verified bit-exact end-to-end |
 | `erase` | ⚠️ Finds matches correctly; the actual erase effect wasn't independently verified |
-| `generate` | ⚠️ Runs, produces output in a format whose real consumer was never conclusively identified |
-| `replace` | ❌ **Inconsistent exit codes** (`0` vs `2`, no error message) across identical repeated runs — likely latent concurrency bug, not investigated further |
+| `generate` | ✅ Consumer identified: `precompressor/PrecompSearch.pas` loads its `YTOOL_DB`-tagged output as a `.xtl` plugin to force a known codec for previously-seen streams |
+| `replace` | ⚠️ **Inconsistent exit codes** (`0` vs `2`, no error message) across identical repeated runs — narrowed to a silent worker-error swallow in `common/Threading.pas` (now instrumented with logging, not fixed) |
 | `execute` | ❌ **Broken on Linux** (raises an exception, see above); untested with real external tools on Windows beyond confirming it dispatches |
 
 Full detail: [Legacy Toolkit](Legacy-Toolkit).

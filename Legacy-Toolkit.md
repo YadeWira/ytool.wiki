@@ -33,35 +33,58 @@ verified** — i.e. it wasn't confirmed that the bytes at the matched positions 
 correctly zeroed/removed in the output. Treat "finds the right streams" as confirmed
 and "erases them correctly" as unconfirmed.
 
-## `generate` (real consumer unidentified)
+## `generate` (consumer identified: `precompressor/PrecompSearch.pas`)
 
-`generate [parameters] extracted_streams original_data database_output` runs and
-produces real, non-empty output — but in a **different** on-disk format
-(`TEntryStruct`/CRC-based, tagged `YTOOL_DB`) than `find`'s `TEntryStruct1` output.
-Despite investigation, nothing in the current codebase was conclusively identified as
-consuming `generate`'s output format — it is not the input `extract` expects (verified
-by attempting exactly that: feeding a `generate`-produced database into `extract`
-produces no output at all, confirming the formats are genuinely incompatible, not just
-undocumented). If you're relying on `generate`, verify its actual round-trip behavior
-yourself before trusting it in an automated pipeline.
+`generate [parameters] extracted_streams original_data database_output` produces a
+`YTOOL_DB`-tagged database (CRC32-based stream signatures + `TEntryStruct` match
+records + the `-m` codec name used). It is **not** consumed by `extract` — feeding a
+`generate`-produced database into `extract` produces no output, confirming those two
+formats are genuinely incompatible, not just undocumented.
 
-## `replace` (unreliable — disclosed, not fixed)
+The real consumer is internal to this repo: `precompressor/PrecompSearch.pas` looks
+for `*.xtl` files in the plugins directory, checks the same `YTOOL_DB` magic, and
+parses the exact same field order (`SearchInt1`/`SearchInt2`/`Hash`/`HashCount`+hash
+list/codec name/`EntryCount`+`TEntryStruct` array) that `generate` writes. If a
+`.xtl`'s filename matches the currently-loaded precompression module, it force-selects
+that codec (`FORCEDMETHOD`). In short: `generate` builds a stream-signature database
+that the **precompression engine itself** loads as a plugin to skip detection and
+force a known codec for previously-seen streams — not a standalone patch format for
+the `find`/`erase`/`replace`/`extract` side of this toolkit. One gap remains
+unconfirmed: nothing in this repo renames/moves the `database_output` file to `.xtl`
+in the plugins folder automatically — that packaging step looks like it was manual (or
+handled by a build tool from the original xtool) rather than part of `generate` itself.
+
+## `replace` (unreliable — narrowed, not fully fixed)
 
 `replace [parameters] old_streams new_streams original_data [decode_data]` is the one
 command in this toolkit with an actual **confirmed bug symptom**: running it multiple
 times with byte-identical arguments produced **inconsistent exit codes** (`0` on some
-runs, `2` on others) with no error message printed either way. The most likely
-explanation is a latent concurrency bug in this ~15-year-old legacy code path (it
-launches worker threads the same way `find`/`erase` do, but with a more complex
-old-stream/new-stream matching step) — this was **not investigated further** and is
-explicitly disclosed here rather than silently left undocumented or claimed to work.
+runs, `2` on others) with no error message printed either way.
+
+Investigation narrowed this without fully confirming the root cause:
+- The dispatch-level `except` block in `ytool.dpr` always sets exit code `1` and always
+  prints a message — so the observed `2` almost certainly isn't coming from `replace`'s
+  own logic at all, but from an unhandled OS/runtime I/O error (classic Free Pascal
+  runtime error 2 = file-not-found) surfacing some other way.
+- `replace` is the only one of the three that **writes back** to the files it scans
+  (`find`/`erase` don't), and it advances its scan position using the hashed/scanned
+  size rather than the file's actual size — meaning it re-enters its per-chunk matching
+  loop far more times than `find`/`erase` do on the same input, for more exposure to
+  any timing-dependent bug.
+- **Confirmed real bug, now instrumented (not fixed)**: `common/Threading.pas`'s
+  `TTask.Start` unconditionally resets a task's status to "running", even if it had
+  finished the prior batch in an *errored* state — so a worker exception in `find`,
+  `erase`, or `replace` was being silently overwritten and lost on the next loop
+  iteration, never surfacing to the user at all (the `RaiseLastError`/`IsErrored` API
+  already existed in `Threading.pas` but nothing called it after `WaitForAll`). All
+  three commands now check for an errored task right after `WaitForAll` and log it via
+  `WriteLine` before continuing — this doesn't fix the underlying race, but if it fires
+  again, it will produce a diagnosable message instead of a silent, unexplained exit
+  code.
 
 **Recommendation**: do not build automation around `replace` without first
-independently reproducing and diagnosing this. If you do investigate it, the
-concurrency machinery to look at is the same `TTask`/threading wrapper described in
-[Architecture Overview](Architecture-Overview#directory-map) (`common/Threading.pas`),
-since `find`/`erase` (which don't show this symptom) share most of the same worker-pool
-pattern minus the old/new matching logic that's unique to `replace`.
+independently reproducing and diagnosing this — but if it does happen again, check the
+output for a `replace: worker #N failed: ...` line first.
 
 ## `execute`
 
