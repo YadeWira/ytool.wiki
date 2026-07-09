@@ -92,7 +92,7 @@ Parameters:
 ### Full static `-m` codec/method name list
 
 ```
-zlib, reflate, preflate, png,
+zlib, reflate, preflate, png, packpng,
 lz4, lz4hc, lz4f,
 lzo1x, lzo2a, lzo1c,
 zstd,
