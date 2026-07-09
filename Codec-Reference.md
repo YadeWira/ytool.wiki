@@ -34,15 +34,14 @@ passed once."
   applied to the un-filtered pixels, not just deflate re-encoding of the raw `IDAT`
   bytes the way the classic `-mpng` above does.
 - **Linux**: `libpackpng.so`. **Windows**: `packpng.dll`.
-- Covers PNG and JNG (own signature, same chunk structure, ends at `IEND` same as
-  PNG) — detected by walking `[length+type+data+crc]` chunks with CRC32 validation
-  until `IEND`, to find the exact size of an embedded container inside a larger
-  arbitrary file. **APNG is not yet covered** by this container-size walker (it
-  reuses the same PNG chunk structure but wasn't specifically tested). **MNG is
-  intentionally excluded**: it ends at `MEND`, not `IEND`, and packPNG's own CLI never
-  needed to detect that boundary inside a larger blob (it always gets a whole
-  standalone file) — writing that boundary parser from scratch was deferred rather
-  than risked.
+- Covers PNG, JNG, and MNG — detected by walking `[length+type+data+crc]` chunks with
+  CRC32 validation to find the exact size of an embedded container inside a larger
+  arbitrary file. PNG/JNG terminate at `IEND`; MNG terminates at `MEND` instead — MNG's
+  own embedded PNG/JNG sub-images *do* each end in their own `IEND`, but since MNG's
+  chunk layout is flat (no real nesting), the walker just ignores `IEND` entirely in
+  MNG mode and only stops at the container's true `MEND`. **APNG is not yet
+  specifically tested** by this container-size walker (it reuses the same PNG chunk
+  structure, so it should work, but hasn't been verified against a real APNG file).
 - **Ratio**: ~45.7% on real-world PNGs vs. the classic `-mpng`'s ~100% (i.e. almost no
   gain) on the same corpus — the classic codec only re-encodes the already-optimally
   -compressed deflate stream, while `packpng` models the actual pixels.
