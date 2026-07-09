@@ -24,11 +24,10 @@ See [Codec Reference](Codec-Reference#closed--unavailable-codecs) for detail.
 
 Full detail: [Legacy Toolkit](Legacy-Toolkit).
 
-## Documentation/metadata inconsistency
+## Fixed since this page was first written
 
-`LICENSE` states `Copyright (c) 2016-2022 Razor12911`; the MIT header embedded at the
-top of `ytool.dpr` states `2016-2023`. Noted here factually — not fixed, not urgent,
-just worth knowing both exist if you're checking copyright years programmatically.
+`LICENSE` previously said `Copyright (c) 2016-2022 Razor12911` while the MIT header in
+`ytool.dpr` said `2016-2023` — both now read `2016-2023`.
 
 ## No CI
 

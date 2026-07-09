@@ -5,11 +5,9 @@
 MIT License:
 
 ```
-Copyright (c) 2016-2022 Razor12911
+Copyright (c) 2016-2023 Razor12911
 ```
 
-(See [Known Issues](Known-Issues-and-Limitations#documentationmetadata-inconsistency)
-for the `2022` vs `2023` discrepancy between `LICENSE` and the header in `ytool.dpr`.)
 The copyright holder named is xtool's original author — `ytool` is an in-place refactor
 of his last open-source snapshot, not a from-scratch work; see
 [Relationship to xtool](Relationship-to-xtool). MIT requires keeping this notice intact
