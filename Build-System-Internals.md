@@ -5,11 +5,19 @@ themselves, see [Installation and Building](Installation-and-Building).
 
 ## `build-native-linux.sh`
 
-Rebuilds the lz4/zstd native C objects that get **linked directly into** the `ytool`
-binary (not loaded as `.so` files) — output `contrib/{LZ4Delphi,ZSTD4Delphi}/*.linux.x64.o`.
-Clones zstd v1.5.2 (must match `ZSTD_VERSION_STRING` in `ZSTDLib.pas` — a version
-mismatch would compile but could misbehave subtly) and a recent lz4 release into
-`contrib/.csrc/` (gitignored).
+Rebuilds the lz4/zstd/lzma native C objects that get **linked directly into** the
+`ytool` binary (not loaded as `.so` files) — output
+`contrib/{LZ4Delphi,ZSTD4Delphi,LZMADelphi}/*.linux.x64.o`. Clones zstd v1.5.2 (must
+match `ZSTD_VERSION_STRING` in `ZSTDLib.pas` — a version mismatch would compile but
+could misbehave subtly) and a recent lz4 release into `contrib/.csrc/` (gitignored).
+
+For lzma (`PrecompLZMA.pas`, `-mlzma` — a new codec, not inherited from the original
+Delphi project), the script downloads the official LZMA SDK (Igor Pavlov, public
+domain) from 7-zip.org and extracts it with `7z`/`7za` (needs p7zip installed — the
+SDK only ships as a `.7z` archive). **Pinned to 19.00**, not the current release:
+from 20.xx onward `LzmaEnc.c` references `MatchFinderMt_*` symbols unconditionally
+(needing `LzFindMt.c`/`Threads.c` even in a single-threaded build), while 19.00 still
+guards them behind `#ifndef _7ZIP_ST`, matching this codec's single-threaded build.
 
 The key gotcha, verbatim from the script's own comments:
 
@@ -28,8 +36,8 @@ objects get linked into the same binary.
 
 ## `build-native-windows.sh`
 
-Cross-compiles **only** the xxHash native object for Windows, via
-`x86_64-w64-mingw32-gcc`. Why only xxHash:
+Cross-compiles the xxHash and lzma native objects for Windows, via
+`x86_64-w64-mingw32-gcc`. Why not zstd/lz4 too:
 
 > "Por que solo xxHash: el repo trae prebuilt los objetos Windows de zstd
 > (zstd4delphi.\*.x64.o) y lz4 (LZ4DELPHI.\*.X64.OBJ) heredados del proyecto Delphi
@@ -41,6 +49,18 @@ same C source used on Linux. Output: `XXHASH4Delphi/XXHASH4DELPHI.{SSE2,AVX2}.X6
 Undefined CRT symbols this object leaves dangling (`malloc`/`free`/`memcpy`/etc.)
 resolve later from Pascal `public name` exports in `xxhashlib.pas`; `___chkstk_ms`
 resolves from a prebuilt stub, `contrib/LIBC/chkstk_ms.x64.o`.
+
+lzma (`-mlzma`) has no prebuilt Windows object at all — it's new, not inherited — so
+this script cross-compiles `LZMADelphi/lzmadelphi.win64.x64.o` from the same
+`_7ZIP_ST` amalgamation used on Linux. One Windows-only wrinkle: `Alloc.c` compiles
+`BigAlloc`/`MidAlloc` (dead code here — nothing calls them, only the malloc-based
+`g_Alloc` is ever used) unconditionally under `#ifdef _WIN32`, and their
+`VirtualAlloc`/`VirtualFree` calls pull in a kernel32 import FPC's
+`{$L}`-linked-object model can't resolve at final link time (`undefined
+__imp_VirtualAlloc`/`__imp_VirtualFree`). Fixed in `lzmadelphi.c` by redefining
+`VirtualAlloc`/`VirtualFree` as macros to `malloc`/`free` — defined *after* its own
+`#include <windows.h>` so the real prototypes are already parsed and don't get
+clobbered — rather than patching the vendored SDK file itself.
 
 ## `build-plugins-linux.sh`
 

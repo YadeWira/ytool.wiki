@@ -154,7 +154,15 @@ passed once."
   reproduce the stream byte for byte.
 - Verified with real streams from both `xz --format=lzma` and Python's `lzma`
   module (not just synthetic data), both header conventions, plain and
-  patch-fallback paths. ✅ Linux. Not yet built/tested on Windows.
+  patch-fallback paths. ✅ Linux, ✅ Windows.
+- Windows build gotcha: `Alloc.c` compiles `BigAlloc`/`MidAlloc` (dead code —
+  nothing calls them, only the malloc-based `g_Alloc` is ever used) under
+  `#ifdef _WIN32` with no opt-out, and their `VirtualAlloc`/`VirtualFree`
+  calls pull in a kernel32 import FPC's `{$L}`-linked-object model can't
+  resolve at link time. Fixed by redirecting them to `malloc`/`free` via
+  preprocessor macros in `lzmadelphi.c` (defined after its own
+  `#include <windows.h>`, so the real prototypes aren't clobbered) rather
+  than patching the vendored SDK file.
 
 ## fast-lzma2 (final-stage compressor, `-l#`)
 

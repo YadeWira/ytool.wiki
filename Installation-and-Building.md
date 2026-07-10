@@ -20,7 +20,7 @@ is faster to skim.
 ## Linux build
 
 ```bash
-# 1. native objects (lz4/zstd/xxhash), linked INTO the binary
+# 1. native objects (lz4/zstd/xxhash/lzma), linked INTO the binary
 bash contrib/build-native-linux.sh
 
 # 2. optional plugins (srep, packjpg, preflate, fast-lzma2, brunsli, packmp3,
@@ -30,7 +30,8 @@ bash contrib/build-plugins-linux.sh
 # 3. the ytool binary itself
 fpc -Mdelphi -Sg -O2 -FU.fpcout -Fucompat -Fucommon -Fuprecompressor -Fuio \
   -Fuimports -Fusources -Fucontrib/mORMot -Fucontrib/LZ4Delphi -Fucontrib/ZSTD4Delphi \
-  -Fucontrib/XXHASH4Delphi -Fucontrib/ParseExpression -oytool ytool.dpr
+  -Fucontrib/XXHASH4Delphi -Fucontrib/ParseExpression -Fucontrib/LZMADelphi \
+  -oytool ytool.dpr
 ```
 
 Step 1 and step 3 are both required for a working binary at all; step 2 is optional —
@@ -51,7 +52,7 @@ build pipeline.
 
 ```bash
 # on Linux: cross-compile everything Windows-side needs
-bash contrib/build-native-windows.sh    # native xxHash object (mingw-w64)
+bash contrib/build-native-windows.sh    # native xxHash + lzma objects (mingw-w64)
 bash contrib/build-plugins-windows.sh   # 9 plugin DLLs + srep.exe (mingw-w64 + cmake)
 # then copy the source tree + the produced .dll/.exe files to a Windows machine
 ```
