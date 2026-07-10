@@ -143,14 +143,24 @@ constraint change genuinely alters srep's compiled behavior, not just which
 register class GCC happens to pick. However, this is only *part* of the
 story: rebuilding win64's `srep.exe` with `"qm"` too (matching win32) and
 retesting cross-decode **still fails** — so there's a second, independent
-architecture-dependent factor beyond the qm/rm patch. The likely remaining
-candidate is the CDC chunk-boundary rolling hash divergence noted below
-(`PolynomialRollingHash<size_t>`, 2^32 vs 2^64 modulus) turning out to be
-more consequential for *decode*-side reconstruction than the initial code
-reading suggested (compress_cdc.cpp's actual match-acceptance logic wasn't
-re-examined after this finding — the self-describing-format reasoning may
-not hold if match verification isn't always independently checked
-byte-for-byte).
+architecture-dependent factor beyond the qm/rm patch.
+
+**CDC rolling hash ruled out too, with certainty this time:** the earlier
+guess that `PolynomialRollingHash<size_t>` (2^32 vs 2^64 modulus) explains
+the decode-side corruption doesn't hold up — confirmed by directly reading
+`srep.cpp`/`decompress.cpp` (an independent fork, omega-srep, hit the exact
+same divergence in their own audit and flagged the diagnostic question:
+does decode ever *recompute* the rolling hash, or only replay stored
+values?). Answer, checked directly: `PolynomialRollingHash`/`CrcRollingHash`
+are instantiated only inside `srep.cpp`'s `if (cmdmode==COMPRESSION)`
+branch — the decode path (the `else` branch, plus `decompress.cpp`) never
+touches them. Decode purely replays explicit `offset`/`length` pairs
+(`STAT`=`uint32`, `Offset`=`uint64` — no `size_t` anywhere in the on-disk
+format) and checks a separately-stored content checksum. So, same as the
+other fork found for their own format: this is a real, confirmed
+compression-side-only divergence (different builds may chunk the same
+input differently) but self-describing and harmless for decode
+correctness — not the cause of the cross-arch corruption here either.
 
 **One candidate ruled out since:** a sibling fork (omega-srep) independently
 found the same missing-register-clobber bug class in `vmac.c`'s
@@ -166,6 +176,15 @@ way — so this specific bug isn't (at least not under this toolchain) the
 second factor, even though it's a legitimate independent bug worth having
 fixed regardless (kept in the build scripts, verified harmless: Linux
 regression 378/378 unaffected).
+
+**Where this leaves the search:** with the CRC32 constraint (partial),
+VMAC's register-clobber bug, and the CDC rolling hash all now ruled out,
+the remaining live suspect is the stream's stored *content-verification*
+checksum itself (`selected_hash->hash_func` in `srep.cpp`'s decode path —
+the one hash decode genuinely does recompute and compare against a stored
+value, unlike the CDC rolling hash). Whichever hash algorithm the tested
+mode (`-m1f`) actually selects for this is the next thing to check for an
+architecture-dependent divergence. Not yet investigated further.
 
 **Practical takeaway:** `-dd1` is safe within a single architecture
 (64-bit-encode/64-bit-decode or 32-bit/32-bit) but a `.pmp` using it should
