@@ -232,7 +232,54 @@ PE32+), and a bit-exact round-trip (encode with the shipped 64-bit `ytool.exe`,
 decode with the new 32-bit one) across zlib, `-mlz4f`, `-mlzma`, and `-mpackpng`
 (SHA256-identical to the original in every case).
 
-Not yet done: packaging a 32-bit release binary. It needs a 32-bit `zlib1.dll`
-(statically imported, not `LoadLibrary`-loaded like the plugin codec DLLs, so the
-process won't even start without it) — nothing currently scripts building or
-fetching one, for either the win64 or win32 build.
+### `zlib1.dll`: from source now, both architectures
+
+`zlib1.dll` is a hard load-time dependency (not `LoadLibrary`-loaded like the
+plugin codec DLLs — the process won't even start without it, `STATUS_DLL_NOT_FOUND`)
+because mORMot's `SynCrypto.pas`/`SynZip.pas` link against an external zlib on
+Win64 (its own `USEEXTZLIB` conditional-compilation block). The DLL previously
+shipped was of undocumented origin — its size didn't match either mingw-w64
+host copy (`/usr/x86_64-w64-mingw32/lib/zlib1.dll` or the UCRT variant), and no
+build script anywhere referenced it. Both `build-plugins-windows.sh` and
+`build-plugins-windows-x86.sh` now build it from source (zlib 1.3.1,
+`win32/zlib.def` for the export list — the directory is named "win32" in
+zlib's own upstream tree regardless of target bitness, works unchanged for
+both) and it's confirmed a drop-in replacement: verified bit-exact round-trip
+on both architectures before replacing the release asset.
+
+### The remaining 8 plugin codecs for i686 — all built, one cross-arch gap found
+
+`build-plugins-windows-x86.sh` now covers everything `build-plugins-windows.sh`
+does: srep, lzo2, packjpg, preflate, fast-lzma2, packmp3, FLAC, WavPack,
+brunsli — same recipes, just the i686 cross-compiler, built in parallel and
+verified individually. Only one genuinely 32-bit-specific bug surfaced, and
+one behavioral gap that isn't really a 32-bit bug either:
+
+- **srep** (`Compression/SREP/hashes.cpp`) has an inline-asm CRC32 helper with
+  a `"rm"` (register-or-memory) constraint on a `uint8` operand — valid on
+  x86_64 (every GPR has a REX byte-addressable form) but not on i386, where
+  only eax/ebx/ecx/edx have legacy 8-bit sub-registers; GCC's i386 codegen
+  fails with "unsupported size for integer register" (reported at the
+  enclosing function due to inlining). Fixed by narrowing the constraint to
+  `"qm"` (byte-addressable registers only) — a strictly more portable
+  constraint that's valid and correct on both architectures, applied as an
+  idempotent `sed` patch in the build script (the upstream clone isn't
+  ytool's own, so the fix can't just live in source).
+- **FLAC**: built with `-DWITH_ASM=OFF` (disables libFLAC's legacy
+  hand-written i386 asm, untested by upstream in years against a modern mingw
+  toolchain) as a safety default, but this is NOT what caused — or fixed — the
+  one real limitation found: a stream encoded by the 64-bit build fails to
+  decode on the 32-bit build, one direction only (32-bit encode → 64-bit
+  decode works fine, as does same-architecture either way). Also ruled out:
+  forcing `-mfpmath=sse -msse2` on the 32-bit build to match x86-64's default
+  FP precision — no change. Root cause not identified. See
+  [Known Issues & Limitations](Known-Issues-and-Limitations#-mflac-one-directional-32-bit64-bit-cross-architecture-incompatibility)
+  for the full test matrix.
+- Every other plugin (lzo2, packjpg, preflate, fast-lzma2, packmp3, WavPack,
+  brunsli) compiled clean on the first attempt with the verbatim win64 recipe,
+  no source changes needed — verified with `file` (genuine PE32/Intel i386,
+  not PE32+) and a real bit-exact cross-architecture round-trip (64-bit
+  encode, 32-bit decode) for each.
+
+A prebuilt `ytool-windows-x86.zip` (all of the above, `ytool.exe` + every
+plugin DLL) is now on the [Releases page](Releases-and-Downloads).

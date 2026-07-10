@@ -66,6 +66,32 @@ defensively renames the output if FPC drops the `.exe` extension from `-o` (a re
 observed FPC-on-Windows quirk — see
 [Build System Internals](Build-System-Internals#winbuildps1)).
 
+## Windows x86 (32-bit) build
+
+Same idea, i686 sibling scripts, plus a separate FPC install:
+
+```bash
+# on Linux:
+bash contrib/build-native-windows-x86.sh    # native lz4/zstd/xxhash/lzma objects + WinLibcShim helpers (i686 mingw-w64)
+bash contrib/build-plugins-windows-x86.sh   # all 10 plugin DLLs + srep-x86.exe (i686 mingw-w64 + cmake)
+# then copy the source tree + the produced -x86.dll/.exe files (renamed, see the
+# script's own final message) to a Windows machine
+```
+```powershell
+# on Windows: requires a SEPARATE, standalone native i386-win32 FPC 3.2.2
+# (fpc-3.2.2.i386-win32.exe from SourceForge), installed at its own path,
+# independent of the win64 Lazarus install -- there's no official win64->win32
+# cross package for this FPC version, but none is needed either: any 64-bit
+# Windows runs 32-bit binaries natively via WOW64.
+pwsh -File contrib\winbuild-x86.ps1
+```
+
+See [Build System Internals](Build-System-Internals#i386-win32-32-bit-windows)
+for the FPC-specific bugs this build surfaced along the way (all fixed, none
+actually 32-bit-specific in cause) and the one known remaining limitation
+(`-mflac` cross-architecture round-trip, see
+[Known Issues & Limitations](Known-Issues-and-Limitations#-mflac-one-directional-32-bit64-bit-cross-architecture-incompatibility)).
+
 ## Runtime library resolution
 
 Several codecs load their backing library dynamically at startup via `TLibImport`

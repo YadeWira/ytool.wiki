@@ -118,15 +118,27 @@ Fixed across `common/Utils.pas`, `precompressor/PrecompMain.pas`,
 resolved to `_win32.dll` instead of `_win64.dll`). Verified: clean rebuild + full
 regression suite (378 OK, 0 FAIL) after the fix.
 
-### `ytool` now builds and runs on Windows x86 (32-bit, i386-win32)
+### `ytool` now builds and runs on Windows x86 (32-bit, i386-win32) — full plugin coverage, released
 Not a recreation — xtool's original Delphi build did target 32-bit, but this is a
 fresh port to FPC's i386-win32 target. Verified under WOW64 on the existing Win7
-SP1 x64 test VM: genuine PE32 (not PE32+) executable, bit-exact round-trip
-(encode with the 64-bit build, decode with the 32-bit one) across both static
-codecs (zlib/lz4/lzma) and DLL-plugin codecs (packpng). See
-[Build System Internals](Build-System-Internals#i386-win32-32-bit-windows) for the
-FPC-specific linking bugs this surfaced (none of them 32-bit-specific in cause,
-just never exercised until win32 actually linked for the first time) and
-`contrib/winbuild-x86.ps1` to build it. No prebuilt release binary yet — bundling
-a 32-bit `zlib1.dll` isn't scripted anywhere (not even for the win64 build, which
-currently relies on a manually-provided one).
+SP1 x64 test VM: genuine PE32 (not PE32+) executable. **All 11 codecs** now have
+a real i686 build — zlib, lz4, zstd, LZMA (static, `{$L}`-linked) plus packpng,
+lzo1x, packjpg, brunsli, packmp3, wavpack, preflate, and FLAC (DLL plugins,
+cross-compiled with `contrib/build-plugins-windows-x86.sh`) — and **10 of the
+11** are verified bit-exact in a real cross-architecture round-trip (encode
+with the already-shipped 64-bit build, decode with the new 32-bit one). The one
+exception, `-mflac`, has a narrower one-directional cross-architecture
+limitation — see [Known Issues & Limitations](Known-Issues-and-Limitations#-mflac-one-directional-32-bit64-bit-cross-architecture-incompatibility).
+
+See [Build System Internals](Build-System-Internals#i386-win32-32-bit-windows)
+for the FPC-specific linking bugs this surfaced along the way (none of them
+32-bit-specific in cause, just never exercised until win32 actually linked for
+the first time) and `contrib/winbuild-x86.ps1` / `contrib/build-native-windows-x86.sh`
+/ `contrib/build-plugins-windows-x86.sh` to build it yourself. A prebuilt
+`ytool-windows-x86.zip` is now on the [Releases page](Releases-and-Downloads).
+
+Also fixed along the way: `zlib1.dll` (both 32- and 64-bit) was previously of
+undocumented origin — didn't match either mingw-w64 host copy's size, and no
+build script referenced it. Now built from source (zlib 1.3.1) in both
+`build-plugins-windows.sh` and `build-plugins-windows-x86.sh` — reproducible,
+verified bit-exact on both architectures.

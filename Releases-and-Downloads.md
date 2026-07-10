@@ -4,28 +4,34 @@ All releases are on the [GitHub Releases page](https://github.com/YadeWira/ytool
 
 ## Current release: `v0.9.7` (pre-release)
 
-Two assets (last rebuilt after the `CPU64BITS`→`CPU64` fix — see
+Three assets (linux-x64/windows-x64 last rebuilt after the `CPU64BITS`→`CPU64`
+fix, windows-x86 added once the full 32-bit plugin set was built and verified
+— see
 [Changelog](Changelog#cpu64bits--cpu64-a-latent-bug-on-every-64-bit-build-found-while-porting-to-i386)):
 
 - **`ytool-linux-x64.tar.gz`** — the `ytool` binary + every buildable plugin `.so`
   (including `libpackpng.so`) + `srep64`.
 - **`ytool-windows-x64.zip`** — `ytool.exe` + every buildable plugin `.dll` (including
   `packpng.dll`) + `srep.exe` + `zlib1.dll`.
+- **`ytool-windows-x86.zip`** — 32-bit (i386-win32) equivalent of the above, same
+  contents, targets Windows 7 SP1 x86 and later (also runs under WOW64 on any
+  64-bit Windows). One codec, `-mflac`, has a narrow known cross-architecture
+  limitation — see
+  [Known Issues & Limitations](Known-Issues-and-Limitations#-mflac-one-directional-32-bit64-bit-cross-architecture-incompatibility).
+  Every other codec is verified bit-exact against the 64-bit build.
 
-Neither includes Oodle (never shipped, proprietary) or `jojpeg` (no known source) —
+None include Oodle (never shipped, proprietary) or `jojpeg` (no known source) —
 see [Known Issues & Limitations](Known-Issues-and-Limitations#unavailable-codecs).
-
-No Windows x86 (32-bit) asset yet, even though the build itself works and is verified
-(see [Build System Internals](Build-System-Internals#i386-win32-32-bit-windows)) — it
-needs a 32-bit `zlib1.dll` bundled, and nothing currently scripts building or fetching
-one for either architecture.
 
 ### Verification
 
-Both archives were independently tested with real bit-exact round-trips (`precomp`
-then `decode`, byte-compared against the original) for every codec listed in
-[Codec Reference](Codec-Reference) — the Windows build specifically on an actual
-Windows VM, not just cross-compiled and assumed to work. "Verified" in this wiki always
+All three archives were independently tested with real bit-exact round-trips
+(`precomp` then `decode`, byte-compared against the original) for every codec
+listed in [Codec Reference](Codec-Reference) — the Windows builds specifically
+on an actual Windows VM (windows-x86 via WOW64), not just cross-compiled and
+assumed to work. For windows-x86 specifically, verification means a real
+cross-architecture round-trip: encoding with the already-shipped 64-bit build,
+decoding with the 32-bit one, byte-compared. "Verified" in this wiki always
 means this, not "it compiled."
 
 ## Choosing a build

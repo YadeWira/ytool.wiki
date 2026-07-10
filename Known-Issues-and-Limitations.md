@@ -73,6 +73,32 @@ permanent limitation pending real demand.
 
 Full detail: [Legacy Toolkit](Legacy-Toolkit).
 
+## `-mflac`: one-directional 32-bit/64-bit cross-architecture incompatibility
+
+A `.pmp` whose FLAC stream was encoded by the **64-bit** Windows build fails to
+decode with the **32-bit** build (`Exception: Error in the method 'flac'`).
+Confirmed NOT an issue in any other direction or combination:
+
+| Encoded by | Decoded by | Result |
+|---|---|---|
+| 32-bit | 32-bit | ✅ bit-exact |
+| 64-bit | 64-bit | ✅ bit-exact |
+| 32-bit | 64-bit | ✅ bit-exact |
+| 64-bit | 32-bit | ❌ fails |
+
+Investigated and ruled out as the cause: libFLAC's legacy hand-written i386 asm
+routines (`WITH_ASM=OFF` made no difference), and floating-point precision
+differences between i386's default x87 path and x86-64's SSE2 (forcing
+`-mfpmath=sse -msse2` on the 32-bit build made no difference either). Root
+cause not identified. Every other codec (zlib, lz4, zstd, LZMA, packpng,
+lzo1x, packjpg, brunsli, packmp3, wavpack, preflate) has been verified
+bit-exact in the 64-bit-encode/32-bit-decode direction specifically — this is
+FLAC-only. Practical impact: encoding and decoding entirely on one
+architecture always works; only mixing a 64-bit encode with a 32-bit decode
+is affected, an unusual scenario for real usage. See
+[Build System Internals](Build-System-Internals#i386-win32-32-bit-windows)
+for what was tried.
+
 ## Fixed since this page was first written
 
 `LICENSE` previously said `Copyright (c) 2016-2022 Razor12911` while the MIT header in
