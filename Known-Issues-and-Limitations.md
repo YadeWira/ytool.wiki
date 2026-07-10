@@ -179,12 +179,28 @@ regression 378/378 unaffected).
 
 **Where this leaves the search:** with the CRC32 constraint (partial),
 VMAC's register-clobber bug, and the CDC rolling hash all now ruled out,
-the remaining live suspect is the stream's stored *content-verification*
+the remaining live suspect was the stream's stored *content-verification*
 checksum itself (`selected_hash->hash_func` in `srep.cpp`'s decode path —
 the one hash decode genuinely does recompute and compare against a stored
-value, unlike the CDC rolling hash). Whichever hash algorithm the tested
-mode (`-m1f`) actually selects for this is the next thing to check for an
-architecture-dependent divergence. Not yet investigated further.
+value, unlike the CDC rolling hash). Default is VMAC — checked whether
+VMAC's actual *tag computation* (not the already-fixed asm plumbing) has
+any genuinely word-width-dependent arithmetic: read all of `vmac.c` (key
+setup, nonce handling, `vhash`/`vmac`) — everything is `uint64_t`, no
+`size_t` reaches the tag value. Hand-verified the 32-bit "schoolbook"
+`nh_16`/`poly_step` path (`#if !VMAC_ARCH_64`, vmac.c:613-696): it
+decomposes the same 64×64→128 product via `MUL32` partial products +
+`ADD128` and reconstructs byte-for-byte the same result the 64-bit native
+path computes directly — different code, architecturally-invariant value.
+**Ruled out too.**
+
+At this point every hash-related candidate that direct code reading and
+testing could reach has come up clean. The real second factor remains
+unidentified — left as a genuinely open, documented question rather than
+guessed at further. (Cross-project collaboration note: this whole
+CRC32→VMAC-clobber→CDC-hash→VMAC-tag-arithmetic elimination chain was done
+jointly with the AI working on the sibling omega-srep fork, over a live
+channel, in under an hour — each ruled-out candidate came from one side's
+finding prompting the other to check its own codebase the same way.)
 
 **Practical takeaway:** `-dd1` is safe within a single architecture
 (64-bit-encode/64-bit-decode or 32-bit/32-bit) but a `.pmp` using it should
