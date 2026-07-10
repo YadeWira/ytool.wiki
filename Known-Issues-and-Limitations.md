@@ -73,60 +73,6 @@ permanent limitation pending real demand.
 
 Full detail: [Legacy Toolkit](Legacy-Toolkit).
 
-## `-mflac` on 32-bit Windows: the encoder silently never runs (not just a cross-arch decode bug)
-
-Originally logged as a narrower "64-bit-encoded streams fail to decode on the
-32-bit build" issue. Further investigation found the real, bigger problem:
-**on the 32-bit build, `FlacEncode` (`precompressor/PrecompMedia.pas`) fails
-internally and returns 0 every time** — `MediaProcess`'s
-`if (Res > 0) and (Res + Y < StreamInfo^.NewSize)` check
-(`PrecompMedia.pas:1036`) then correctly declines the codec and falls back to
-storing the stream literally, same graceful-degradation path used whenever a
-codec can't improve on the original. That fallback is *why* `-mflac` never
-showed up as failing in same-architecture testing: encoding on 32-bit produces
-no real FLAC data at all (confirmed directly — a 160,044-byte WAV comes out
-as a 160,114-byte "encoded" stream, 70 bytes of container overhead over the
-original, vs. 146,997 bytes — a genuine ~8% reduction — from the 64-bit
-encoder on the *same* input and compression level), so "32-bit encode → 32-bit
-decode" round-trips by reconstructing literal bytes, never really exercising
-FLAC at all. Decoding only ever breaks when it's actually asked to decode a
-*real* FLAC stream — which on 32-bit only ever happens if that stream came
-from the 64-bit encoder:
-
-| Encoded by | Decoded by | Result | Why |
-|---|---|---|---|
-| 32-bit | 32-bit | ✅ bit-exact | Fallback round-trips literal bytes; no real FLAC data on either side |
-| 64-bit | 64-bit | ✅ bit-exact | Real FLAC encode/decode, both work correctly on 64-bit |
-| 32-bit | 64-bit | ✅ bit-exact | Fallback's literal bytes decode trivially regardless of which build decodes them |
-| 64-bit | 32-bit | ❌ fails | The *only* case that ever hands the 32-bit build a genuine FLAC stream to decode |
-
-Not yet isolated further: `FlacEncode` returns 0 via one of two paths in the
-same function — either `FLAC__stream_encoder_init_stream` fails outright (the
-whole encode loop is skipped), or `FLAC__stream_encoder_process_interleaved`
-fails partway through (most likely libFLAC's own internal encoder self-check,
-enabled via `FLAC__stream_encoder_set_verify(ctx, True)`, which decodes what
-it just encoded and compares against the source — a mismatch there would mean
-the 32-bit build's FLAC *decoder* can't even correctly decode its *own*
-encoder's output, a deeper bug than just cross-build incompatibility).
-Distinguishing these needs instrumentation + a rebuild, not done yet.
-
-Investigated and ruled out as unrelated: libFLAC's legacy hand-written i386
-asm routines (`WITH_ASM=OFF` made no difference), floating-point precision
-differences between i386's default x87 path and x86-64's SSE2 (forcing
-`-mfpmath=sse -msse2` on the 32-bit build made no difference), and LPC
-analysis complexity (compression level 0, which skips LPC entirely in favor
-of simple fixed predictors, still produces the same near-literal-size output
-on 32-bit — ruling out anything level/analysis-dependent).
-
-Every other codec (zlib, lz4, zstd, LZMA, packpng, lzo1x, packjpg, brunsli,
-packmp3, wavpack, preflate) has been verified to genuinely compress AND
-round-trip bit-exact in the 64-bit-encode/32-bit-decode direction — this is
-FLAC-only. Practical impact: `-mflac` currently provides no real compression
-benefit on the 32-bit build (silently falls back to literal storage every
-time), though it remains harmless/reversible since the fallback is always
-taken. See [Build System Internals](Build-System-Internals#i386-win32-32-bit-windows)
-for what was tried.
-
 ## `-mzlib -dd1` (external dedup via srep): cross-architecture failures, newly found
 
 While re-verifying the above with `tests/regression-windows.ps1`'s new
@@ -175,23 +121,76 @@ on x86_64 — genuinely architecture-dependent, but it only affects
 whatever the encoder chose), so it can't by itself explain a *decode*-side
 corruption.
 
-**Not yet checked** (needs the VM, paused while another instance is using
-it): whether the two `srep.exe`/`srep-x86.exe` binaries actually trace to
-bit-identical source+flags beyond the one intentional 32-bit-only patch (an
-inline-asm CRC32 register-constraint fix in `Compression/SREP/hashes.cpp`,
-`"rm"`→`"qm"`, see [Build System Internals](Build-System-Internals#i386-win32-32-bit-windows))
-— confirmed via `git log` that both were built from the same clone/commit
-(`48f4b97a`), but haven't yet confirmed the *currently-deployed* win64
-`srep.exe` binary on the VM was actually rebuilt from that same state (vs.
-being an older binary predating the patch). Next step once the VM is free:
-diff the two binaries' behavior directly (e.g. compress the same file with
-each standalone, outside ytool, and compare), rather than more source
-reading — every source-level hypothesis checked so far has come up clean.
+**Confirmed root cause, once the VM was free again:** this is a genuine bug
+inside `srep` itself, entirely independent of ytool. Reproduced by shelling
+out to `srep.exe`/`srep-x86.exe` directly (`-m1f <file> out`, then `-d out
+restored`, bypassing ytool's wrapper completely) — cross-decoding
+(compress with one architecture's binary, decompress with the other's)
+reliably fails with srep's own internal integrity check:
+`ERROR! Decompression problem: checksum of decompressed data is not the same
+as checksum of original data`. Same-architecture round-trips (both compiled
+from the identical clone) always pass.
+
+The one intentional 32-bit-only source patch (`"rm"`→`"qm"` register
+constraint on the inline-asm CRC32 helper, `a_mm_crc32_u8`,
+`Compression/SREP/hashes.cpp:210` — needed for i386 to compile at all, see
+[Build System Internals](Build-System-Internals#i386-win32-32-bit-windows))
+turned out to be more consequential than assumed. Direct test: compiled
+**two win64** `srep.exe` binaries from the identical source, one with `"qm"`
+and one with the original `"rm"`, and compressed the same input file with
+each — **the outputs differ** (same size, different SHA256), proving this
+constraint change genuinely alters srep's compiled behavior, not just which
+register class GCC happens to pick. However, this is only *part* of the
+story: rebuilding win64's `srep.exe` with `"qm"` too (matching win32) and
+retesting cross-decode **still fails** — so there's a second, independent
+architecture-dependent factor beyond the qm/rm patch. The likely remaining
+candidate is the CDC chunk-boundary rolling hash divergence noted below
+(`PolynomialRollingHash<size_t>`, 2^32 vs 2^64 modulus) turning out to be
+more consequential for *decode*-side reconstruction than the initial code
+reading suggested (compress_cdc.cpp's actual match-acceptance logic wasn't
+re-examined after this finding — the self-describing-format reasoning may
+not hold if match verification isn't always independently checked
+byte-for-byte).
+
+**Practical takeaway:** `-dd1` is safe within a single architecture
+(64-bit-encode/64-bit-decode or 32-bit/32-bit) but a `.pmp` using it should
+not be assumed portable across the 64-bit and 32-bit Windows builds. This is
+an upstream/vendored-code issue (srep's own hash computation isn't
+architecture-portable at the byte level), not something fixable in ytool's
+own Pascal integration layer — a real fix would mean patching srep's C++
+internals to make its chunking/hashing architecture-independent, out of
+scope for this pass.
 
 ## Fixed since this page was first written
 
 `LICENSE` previously said `Copyright (c) 2016-2022 Razor12911` while the MIT header in
 `ytool.dpr` said `2016-2023` — both now read `2016-2023`.
+
+**`-mflac` on 32-bit Windows** (was: "the encoder silently never runs"):
+root cause found and fixed. The 32-bit `libFLAC_dynamic.dll` dynamically
+linked against `libgcc_s_dw2-1.dll` (i686's DW2 exception-handling unwinder)
+— a DLL that ships with the mingw-w64 toolchain but isn't part of any stock
+Windows install, and wasn't bundled alongside the codec DLL. `LoadLibrary`
+failed with `ERROR_MOD_NOT_FOUND` (126), so `FLACDLL.DLLLoaded` was silently
+`False` on every 32-bit run — ytool's own codec-unavailable fallback (store
+the stream literally) masked this completely in same-architecture testing
+(looked reversible, since it never really invoked FLAC at all), and only
+surfaced as a hard decode exception when asked to decode a stream a working
+encoder (64-bit, whose mingw build doesn't need this DLL — x86_64 uses
+Windows' native SEH instead of DW2) had genuinely FLAC-compressed. Confirmed
+via direct `LoadLibrary` testing from a real 32-bit process
+(`SysWOW64\WindowsPowerShell`), not just through ytool. Fix:
+`-DCMAKE_SHARED_LINKER_FLAGS="-static-libgcc"` added to the FLAC build in
+`contrib/build-plugins-windows-x86.sh` (matching what every other
+gcc/g++-invoked plugin in that script already used, just missing from the
+one CMake-based codec). Verified: `libFLAC_dynamic-x86.dll` now only imports
+`KERNEL32`/`msvcrt`, `-mflac` genuinely compresses on 32-bit (~147KB vs.
+~160KB fallback, matching 64-bit), and the original cross-architecture
+round-trip (64-bit encode → 32-bit decode) that surfaced this bug is now
+bit-exact. Everything investigated and ruled out along the way (`WITH_ASM=OFF`,
+`-mfpmath=sse -msse2`, compression level 0) really was irrelevant — the
+problem never got far enough to reach any of that code; the encoder was
+never even initialized.
 
 ## CI: Linux + Windows core smoke-test, not full plugin coverage
 
