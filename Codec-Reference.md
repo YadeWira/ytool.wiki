@@ -126,6 +126,36 @@ passed once."
   instead. See [Changelog](Changelog#beyond-the-changelog).
 - Verified ✅ Linux, ✅ Windows.
 
+## Raw LZMA1 (`-mlzma`)
+
+- **Library**: LZMA SDK (Igor Pavlov, public domain), 19.00 — statically linked
+  (`contrib/LZMADelphi`, same amalgamation pattern as LZ4/ZSTD), not a plugin.
+  `contrib/build-native-linux.sh` downloads it from the official 7-zip.org
+  distribution and extracts it with `7z`/`7za` (needs p7zip installed). Pinned
+  to 19.00: from 20.xx onward `LzmaEnc.c` references `MatchFinderMt_*` symbols
+  unconditionally, breaking the single-threaded (`_7ZIP_ST`) build this codec
+  uses; 19.00 still guards them behind `#ifndef _7ZIP_ST`.
+- Detects the classic 13-byte raw-LZMA1 header (5-byte props + 8-byte
+  little-endian uncompressed size) embedded anywhere in a file — this is a
+  genuinely new codec, not a recreation of an xtool feature; xtool never had
+  raw-LZMA1 stream detection.
+- Handles **both** real header conventions: a known uncompressed size (the
+  classic standalone `.lzma` file convention), and the "unknown size, decode
+  until the embedded end-of-stream marker" convention that `xz --format=lzma`
+  and Python's stdlib `lzma` module actually produce by default. `LzmaLib.h`'s
+  own `LzmaCompress`/`LzmaUncompress` can't control or detect the end marker,
+  so two small wrappers were added on top (`LzmaCompressEx`,
+  `LzmaDecodeToEndMark`, in `lzmadelphi.c`).
+- `dictSize`/`lc`/`lp`/`pb` are always taken verbatim from the stream's own
+  header, so re-encoding targets the exact same properties. The format doesn't
+  record which encoder "level" produced the stream (it only affects the match
+  finder), so 7 candidate levels are tried — same guess-and-verify approach as
+  `lz4hc`'s compression-level search — falling back to a binary patch if none
+  reproduce the stream byte for byte.
+- Verified with real streams from both `xz --format=lzma` and Python's `lzma`
+  module (not just synthetic data), both header conventions, plain and
+  patch-fallback paths. ✅ Linux. Not yet built/tested on Windows.
+
 ## fast-lzma2 (final-stage compressor, `-l#`)
 
 - **Library**: [conor42/fast-lzma2](https://github.com/conor42/fast-lzma2).

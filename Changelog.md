@@ -89,3 +89,10 @@ encoder exists to pair with the other half of that changelog item.
 kept) — ported from scratch, adapted from the public-domain LZMA SDK's equivalent
 implementation. Full story in
 [Build System Internals](Build-System-Internals#srep-windows-port).
+
+### New codec: raw LZMA1 stream detection (`-mlzma`)
+xtool never had this — not a recreation, a new addition. Detects and recompresses
+raw LZMA1 streams (the classic 13-byte-header format used by standalone `.lzma`
+files and what `xz --format=lzma` embeds) found anywhere inside a file, verified
+against real streams from both `xz` and Python's `lzma` module. See
+[Codec Reference](Codec-Reference#raw-lzma1--mlzma).
