@@ -267,14 +267,23 @@ one behavioral gap that isn't really a 32-bit bug either:
   ytool's own, so the fix can't just live in source).
 - **FLAC**: built with `-DWITH_ASM=OFF` (disables libFLAC's legacy
   hand-written i386 asm, untested by upstream in years against a modern mingw
-  toolchain) as a safety default, but this is NOT what caused — or fixed — the
-  one real limitation found: a stream encoded by the 64-bit build fails to
-  decode on the 32-bit build, one direction only (32-bit encode → 64-bit
-  decode works fine, as does same-architecture either way). Also ruled out:
-  forcing `-mfpmath=sse -msse2` on the 32-bit build to match x86-64's default
-  FP precision — no change. Root cause not identified. See
-  [Known Issues & Limitations](Known-Issues-and-Limitations#-mflac-one-directional-32-bit64-bit-cross-architecture-incompatibility)
-  for the full test matrix.
+  toolchain) as a safety default, but this turned out NOT to be the real
+  problem: the 32-bit build's `FlacEncode` (`precompressor/PrecompMedia.pas`)
+  fails internally on every real WAV input and returns 0, so ytool's own
+  "codec didn't improve this stream" fallback (`PrecompMedia.pas:1036`) always
+  kicks in and stores the stream literally -- `-mflac` currently does not
+  compress anything at all on 32-bit, it just silently falls back every time
+  (confirmed directly: encoding the same WAV produces 160,114 bytes on
+  32-bit vs. a genuine ~147,000 bytes -- real ~8% compression -- on 64-bit,
+  even at compression level 0 which rules out LPC-analysis floating-point
+  differences as the cause too). Since the fallback is always reversible,
+  this was invisible to same-architecture testing; it only surfaced as a
+  decode failure when the 32-bit build was asked to decode a *genuinely*
+  FLAC-encoded stream (i.e. one produced by the working 64-bit encoder). See
+  [Known Issues & Limitations](Known-Issues-and-Limitations#-mflac-on-32-bit-windows-the-encoder-silently-never-runs-not-just-a-cross-arch-decode-bug)
+  for the full test matrix and what's still unresolved (whether
+  `FLAC__stream_encoder_init_stream` fails outright or the encode loop's
+  internal self-verify fails partway through).
 - Every other plugin (lzo2, packjpg, preflate, fast-lzma2, packmp3, WavPack,
   brunsli) compiled clean on the first attempt with the verbatim win64 recipe,
   no source changes needed — verified with `file` (genuine PE32/Intel i386,

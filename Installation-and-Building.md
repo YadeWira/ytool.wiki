@@ -89,8 +89,8 @@ pwsh -File contrib\winbuild-x86.ps1
 See [Build System Internals](Build-System-Internals#i386-win32-32-bit-windows)
 for the FPC-specific bugs this build surfaced along the way (all fixed, none
 actually 32-bit-specific in cause) and the one known remaining limitation
-(`-mflac` cross-architecture round-trip, see
-[Known Issues & Limitations](Known-Issues-and-Limitations#-mflac-one-directional-32-bit64-bit-cross-architecture-incompatibility)).
+(`-mflac` doesn't actually compress on this build, see
+[Known Issues & Limitations](Known-Issues-and-Limitations#-mflac-on-32-bit-windows-the-encoder-silently-never-runs-not-just-a-cross-arch-decode-bug)).
 
 ## Runtime library resolution
 

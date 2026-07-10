@@ -127,8 +127,10 @@ lzo1x, packjpg, brunsli, packmp3, wavpack, preflate, and FLAC (DLL plugins,
 cross-compiled with `contrib/build-plugins-windows-x86.sh`) — and **10 of the
 11** are verified bit-exact in a real cross-architecture round-trip (encode
 with the already-shipped 64-bit build, decode with the new 32-bit one). The one
-exception, `-mflac`, has a narrower one-directional cross-architecture
-limitation — see [Known Issues & Limitations](Known-Issues-and-Limitations#-mflac-one-directional-32-bit64-bit-cross-architecture-incompatibility).
+exception, `-mflac`, doesn't actually compress on this build at all — its
+encoder fails internally and ytool's own fallback logic silently stores the
+stream literally every time instead (still reversible, just no space
+savings) — see [Known Issues & Limitations](Known-Issues-and-Limitations#-mflac-on-32-bit-windows-the-encoder-silently-never-runs-not-just-a-cross-arch-decode-bug).
 
 See [Build System Internals](Build-System-Internals#i386-win32-32-bit-windows)
 for the FPC-specific linking bugs this surfaced along the way (none of them
@@ -142,3 +144,60 @@ undocumented origin — didn't match either mingw-w64 host copy's size, and no
 build script referenced it. Now built from source (zlib 1.3.1) in both
 `build-plugins-windows.sh` and `build-plugins-windows-x86.sh` — reproducible,
 verified bit-exact on both architectures.
+
+### `replace`/`find`/`erase`: fixed the unsynchronized-worker-status bug (inconsistent exit codes)
+`common/Threading.pas`'s `TTask.FStatus` was a plain field read/written from
+the main thread and worker threads with no synchronization at all — beyond
+the missing mutual exclusion, this meant the main thread had no guarantee of
+seeing a worker's `tsErrored` transition promptly (or its writes to shared
+buffers beforehand), and a dead-code bug in `RaiseLastError` meant a
+worker's error message was never actually cleared between runs of a recycled
+`TTask`. Separately, `IOReplace.pas`/`IOFind.pas`/`IOErase.pas` caught a
+worker's propagated error only to log it and continue — the real failure
+never reached `ytool.dpr`'s top-level handler, the only place that sets
+`ExitCode`. Fixed: `TTask.FStatus` now goes through a `TCriticalSection`;
+`RaiseLastError` clears its message before raising, not after; and the three
+`IO*.pas` files let the exception propagate instead of swallowing it. The
+original reported symptom (`replace` returning exit code 0 or 2 inconsistently
+with no message) was never successfully reproduced live, in this session or a
+previous one (~160 attempts across earlier work) — this closes the real,
+verifiable bug class found by code review (unsynchronized shared state +
+swallowed errors), confirmed with a standalone test against `Threading.pas`
+and the full regression suite (378 OK, 0 FAIL — that pipeline uses the same
+`TTask` machinery too).
+
+### CI now covers Windows too (`windows-latest`, core codecs only)
+`.github/workflows/ci.yml` gained a `windows` job: installs FPC via Lazarus,
+compiles `ytool.exe` with only the static objects already committed in the
+repo (no mingw-w64/plugin DLLs — that stays the manual VM flow's job), and
+runs `tests/regression.sh` via the Git Bash bundled on `windows-latest`.
+Actually running it against real GitHub Actions infrastructure (not just
+local testing) surfaced two more real, previously-invisible bugs: neither
+`regression.sh` nor the Windows build step ever created the `.fpcout`
+directory FPC writes compiled units into — every local build this whole
+session "worked" only because that directory already existed from earlier
+manual runs, never truly tested from a fresh checkout — and the Windows job
+had no `lzmadelphi.win64.x64.o` (unlike the inherited zstd/lz4 objects, it's
+normally rebuilt by a Linux-hosted mingw-w64 cross-compile step this job
+doesn't run), so it's now force-committed the same way those legacy objects
+already are.
+
+### New: `tests/regression-windows.ps1` — the manual Windows testing from this whole port, made repeatable
+Every Windows verification this session (and the i386-win32 port before it)
+was a one-off PowerShell script written and thrown away. This is a proper,
+repeatable PowerShell sibling of `tests/regression.sh`: point it at a built
+`ytool.exe`/`ytool-x86.exe` plus a corpus directory, and it runs the same
+codec matrix and reports OK/FAIL per method. Its most useful feature is a
+cross-architecture mode (`-Exe win64.exe -DecodeExe win32.exe`): encode with
+one build, decode with the other. Running it immediately found something new
+— see the next entry.
+
+### New finding: `-mzlib -dd1` (external dedup) fails cross-architecture on real content
+Running `regression-windows.ps1`'s new cross-architecture mode over the full
+corpus (64-bit encode, 32-bit decode) turned up a previously-unknown failure:
+`-dd1` (shells out to `srep.exe`/`srep-x86.exe` for external deduplication)
+fails on 8 of 12 corpus files — specifically every file with real dedupable
+content; it only passes on inputs too small or too random for srep to do
+anything. Not investigated yet — found at the very end of this session, right
+after (and thanks to) building the tool that caught it. See
+[Known Issues & Limitations](Known-Issues-and-Limitations#-mzlib--dd1-external-dedup-via-srep-cross-architecture-failures-newly-found).

@@ -73,43 +73,95 @@ permanent limitation pending real demand.
 
 Full detail: [Legacy Toolkit](Legacy-Toolkit).
 
-## `-mflac`: one-directional 32-bit/64-bit cross-architecture incompatibility
+## `-mflac` on 32-bit Windows: the encoder silently never runs (not just a cross-arch decode bug)
 
-A `.pmp` whose FLAC stream was encoded by the **64-bit** Windows build fails to
-decode with the **32-bit** build (`Exception: Error in the method 'flac'`).
-Confirmed NOT an issue in any other direction or combination:
+Originally logged as a narrower "64-bit-encoded streams fail to decode on the
+32-bit build" issue. Further investigation found the real, bigger problem:
+**on the 32-bit build, `FlacEncode` (`precompressor/PrecompMedia.pas`) fails
+internally and returns 0 every time** — `MediaProcess`'s
+`if (Res > 0) and (Res + Y < StreamInfo^.NewSize)` check
+(`PrecompMedia.pas:1036`) then correctly declines the codec and falls back to
+storing the stream literally, same graceful-degradation path used whenever a
+codec can't improve on the original. That fallback is *why* `-mflac` never
+showed up as failing in same-architecture testing: encoding on 32-bit produces
+no real FLAC data at all (confirmed directly — a 160,044-byte WAV comes out
+as a 160,114-byte "encoded" stream, 70 bytes of container overhead over the
+original, vs. 146,997 bytes — a genuine ~8% reduction — from the 64-bit
+encoder on the *same* input and compression level), so "32-bit encode → 32-bit
+decode" round-trips by reconstructing literal bytes, never really exercising
+FLAC at all. Decoding only ever breaks when it's actually asked to decode a
+*real* FLAC stream — which on 32-bit only ever happens if that stream came
+from the 64-bit encoder:
 
-| Encoded by | Decoded by | Result |
-|---|---|---|
-| 32-bit | 32-bit | ✅ bit-exact |
-| 64-bit | 64-bit | ✅ bit-exact |
-| 32-bit | 64-bit | ✅ bit-exact |
-| 64-bit | 32-bit | ❌ fails |
+| Encoded by | Decoded by | Result | Why |
+|---|---|---|---|
+| 32-bit | 32-bit | ✅ bit-exact | Fallback round-trips literal bytes; no real FLAC data on either side |
+| 64-bit | 64-bit | ✅ bit-exact | Real FLAC encode/decode, both work correctly on 64-bit |
+| 32-bit | 64-bit | ✅ bit-exact | Fallback's literal bytes decode trivially regardless of which build decodes them |
+| 64-bit | 32-bit | ❌ fails | The *only* case that ever hands the 32-bit build a genuine FLAC stream to decode |
 
-Investigated and ruled out as the cause: libFLAC's legacy hand-written i386 asm
-routines (`WITH_ASM=OFF` made no difference), and floating-point precision
+Not yet isolated further: `FlacEncode` returns 0 via one of two paths in the
+same function — either `FLAC__stream_encoder_init_stream` fails outright (the
+whole encode loop is skipped), or `FLAC__stream_encoder_process_interleaved`
+fails partway through (most likely libFLAC's own internal encoder self-check,
+enabled via `FLAC__stream_encoder_set_verify(ctx, True)`, which decodes what
+it just encoded and compares against the source — a mismatch there would mean
+the 32-bit build's FLAC *decoder* can't even correctly decode its *own*
+encoder's output, a deeper bug than just cross-build incompatibility).
+Distinguishing these needs instrumentation + a rebuild, not done yet.
+
+Investigated and ruled out as unrelated: libFLAC's legacy hand-written i386
+asm routines (`WITH_ASM=OFF` made no difference), floating-point precision
 differences between i386's default x87 path and x86-64's SSE2 (forcing
-`-mfpmath=sse -msse2` on the 32-bit build made no difference either). Root
-cause not identified. Every other codec (zlib, lz4, zstd, LZMA, packpng,
-lzo1x, packjpg, brunsli, packmp3, wavpack, preflate) has been verified
-bit-exact in the 64-bit-encode/32-bit-decode direction specifically — this is
-FLAC-only. Practical impact: encoding and decoding entirely on one
-architecture always works; only mixing a 64-bit encode with a 32-bit decode
-is affected, an unusual scenario for real usage. See
-[Build System Internals](Build-System-Internals#i386-win32-32-bit-windows)
+`-mfpmath=sse -msse2` on the 32-bit build made no difference), and LPC
+analysis complexity (compression level 0, which skips LPC entirely in favor
+of simple fixed predictors, still produces the same near-literal-size output
+on 32-bit — ruling out anything level/analysis-dependent).
+
+Every other codec (zlib, lz4, zstd, LZMA, packpng, lzo1x, packjpg, brunsli,
+packmp3, wavpack, preflate) has been verified to genuinely compress AND
+round-trip bit-exact in the 64-bit-encode/32-bit-decode direction — this is
+FLAC-only. Practical impact: `-mflac` currently provides no real compression
+benefit on the 32-bit build (silently falls back to literal storage every
+time), though it remains harmless/reversible since the fallback is always
+taken. See [Build System Internals](Build-System-Internals#i386-win32-32-bit-windows)
 for what was tried.
+
+## `-mzlib -dd1` (external dedup via srep): cross-architecture failures, newly found
+
+While re-verifying the above with `tests/regression-windows.ps1`'s new
+cross-architecture mode (64-bit encode, 32-bit decode) across the full
+corpus, `-dd1` (external dedup, shells out to `srep.exe`/`srep-x86.exe`)
+failed on 8 of 12 corpus files — every file with actual dedupable content;
+it passes on empty/tiny/purely-random inputs where srep has nothing real to
+do. Not yet investigated at all (found at the very end of a long session,
+after the planned `-mflac` investigation) — flagged here rather than silently
+dropped. Plausible starting point: the 32-bit `srep-x86.exe` build required a
+source patch this session (an inline-asm CRC32 register-constraint fix in
+`Compression/SREP/hashes.cpp`, see
+[Build System Internals](Build-System-Internals#i386-win32-32-bit-windows));
+worth checking whether that changes hash values in a way that breaks
+cross-build dedup-map compatibility, though same-architecture `-dd1` was not
+observed to fail in any testing this session.
 
 ## Fixed since this page was first written
 
 `LICENSE` previously said `Copyright (c) 2016-2022 Razor12911` while the MIT header in
 `ytool.dpr` said `2016-2023` — both now read `2016-2023`.
 
-## No CI
+## CI: Linux + Windows core smoke-test, not full plugin coverage
 
-There is no automated CI running `tests/regression.sh` on this repo — see
-[Contributing](Contributing). Every verification claim in this wiki (codec round-trips,
-the [Testing & Regression Suite](Testing-and-Regression-Suite) pass counts) was run
-manually, not by a bot on every commit.
+`.github/workflows/ci.yml` runs `tests/regression.sh` on every push/PR, on both
+`ubuntu-latest` and `windows-latest`. Windows CI builds `ytool.exe` with FPC only
+(via Lazarus, `choco install lazarus`) — no mingw-w64 cross-compiled plugin DLLs,
+so codecs that need one (packjpg, brunsli, packmp3, WavPack, FLAC, preflate,
+fast-lzma2, lzo2, packpng) run over 0 streams in that job (trivially reversible,
+same graceful-degradation `regression.sh` already accepts when an optional tool
+is missing locally) — real coverage of those needs the manual Windows-VM flow
+(`contrib/build-plugins-windows.sh` + `tests/regression-windows.ps1`). Every
+verification claim elsewhere in this wiki (codec round-trips, the
+[Testing & Regression Suite](Testing-and-Regression-Suite) pass counts) beyond
+what CI covers was run manually, not by a bot on every commit.
 
 ## No performance/benchmark data
 
