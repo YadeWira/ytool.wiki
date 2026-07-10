@@ -134,15 +134,59 @@ cross-architecture mode (64-bit encode, 32-bit decode) across the full
 corpus, `-dd1` (external dedup, shells out to `srep.exe`/`srep-x86.exe`)
 failed on 8 of 12 corpus files — every file with actual dedupable content;
 it passes on empty/tiny/purely-random inputs where srep has nothing real to
-do. Not yet investigated at all (found at the very end of a long session,
-after the planned `-mflac` investigation) — flagged here rather than silently
-dropped. Plausible starting point: the 32-bit `srep-x86.exe` build required a
-source patch this session (an inline-asm CRC32 register-constraint fix in
-`Compression/SREP/hashes.cpp`, see
-[Build System Internals](Build-System-Internals#i386-win32-32-bit-windows));
-worth checking whether that changes hash values in a way that breaks
-cross-build dedup-map compatibility, though same-architecture `-dd1` was not
-observed to fail in any testing this session.
+do.
+
+Investigated via code review (no VM available for this pass — see
+`precompressor/PrecompMain.pas:2481-2497` for encode's srep invocation,
+`:2986-2993` for decode's, both against the `contrib/.csrc/srep` clone,
+Intensity/srep). ytool uses `-m1` (content-defined chunking,
+`SREP_METHOD1`); the compressed stream is fully self-describing (a header
+plus fixed-width `STAT`(uint32)/`Offset`(uint64) arrays via
+`ENCODE_LZ_MATCH`/`DECODE_LZ_MATCH`, `srep.cpp:108-131`) — decode never
+recomputes hashes/chunk boundaries or reads any encode-time CLI flag back.
+Ruled out as the cause:
+
+- **LZ dictionary auto-sizing from physical memory** — real and
+  architecture-dependent (`_32_only(vm_mem=1536*mb)`, `srep.cpp:235`), but
+  it's a `-m0`-only, compress-time-only parameter never read during decode.
+- **A `NUMBER` typedef** (`size_t` on 64-bit, plain `int` on 32-bit,
+  `srep.cpp:61,65`) — confined entirely to in-memory loop-index variables in
+  `hashes.cpp`/`compress.cpp` (the greedy hash-chain matcher, `-m4`/`-m5`
+  only); never appears in `compress_cdc.cpp` (the actual `-m1` path) or
+  anywhere serialized to the wire format.
+- **Raw struct/pointer writes bypassing the `STAT`-array format** — checked
+  every disk write in `srep.cpp`; all are `sizeof(STAT)*N`-based. The one
+  struct holding raw pointers (`COMPRESSED_BLOCK`, `srep.cpp:164-171`) is an
+  in-memory linked-list node, never `fwrite`n directly, and belongs to the
+  `FUTURE_LZ`/`INDEX_LZ` modes ytool doesn't use anyway.
+- **File offset/position handling** — uniformly `_fseeki64`/`fseeko64` and a
+  fixed `uint64 Offset` type throughout; no 32-bit truncation found.
+- **The Windows threading shim** (`contrib/srep-win32/ThreadsWin32.c`,
+  written this session) — each worker gets its own copy of the rolling-hash
+  state, and task completion order is enforced by a real per-task `Event`
+  wait, not first-finisher-wins; no reordering race found.
+
+One genuine architecture-dependent divergence WAS found but doesn't fit the
+symptom: `compress_cdc.cpp:130,137` picks its CDC chunk-boundary rolling hash
+type as `PolynomialRollingHash<size_t>` on the SSE4.2-less fallback path
+(`hashes.cpp:225`), making the boundary-decision modulus 2^32 on i386 vs 2^64
+on x86_64 — genuinely architecture-dependent, but it only affects
+*compress-side* chunk placement (self-describing, decode just replays
+whatever the encoder chose), so it can't by itself explain a *decode*-side
+corruption.
+
+**Not yet checked** (needs the VM, paused while another instance is using
+it): whether the two `srep.exe`/`srep-x86.exe` binaries actually trace to
+bit-identical source+flags beyond the one intentional 32-bit-only patch (an
+inline-asm CRC32 register-constraint fix in `Compression/SREP/hashes.cpp`,
+`"rm"`→`"qm"`, see [Build System Internals](Build-System-Internals#i386-win32-32-bit-windows))
+— confirmed via `git log` that both were built from the same clone/commit
+(`48f4b97a`), but haven't yet confirmed the *currently-deployed* win64
+`srep.exe` binary on the VM was actually rebuilt from that same state (vs.
+being an older binary predating the patch). Next step once the VM is free:
+diff the two binaries' behavior directly (e.g. compress the same file with
+each standalone, outside ytool, and compare), rather than more source
+reading — every source-level hypothesis checked so far has come up clean.
 
 ## Fixed since this page was first written
 
