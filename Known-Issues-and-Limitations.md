@@ -152,6 +152,21 @@ re-examined after this finding — the self-describing-format reasoning may
 not hold if match verification isn't always independently checked
 byte-for-byte).
 
+**One candidate ruled out since:** a sibling fork (omega-srep) independently
+found the same missing-register-clobber bug class in `vmac.c`'s
+`nh_16_func`/`poly_step_func` (mp/kp/nw/mh genuinely modified by hand-written
+MMX asm but declared as plain read-only operands — same GCC extended-asm
+contract violation as the CRC32 constraint issue, and a real, confirmed
+32-bit crash over there). Patched it here too (`contrib/patch_srep_vmac.py`,
+applied from all 3 build scripts) since VMAC is srep's default hash used
+internally regardless of `-hash=`. Direct A/B test: a patched `srep.exe`
+produces byte-identical output to an unpatched one for the same input under
+this mingw-w64 toolchain, and the cross-arch failure is unchanged either
+way — so this specific bug isn't (at least not under this toolchain) the
+second factor, even though it's a legitimate independent bug worth having
+fixed regardless (kept in the build scripts, verified harmless: Linux
+regression 378/378 unaffected).
+
 **Practical takeaway:** `-dd1` is safe within a single architecture
 (64-bit-encode/64-bit-decode or 32-bit/32-bit) but a `.pmp` using it should
 not be assumed portable across the 64-bit and 32-bit Windows builds. This is
