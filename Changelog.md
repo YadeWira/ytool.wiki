@@ -201,3 +201,34 @@ content; it only passes on inputs too small or too random for srep to do
 anything. Not investigated yet — found at the very end of this session, right
 after (and thanks to) building the tool that caught it. See
 [Known Issues & Limitations](Known-Issues-and-Limitations#-mzlib--dd1-external-dedup-via-srep-cross-architecture-failures-newly-found).
+
+### Fixed: `-mflac` on 32-bit Windows never actually ran the encoder
+Root cause found: the 32-bit `libFLAC_dynamic.dll` depended on
+`libgcc_s_dw2-1.dll` (i686's DW2 exception-unwinding runtime), which ships
+with the mingw-w64 toolchain but not with any stock Windows install — so
+`LoadLibrary` failed (`ERROR_MOD_NOT_FOUND`), `FLACDLL.DLLLoaded` was `False`,
+and `FlacEncode` was never even called. ytool's own codec-unavailable
+fallback made this invisible in same-architecture testing (looked
+reversible, since no real FLAC data was ever produced) — it only surfaced as
+a hard decode failure in the 64-bit-encode/32-bit-decode direction. Fixed by
+adding `-DCMAKE_SHARED_LINKER_FLAGS="-static-libgcc"` to FLAC's CMake build
+in `contrib/build-plugins-windows-x86.sh` (every other plugin already
+statically linked the GCC runtime this way; FLAC's CMake path was the one
+build that got missed). Verified: `-mflac` now genuinely compresses on
+32-bit and round-trips bit-exact in both directions. See
+[Known Issues & Limitations](Known-Issues-and-Limitations#fixed-since-this-page-was-first-written).
+The `ytool-windows-x86.zip` release asset was rebuilt with the fixed DLL.
+
+### `-mzlib -dd1` cross-architecture bug: confirmed inside srep itself, not fixed
+Follow-up on the finding above. Reproduced at the raw `srep.exe` binary level
+(outside ytool entirely): cross-decoding between the win64 and win32 builds
+fails srep's own internal checksum check, confirming this lives inside srep,
+not ytool's integration layer. The `"rm"`→`"qm"` register-constraint patch
+(needed for i386 to compile) was confirmed to actually change srep's
+compiled output (A/B test: two win64 builds from identical source, one per
+constraint, produced different compressed bytes for the same input) — but
+making both architectures consistently `"qm"` did *not* fix cross-decode
+either, so a second, still-unidentified architecture-dependent factor exists
+in srep's own code. Left as a documented limitation — don't mix architectures
+for `.pmp` files using `-dd1`. See
+[Known Issues & Limitations](Known-Issues-and-Limitations#-mzlib--dd1-external-dedup-via-srep-cross-architecture-failures-newly-found).

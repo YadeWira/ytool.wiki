@@ -15,12 +15,15 @@ fix, windows-x86 added once the full 32-bit plugin set was built and verified
   `packpng.dll`) + `srep.exe` + `zlib1.dll`.
 - **`ytool-windows-x86.zip`** — 32-bit (i386-win32) equivalent of the above, same
   contents, targets Windows 7 SP1 x86 and later (also runs under WOW64 on any
-  64-bit Windows). One codec, `-mflac`, doesn't actually compress on this
-  build — its encoder fails internally and ytool silently falls back to
-  literal storage every time (still reversible, just no space savings) — see
-  [Known Issues & Limitations](Known-Issues-and-Limitations#-mflac-on-32-bit-windows-the-encoder-silently-never-runs-not-just-a-cross-arch-decode-bug).
-  Every other codec is verified bit-exact against the 64-bit build (also
-  genuinely compressing, not falling back).
+  64-bit Windows). `libFLAC_dynamic.dll` was rebuilt with `-static-libgcc`
+  after the original asset shipped with a version that failed to load at all
+  (missing `libgcc_s_dw2-1.dll` dependency) — see
+  [Fixed since this page was first written](Known-Issues-and-Limitations#fixed-since-this-page-was-first-written).
+  Every codec is now verified bit-exact against the 64-bit build (genuinely
+  compressing, not falling back), **except** `-mzlib -dd1` (external dedup via
+  `srep`), which has a confirmed cross-architecture bug — don't mix a
+  64-bit-encoded and 32-bit-decoded (or vice versa) `.pmp` using that option;
+  see [Known Issues & Limitations](Known-Issues-and-Limitations#-mzlib--dd1-external-dedup-via-srep-cross-architecture-failures-newly-found).
 
 None include Oodle (never shipped, proprietary) or `jojpeg` (no known source) —
 see [Known Issues & Limitations](Known-Issues-and-Limitations#unavailable-codecs).
