@@ -96,3 +96,37 @@ raw LZMA1 streams (the classic 13-byte-header format used by standalone `.lzma`
 files and what `xz --format=lzma` embeds) found anywhere inside a file, verified
 against real streams from both `xz` and Python's `lzma` module. See
 [Codec Reference](Codec-Reference#raw-lzma1--mlzma).
+
+### `CPU64BITS` → `CPU64`: a latent bug on every 64-bit build, found while porting to i386
+`CPU64BITS` was never a real FPC conditional-compilation symbol (the correct one is
+`CPU64`, along with `CPUX86_64`/`CPUAMD64`) — confirmed empirically with an isolated
+test program. This meant every `{$IFDEF CPU64BITS}` in the codebase had silently
+always taken the **32-bit** `{$ELSE}` branch, even on 64-bit Linux and Windows
+builds, for the entire life of this port. Concretely, on every 64-bit build shipped
+so far:
+- `YTOOL_MEMLIMIT` was capped at `$60000000` (1.5GB) instead of the intended 64-bit
+  ceiling.
+- The `-p` (I/O cache percentage) argument was silently ignored — `CACHE` was
+  always forced to `0`.
+- The block that upgrades to the `srep64` binary (real dedup engine) was skipped;
+  `srep`'s dedup always ran through the "reversible but no real coverage" fallback
+  path instead, matching a documented fallback pattern the regression suite never
+  flagged as a failure (it's designed to tolerate that fallback).
+
+Fixed across `common/Utils.pas`, `precompressor/PrecompMain.pas`,
+`imports/OodleDLL.pas` (a fourth, unrelated site: the Oodle DLL suffix always
+resolved to `_win32.dll` instead of `_win64.dll`). Verified: clean rebuild + full
+regression suite (378 OK, 0 FAIL) after the fix.
+
+### `ytool` now builds and runs on Windows x86 (32-bit, i386-win32)
+Not a recreation — xtool's original Delphi build did target 32-bit, but this is a
+fresh port to FPC's i386-win32 target. Verified under WOW64 on the existing Win7
+SP1 x64 test VM: genuine PE32 (not PE32+) executable, bit-exact round-trip
+(encode with the 64-bit build, decode with the 32-bit one) across both static
+codecs (zlib/lz4/lzma) and DLL-plugin codecs (packpng). See
+[Build System Internals](Build-System-Internals#i386-win32-32-bit-windows) for the
+FPC-specific linking bugs this surfaced (none of them 32-bit-specific in cause,
+just never exercised until win32 actually linked for the first time) and
+`contrib/winbuild-x86.ps1` to build it. No prebuilt release binary yet — bundling
+a 32-bit `zlib1.dll` isn't scripted anywhere (not even for the win64 build, which
+currently relies on a manually-provided one).

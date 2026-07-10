@@ -162,3 +162,77 @@ Same flags as the Linux build (backslash paths). Includes a defensive fix for an
 observed FPC-on-Windows quirk: FPC sometimes drops the `.exe` extension from `-o`,
 leaving a binary literally named `ytool` (no extension) instead of `ytool.exe` — the
 script checks for this and renames it if needed.
+
+## i386-win32 (32-bit Windows)
+
+`contrib/build-native-windows-x86.sh` / `contrib/build-plugins-windows-x86.sh` /
+`contrib/winbuild-x86.ps1` are the 32-bit siblings of the scripts above. Building
+i386-win32 requires a **separate, standalone** native FPC 3.2.2 distribution
+targeting i386-win32 (`fpc-3.2.2.i386-win32.exe` from SourceForge) installed at its
+own path (e.g. `C:\fpc-win32`), independent of the win64 Lazarus install — there is
+no official `x86_64-win64.cross.i386-win32` cross package for this FPC version, but
+none is needed either: a Windows 7/10/11 x64 host runs 32-bit binaries natively via
+WOW64, so a native i386-win32 compiler running under WOW64 is sufficient.
+
+Getting the full `ytool.dpr` to actually link for i386-win32 surfaced several bugs
+that had nothing to do with 32-bit specifically — they were just never exercised
+before, since win32 had never linked. All confirmed with small isolated test
+programs before touching the real bindings:
+
+- **FPC always adds a leading underscore to `cdecl` externals on i386-win32**,
+  whether or not you specify an explicit `name` clause — Delphi does not do this
+  (it uses the literal name). Two of the inherited win32 bindings had *already*
+  added their own leading underscore (assuming Delphi's literal-name behavior),
+  so FPC's auto-decoration doubled it up into an undefined, double-underscored
+  symbol:
+  - `contrib/LZ4Delphi/lz4lib.pas`'s `_PU = '_'` constant on WIN32 (Chet-generated,
+    meant to emulate C name mangling manually) — fixed to `_PU = ''`.
+  - `contrib/ZSTD4Delphi/ZSTDLib.pas` and `contrib/XXHASH4Delphi/xxhashlib.pas`'s
+    "private" underscore-prefixed identifiers (`_ZSTD_compress`, `_XXH32`, etc.,
+    ~120 declarations total) with no `name` clause — fixed by adding
+    `external name 'NoUnderscoreName'` explicitly everywhere it was missing.
+  - A handful of these were *also* missing the `cdecl;` keyword entirely
+    (`_ZSTD_loadDEntropy`, `_HUF_readStats_wksp`) — without it, FPC doesn't apply
+    the auto-underscore at all, so these needed the opposite fix (adding `cdecl;`).
+  - Separate, unrelated bug found in the same file: `_ZSTD_COMPRESSBOUND` was bound
+    against `'ZSTD_COMPRESSBOUND'`, which is a C *macro* in zstd.h and was never a
+    real linker symbol — the real function is `ZSTD_compressBound` (lowercase c).
+- **FPC does NOT auto-decorate `stdcall` externals at all** (no underscore, no
+  `@N` suffix) — the opposite problem from cdecl. `contrib/LZMADelphi/LZMALib.pas`'s
+  `LzmaUncompress` (the LZMA SDK's own `stdcall` function, decorated
+  `_LzmaUncompress@24` in the compiled object) needs the fully decorated name
+  spelled out explicitly: `external name '_LzmaUncompress@24'`.
+- **FPC's i386-win32 RTL doesn't provide `memset`/`memcpy`/`memmove`/`malloc`/
+  `calloc`/`free`**, nor GCC's 64-bit arithmetic helpers (`__udivdi3` and
+  siblings — i386 has no native 64-bit divide/shift instructions) nor its
+  stack-probe helper (`__alloca`/`___chkstk`, needed for large stack frames) —
+  all referenced internally by the statically-linked zstd/xxhash/lz4 C objects.
+  New unit `contrib/WinLibcShim/WinLibcShim.pas` supplies the first six as plain
+  Pascal wrappers around `Move`/`FillChar`/`GetMem`/`FreeMem`, exported via
+  `public name '_realname'` (unlike `external`, `public name` is **not**
+  auto-decorated — verified the same way). The remaining two/seven are real
+  objects `build-native-windows-x86.sh` extracts straight out of the local
+  `i686-w64-mingw32-gcc` toolchain's own `libgcc.a` (`ar x`) — not reimplementable
+  in Pascal, since they're raw ASM manipulating `ESP`/register-passed operands
+  directly, not normal calling-convention functions.
+- mORMot's `SynCrypto.pas` wants `contrib/mORMot/static/i386-win32/sha512-x86.o`
+  for its `SHA512_X86` path — the only source available,
+  `contrib/mORMot/sha512-x86.obj`, is a legacy Delphi-era OMF object FPC's linker
+  rejects outright (`Illegal COFF Magic`), and isn't a real GNU COFF object at
+  all. Sidestepped by building with `-dABSOLUTEPASCAL` (already in
+  `winbuild-x86.ps1`), which routes `SynCrypto.pas` to its pure-Pascal SHA512
+  fallback instead of the `SHA512_X86` path — no object file needed. (An earlier
+  attempt to confirm this seemed to fail because of **stale `.ppu` files** left
+  over in `contrib/mORMot/` from a previous build attempt with different flags —
+  FPC skipped recompiling `SynCrypto.pas` and kept hitting the old error until
+  those were deleted.)
+
+Verified via WOW64 on the existing Win7 SP1 x64 test VM: genuine PE32 (not
+PE32+), and a bit-exact round-trip (encode with the shipped 64-bit `ytool.exe`,
+decode with the new 32-bit one) across zlib, `-mlz4f`, `-mlzma`, and `-mpackpng`
+(SHA256-identical to the original in every case).
+
+Not yet done: packaging a 32-bit release binary. It needs a 32-bit `zlib1.dll`
+(statically imported, not `LoadLibrary`-loaded like the plugin codec DLLs, so the
+process won't even start without it) — nothing currently scripts building or
+fetching one, for either the win64 or win32 build.
