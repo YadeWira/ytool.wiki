@@ -100,14 +100,21 @@ general-purpose "run any external tool over my data in parallel chunks" helper, 
 independent of the reversibility concerns above since it's just a process-execution
 harness, not a codec.
 
-**Broken on Linux**: it calls into `common/Utils.pas`'s `Exec`/`ExecStdin`/
-`ExecStdout`/`ExecStdio` family, which raises an exception outright on that platform
-(unported Windows `CreateProcess`/pipe code — see [Known Issues and
-Limitations](Known-Issues-and-Limitations#external-process-execution-is-broken-on-linux)).
-The `-e<exe>` external-codec mechanism in the precompressor shares the exact same root
-cause. On Windows, verification was limited to confirming the subcommand dispatches
-and runs without crashing — it wasn't stress-tested with a variety of real external
-tools.
+**Verified on Linux**: it calls into `common/Utils.pas`'s `Exec`/`ExecStdin`/
+`ExecStdout`/`ExecStdio` family, now implemented on Linux via FPC's `TProcess` (see
+[Known Issues and Limitations](Known-Issues-and-Limitations#external-process-execution-fixed-on-linux-except-one-loader-gap)).
+Verified end-to-end with real external tools (`cat`, `cp`, small shell scripts) across
+all four I/O modes (file/stdin/stdout/stdio) via `execute` + `decode`, including a
+multi-chunk large file. The `-e<exe>` external-codec mechanism in the precompressor
+shares the same underlying fix. On Windows, verification is still limited to
+confirming the subcommand dispatches and runs without crashing — it hasn't been
+stress-tested there with a variety of real external tools.
+
+Note the `{filein}`/`{fileout}` markers swap their implied filename between the
+`execute` and `decode` sides (matching an asymmetric encode/decode tool pair, e.g.
+gzip/gunzip) — a tool hardcoding a literal name like `data.in` will only work
+one-directionally; use `[filein]`/`[fileout]` (square brackets) to receive the actual
+resolved filename as a CLI argument instead.
 
 ## Bottom line
 

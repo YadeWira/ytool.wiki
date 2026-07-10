@@ -24,32 +24,42 @@ platform — every FPC build silently got the empty `{$ELSE}` no-op stub. Since
 DirectStorage/GDeflate is DirectX-specific with no cross-platform meaning, removing it
 outright was preferred over trying to give it a real FPC implementation.
 
-## External-process execution is broken on Linux
+## External-process execution: fixed on Linux (except one loader gap)
 
-Two independent features shell out to an external program, and **both are broken on
-Linux** — they raise an exception at runtime rather than running anything:
+Two independent features shell out to an external program: the `-e<exe>`
+external-codec mechanism (`precompressor/PrecompEXE.pas`) and the legacy `execute`
+command (`io/IOExecute.pas`, see [Legacy Toolkit](Legacy-Toolkit#execute)). Both now
+work on Linux, built on FPC's `TProcess` (fork/exec + pipes), mirroring the
+pipe/thread architecture the Windows `CreateProcess` code already used:
 
-- The `-e<exe>` external-codec mechanism (`precompressor/PrecompEXE.pas`).
-- The legacy `execute` command (`io/IOExecute.pas`, see [Legacy
-  Toolkit](Legacy-Toolkit#execute)) — it calls the same underlying `Exec`/`ExecStdin`/
-  `ExecStdout`/`ExecStdio` family.
+- `common/Utils.pas` — `Exec`/`ExecStdin`/`ExecStdout`/`ExecStdio` implemented for
+  Linux.
+- `precompressor/PrecompUtils.pas` — `PrecompExec*` implemented for Linux.
+- `precompressor/PrecompEXE.pas` — `ExecStdioProcess` (the `-e<exe>` STDIO mode,
+  including the persistent `<library>`/`[library]` process variant) implemented for
+  Linux.
 
-Root cause, same across 4 call sites: this is unported Windows `CreateProcess`/pipe
-code, not implemented for POSIX.
+Verified end-to-end with real external processes (`cat`, `cp`, small shell scripts)
+across all four `execute` I/O modes (file/stdin/stdout/stdio), including a
+multi-chunk large file. This also surfaced and fixed two real bugs that predate the
+Linux port and would affect Windows too, never having been exercised with a real
+process before:
+- `@Output` (address of a procedural-type variable) returned the *routine itself*,
+  not its address, without the `@@` form — the background reader thread
+  dereferenced garbage and crashed. Fixed in all Windows and Linux call sites.
+- `io/IOExecute.pas`'s `Callback` used a `threadvar` that `ExecStdio`'s internal
+  background reader thread (a different OS thread) never saw, plus `InFile`/`OutFile`
+  defaulted to `''` instead of `data.in`/`data.out`. Replaced the threadvar with an
+  array indexed by worker id (same pattern `_ExecOutput`'s `Instance` already used).
 
-- `common/Utils.pas` — the `Exec*` family raises `Exception.Create('... not yet
-  implemented on Linux')` outright.
-- `precompressor/PrecompUtils.pas` — `PrecompExec*` does the same raise.
-- `precompressor/PrecompEXE.pas` — `ExecReadTask`/`ExecMonTask` are empty stub
-  procedures (`begin end;`) that compile but do nothing at runtime, marked `TODO:
-  TProcess` in a comment.
-- `precompressor/PrecompDLL.pas` — plugin-export enumeration only globs `*.dll`, so
-  even an already-compiled `.so` plugin wouldn't be found on Linux.
-
-This is a permanent limitation of this migration, not planned for a Linux port —
-implementing it for real would mean building fork/exec + pipe plumbing via FPC's
-`Process`/`baseunix` units from scratch, which nothing in this codebase currently does.
-On Windows (Delphi or FPC), both features work as originally written.
+**Remaining gap**: `precompressor/PrecompDLL.pas`'s legacy DLL-plugin auto-discovery
+(scans the plugins folder for any `.dll` exporting `PrecompInit`+`PrecompCodec` via PE
+export-table parsing) only globs `*.dll` and only understands the PE format — an
+already-compiled `.so` wouldn't be found, and finding it would need a from-scratch ELF
+`.dynsym` parser. This is a separate, narrower mechanism from the two above (a
+convenience auto-loader, not the primary codec-loading path used by
+packpng/wavpack/etc.), with no existing plugin in this repo to test against. Left as a
+permanent limitation pending real demand.
 
 ## Legacy toolkit reliability
 
@@ -59,7 +69,7 @@ On Windows (Delphi or FPC), both features work as originally written.
 | `erase` | ✅ Verified: zeroes exactly the matched byte ranges in-place, rest of the file untouched, size unchanged |
 | `generate` | ✅ Consumer identified: `precompressor/PrecompSearch.pas` loads its `YTOOL_DB`-tagged output as a `.xtl` plugin to force a known codec for previously-seen streams |
 | `replace` | ⚠️ **Inconsistent exit codes** (`0` vs `2`, no error message) across identical repeated runs — narrowed to a silent worker-error swallow in `common/Threading.pas` (now instrumented with logging, not fixed) |
-| `execute` | ❌ **Broken on Linux** (raises an exception, see above); untested with real external tools on Windows beyond confirming it dispatches |
+| `execute` | ✅ Verified on Linux with real external tools across all 4 I/O modes (see above); Windows verification still limited to confirming it dispatches |
 
 Full detail: [Legacy Toolkit](Legacy-Toolkit).
 
