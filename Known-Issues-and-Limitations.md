@@ -118,7 +118,9 @@ targeted `#pragma GCC optimize("no-strict-aliasing")` gated to
 `__GNUC__ && __i386__` only — no optimization-level or x86_64 changes.
 Verified: the originally-failing case now round-trips bit-exact, and the
 full cross-architecture regression matrix (357/357) passes with zero
-`-dd1` failures anywhere.
+`-dd1` failures anywhere. The shipped binary was also renamed from
+`srep`/`srep64` to `osrep`/`osrep64`, matching omega-srep's own upstream
+name (its Makefile installs it as `osrep`).
 
 **Breaking change** (unaffected by the fix above, still applies): omega-srep's
 on-disk format is a deliberate clean break from upstream srep (`.osr`
