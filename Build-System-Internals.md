@@ -69,7 +69,7 @@ next to the `ytool` binary — distinct from the two scripts above, which produc
 objects linked *into* the binary. Every plugin build is independent and best-effort:
 one failing doesn't stop the rest. Builds, from real upstream sources cloned into
 `contrib/.csrc/`: `srep` ([omega-srep](https://github.com/YadeWira/omega-srep), pinned to
-tag `v1.0a-beta.7` — was [Intensity/srep](https://github.com/Intensity/srep), see below),
+tag `v1.0.0` — was [Intensity/srep](https://github.com/Intensity/srep), see below),
 `packjpg` (`libpackjpg.so`, fork [YadeWira/packJPG](https://github.com/YadeWira/packJPG)),
 `preflate` (`libpreflate.so`), `fast-lzma2` (`libfast-lzma2.so`), `brunsli`
 (`libbrunsli.so`, needs cmake + vendored brotli static libs), `packmp3`
