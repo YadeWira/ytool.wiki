@@ -311,3 +311,12 @@ cross-architecture regression matrix (357/357) passes with zero `-dd1`
 failures anywhere. See
 [Known Issues & Limitations](Known-Issues-and-Limitations#fixed-since-this-page-was-first-written)
 for the complete repro and fix details.
+
+### `-mpackjpg` gains native arithmetic-coded JPEG support (packJPG v4.0e -> v4.0f)
+Purely additive upstream update: `format_version_current` unchanged, existing
+Huffman `.pjg` output stays byte-compatible. Pinned the build scripts' clone to
+tag `v4.0f` (previously an unpinned `HEAD` clone). Verified with a real
+arithmetic-coded JPEG (SOF `0xC9`, generated with `cjpeg -arithmetic`, a JPEG
+variant `-mbrunsli` doesn't cover either): round-trips bit-exact and genuinely
+compresses (97.1%, vs. no gain at all before this update). Full regression
+suite (378/378) confirms no regression on the existing Huffman-coded corpus.

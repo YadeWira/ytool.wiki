@@ -75,11 +75,17 @@ passed once."
 ## JPEG — packJPG (`packjpg`)
 
 - **Library**: [packJPG](https://github.com/YadeWira/packJPG) — the `ytool` author's
-  own fork (v4.0e), **not** the original [packjpg.encode.su](http://packjpg.encode.su)
-  release; built from that fork by `contrib/build-plugins-linux.sh`/`-windows.sh`
-  (`git clone https://github.com/YadeWira/packJPG`). Licensed LGPL v3 in the fork —
+  own fork (pinned to tag `v4.0f`), **not** the original [packjpg.encode.su](http://packjpg.encode.su)
+  release; built from that fork by `contrib/build-plugins-linux.sh`/`-windows.sh`.
+  Licensed LGPL v3 in the fork —
   see [Licensing and Third-Party Attribution](Licensing-and-Third-Party-Attribution#copyleft-components-fastmm4-avx-and-packjpg)
   for why that's fine (loaded as a separate runtime library, not statically linked).
+  `v4.0f` added native support for arithmetic-coded JPEGs (SOF `0xC9`/`0xCA`,
+  the QM-coder variant per T.81 Annex D/F/G) alongside the existing Huffman
+  path — purely additive (same `format_version_current`, Huffman `.pjg` output
+  unchanged) — verified with a real arithmetic-coded JPEG (`cjpeg -arithmetic`):
+  round-trips bit-exact and genuinely compresses (97.1% vs. no gain before
+  `v4.0f`, since brunsli doesn't cover this JPEG variant either).
 - **Linux**: `libpackjpg.so`. **Windows**: `packjpg_dll.dll`.
 - **Gotcha**: FPC unmasks FPU exceptions by default; packJPG's DCT math assumes the
   IEEE-masked mode C programs normally get, so without a fix it SIGFPEs and crashes.
