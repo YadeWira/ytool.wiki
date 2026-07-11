@@ -20,10 +20,15 @@ fix, windows-x86 added once the full 32-bit plugin set was built and verified
   (missing `libgcc_s_dw2-1.dll` dependency) — see
   [Fixed since this page was first written](Known-Issues-and-Limitations#fixed-since-this-page-was-first-written).
   Every codec is now verified bit-exact against the 64-bit build (genuinely
-  compressing, not falling back), **except** `-mzlib -dd1` (external dedup via
-  `srep`), which has a confirmed cross-architecture bug — don't mix a
-  64-bit-encoded and 32-bit-decoded (or vice versa) `.pmp` using that option;
-  see [Known Issues & Limitations](Known-Issues-and-Limitations#-mzlib--dd1-external-dedup-via-srep-cross-architecture-failures-newly-found).
+  compressing, not falling back), including `-mzlib -dd1` (external dedup),
+  after migrating the underlying tool from `Intensity/srep` to
+  [omega-srep](https://github.com/YadeWira/omega-srep) and, during that
+  migration, finding and fixing a real cross-architecture decode bug upstream
+  (a GCC strict-aliasing miscompile in VMAC's 32-bit fallback); see
+  [Known Issues & Limitations](Known-Issues-and-Limitations#fixed-since-this-page-was-first-written).
+  **Note**: `.pmp` files made with `-dd1` before this migration cannot be
+  decoded by the updated binaries (omega-srep's on-disk format is a
+  deliberate clean break from upstream srep).
 
 None include Oodle (never shipped, proprietary) or `jojpeg` (no known source) —
 see [Known Issues & Limitations](Known-Issues-and-Limitations#unavailable-codecs).

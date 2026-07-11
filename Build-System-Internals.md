@@ -68,7 +68,8 @@ Builds the **external** `.so` files (and `srep64`) that sit loose in the repo ro
 next to the `ytool` binary — distinct from the two scripts above, which produce
 objects linked *into* the binary. Every plugin build is independent and best-effort:
 one failing doesn't stop the rest. Builds, from real upstream sources cloned into
-`contrib/.csrc/`: `srep` ([Intensity/srep](https://github.com/Intensity/srep)),
+`contrib/.csrc/`: `srep` ([omega-srep](https://github.com/YadeWira/omega-srep), pinned to
+tag `v1.0a-beta.7` — was [Intensity/srep](https://github.com/Intensity/srep), see below),
 `packjpg` (`libpackjpg.so`, fork [YadeWira/packJPG](https://github.com/YadeWira/packJPG)),
 `preflate` (`libpreflate.so`), `fast-lzma2` (`libfast-lzma2.so`), `brunsli`
 (`libbrunsli.so`, needs cmake + vendored brotli static libs), `packmp3`
@@ -112,40 +113,45 @@ the header's `extern "C"` branch.
 **`jojpeg_dll.dll` is never built** on either platform — no public source exists for
 it (same situation as Oodle, see [Codec Reference](Codec-Reference#oodle)).
 
-### srep Windows port
+### srep Windows port — superseded by the omega-srep migration
 
-The most involved piece of this script, quoted in full:
+This section used to document a from-scratch Win32 threading port ytool had to add
+for `Intensity/srep` (its upstream fork only ever kept the Unix half of its threading
+backend — `contrib/srep-win32/ThreadsWin32.{h,c}`, adapted from the public-domain LZMA
+SDK, plus an empty `contrib/srep-win32/Handle.h` stub for an unrelated missing header).
 
-> "La API de threading de srep (Compression/LZMA2/C/ThreadsUnix.h) es la misma del
-> LZMA SDK de 7-Zip (Igor Pavlov, dominio publico); el lado Windows (ThreadsWin32.\*)
-> no venia en este fork (se quedo solo con el Unix), asi que se agrega adaptado desde
-> el LZMA SDK oficial (contrib/srep-win32/). Handle.h es un stub: Synchronization.h lo
-> incluye bajo #ifdef _WIN32 pero ninguna clase de ese archivo usa un tipo "Handle".
-> Ademas: -DUNICODE/-D_UNICODE (Common.h asume TCHAR=wchar_t), -lole32 -luuid (COM, por
-> el indicador de progreso del taskbar de Windows 7, feature irrelevante para un helper
-> headless pero que igual hay que linkear), y un shim de mayuscula/minuscula para
-> <ShObjIdl.h> (mingw-w64 trae "shobjidl.h"; solo importa en un FS case-sensitive como
-> Linux, en Windows real nunca fue un problema)."
+That whole port is gone: ytool migrated the `-dd<N>` dependency from `Intensity/srep`
+to [omega-srep](https://github.com/YadeWira/omega-srep) after a real cross-architecture
+bug in the frozen upstream (a win64-encoded `-dd1` stream failed its own checksum
+decoded on the win32 build; 4 candidate causes were ruled out before the real one
+was found and fixed — see
+[Known Issues & Limitations](Known-Issues-and-Limitations#fixed-since-this-page-was-first-written)
+for the full investigation). omega-srep already ships its own Win32 threading backend
+and correctly gates the LZMA-SDK `Handle.h` stub out for MinGW builds
+(`Synchronization.h`'s `#if defined(_WIN32) && !defined(__MINGW32__) && ...`), so
+neither shim is needed anymore — `contrib/srep-win32/` was deleted. The only shim that
+still applies is `contrib/mingw-shims/ShObjIdl.h` (a one-line `#include <shobjidl.h>`
+redirect, needed because mingw-w64 ships that header lowercase and Linux's filesystem
+is case-sensitive — irrelevant on real Windows, and unrelated to either srep fork).
+`-DUNICODE`/`-D_UNICODE` and `-lole32 -luuid -lshell32 -ladvapi32` (COM, for the
+Windows 7 taskbar progress indicator — unused for this headless case but still linked)
+are still needed, now sourced from omega-srep's own Makefile rather than hand-derived.
 
-Concretely: `srep`'s upstream Intensity fork only ever kept the Unix half of its
-threading backend. Rather than write new threading logic, `contrib/srep-win32/ThreadsWin32.{h,c}`
-adapt the equivalent, public-domain Win32 implementation from the LZMA SDK itself
-(same function signatures srep already expected: `Thread_Create`/`Wait`/`Close`,
-`ManualResetEvent_*`/`AutoResetEvent_*`, `Semaphore_*`, `CriticalSection_*`).
-`contrib/srep-win32/Handle.h` is an empty stub — a *different*, unrelated missing
-header that `Synchronization.h` includes under `#ifdef _WIN32`, but confirmed (by
-reading every class in that file) to be genuinely unused, not load-bearing.
-`contrib/mingw-shims/ShObjIdl.h` is a one-line `#include <shobjidl.h>` redirect,
-needed only because mingw-w64 ships that header lowercase and Linux's filesystem is
-case-sensitive (irrelevant on real Windows). `-lole32 -luuid` link the COM interfaces
-srep's (unused, for this headless use case) Windows-7-taskbar-progress-indicator
-feature needs.
+**Breaking change**: omega-srep's on-disk format is a deliberate clean break from
+upstream (`.osr` extension, `OSRP` magic bytes instead of `SREP`) — any `.pmp` made
+with `-dd1` before this migration can no longer be decoded. The CLI ytool actually
+uses (`-m<N>f`, `-d`, stdin/stdout piping via `-`) is unchanged — confirmed reading
+omega-srep's argument parser directly, byte-for-byte identical to upstream there.
 
-Verified end-to-end: `srep.exe` runs a real external-dedup round-trip
-(`precomp -dd1`) bit-exact on Windows, and produces a nearly byte-identical `.pmp`
-compared to the same test file run through `srep64` on Linux (186791 vs 186737 bytes,
-same 60/90 duplicate streams found) — confirming it's genuinely the same algorithm on
-both platforms, not a divergent reimplementation.
+Verified end-to-end: an initial 6/6 cross-arch round-trip gate passed before
+migrating, but a later, more targeted repro (duplicate patterns derived from zlib
+streams, `-m1f`) found the win32 build still rejecting valid win64-encoded output
+with its own internal checksum-mismatch error — isolated entirely outside ytool
+and root-caused to a GCC strict-aliasing miscompile in VMAC's 32-bit fallback,
+fixed upstream in omega-srep. The full cross-architecture regression matrix
+(357/357) now passes with zero `-dd1` failures. See
+[Known Issues & Limitations](Known-Issues-and-Limitations#fixed-since-this-page-was-first-written)
+for the complete investigation and fix.
 
 ## `winbuild.ps1`
 
@@ -255,16 +261,20 @@ brunsli — same recipes, just the i686 cross-compiler, built in parallel and
 verified individually. Only one genuinely 32-bit-specific bug surfaced, and
 one behavioral gap that isn't really a 32-bit bug either:
 
-- **srep** (`Compression/SREP/hashes.cpp`) has an inline-asm CRC32 helper with
-  a `"rm"` (register-or-memory) constraint on a `uint8` operand — valid on
-  x86_64 (every GPR has a REX byte-addressable form) but not on i386, where
-  only eax/ebx/ecx/edx have legacy 8-bit sub-registers; GCC's i386 codegen
-  fails with "unsupported size for integer register" (reported at the
-  enclosing function due to inlining). Fixed by narrowing the constraint to
-  `"qm"` (byte-addressable registers only) — a strictly more portable
-  constraint that's valid and correct on both architectures, applied as an
-  idempotent `sed` patch in the build script (the upstream clone isn't
-  ytool's own, so the fix can't just live in source).
+- **srep** (`Compression/SREP/hashes.cpp`, `Intensity/srep` at the time) had an
+  inline-asm CRC32 helper with a `"rm"` (register-or-memory) constraint on a
+  `uint8` operand — valid on x86_64 (every GPR has a REX byte-addressable
+  form) but not on i386, where only eax/ebx/ecx/edx have legacy 8-bit
+  sub-registers; GCC's i386 codegen failed with "unsupported size for integer
+  register" (reported at the enclosing function due to inlining). Fixed at
+  the time by narrowing the constraint to `"qm"` (byte-addressable registers
+  only) via an idempotent `sed` patch in the build script. **Historical
+  note**: this whole dependency was later migrated to
+  [omega-srep](https://github.com/YadeWira/omega-srep) — see "srep Windows
+  port — superseded by the omega-srep migration" above — after a separate,
+  never-resolved cross-architecture bug turned out to be unfixable in this
+  frozen upstream. The `"qm"` fix (and everything else in this bullet) no
+  longer applies to the current build.
 - **FLAC**: built with `-DWITH_ASM=OFF` (disables libFLAC's legacy
   hand-written i386 asm, untested by upstream in years against a modern mingw
   toolchain) as a safety default -- this was never the real problem, though.

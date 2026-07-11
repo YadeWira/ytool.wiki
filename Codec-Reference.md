@@ -180,18 +180,29 @@ passed once."
 
 ## Deduplication, external (`-dd<N>`, srep)
 
-- **Library**: [Intensity/srep](https://github.com/Intensity/srep).
-- **Linux**: `srep64`. **Windows**: `srep.exe` — the upstream fork only shipped a Unix
-  build; the Windows build needed a from-scratch Win32 threading backend (adapted from
-  the public-domain LZMA SDK, same API srep already expected), `-DUNICODE`/`-D_UNICODE`,
-  `-lole32 -luuid`, and a filename-case shim for `<ShObjIdl.h>`. Full story in
+- **Library**: [omega-srep](https://github.com/YadeWira/omega-srep). Was
+  [Intensity/srep](https://github.com/Intensity/srep) — migrated after a real
+  cross-architecture bug in that (frozen, unmaintained since 2014) upstream: a
+  win64-encoded `-dd1` stream failed its own checksum decoded on the win32
+  build. omega-srep is actively maintained by the same author; the bug (a GCC
+  strict-aliasing miscompile of VMAC's 32-bit fallback, isolated entirely
+  outside ytool) was found and fixed upstream during this migration. See
+  [Known Issues & Limitations](Known-Issues-and-Limitations#fixed-since-this-page-was-first-written)
+  for the full investigation.
+- **Linux**: `srep64`. **Windows**: `srep.exe`/`srep-x86.exe` — unlike the old
+  Intensity/srep fork, omega-srep already ships its own Win32 threading backend and
+  properly gates out the LZMA-SDK `Handle.h` stub for MinGW builds, so ytool no longer
+  needs to provide either shim itself (the from-scratch Win32 port this page used to
+  describe is gone along with the old dependency). Still needs a filename-case shim
+  for `<ShObjIdl.h>` (mingw-w64 ships it lowercase) — see
   [Build System Internals](Build-System-Internals#srep-windows-port).
-- Verified ✅ Linux, ✅ Windows — including a same-input size comparison between
-  platforms (186791 bytes on Windows vs 186737 on Linux for an identical duplicate-heavy
-  test file, both bit-exact) confirming it's genuinely the same algorithm on both, not
-  a divergent reimplementation.
-- If the `srep64`/`srep.exe` binary isn't present next to `ytool`, `-dd<N>` silently
-  falls back to in-memory dedup rather than failing — always reversible either way.
+- **Breaking change**: omega-srep's on-disk format is a deliberate clean break from
+  upstream srep (`.osr` extension, `OSRP` magic bytes instead of `SREP`) — any `.pmp`
+  made with `-dd1` before this migration can no longer be decoded. The CLI ytool
+  actually uses (`-m<N>f`, `-d`, stdin/stdout piping via `-`) is unchanged.
+- If the `srep64`/`srep.exe`/`srep-x86.exe` binary isn't present next to `ytool`,
+  `-dd<N>` silently falls back to in-memory dedup rather than failing — always
+  reversible either way.
 
 ## Closed / unavailable codecs
 

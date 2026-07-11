@@ -200,7 +200,8 @@ fails on 8 of 12 corpus files — specifically every file with real dedupable
 content; it only passes on inputs too small or too random for srep to do
 anything. Not investigated yet — found at the very end of this session, right
 after (and thanks to) building the tool that caught it. See
-[Known Issues & Limitations](Known-Issues-and-Limitations#-mzlib--dd1-external-dedup-via-srep-cross-architecture-failures-newly-found).
+[Known Issues & Limitations](Known-Issues-and-Limitations#fixed-since-this-page-was-first-written)
+(still open — see the entries below and that page for the full history).
 
 ### Fixed: `-mflac` on 32-bit Windows never actually ran the encoder
 Root cause found: the 32-bit `libFLAC_dynamic.dll` depended on
@@ -231,4 +232,82 @@ making both architectures consistently `"qm"` did *not* fix cross-decode
 either, so a second, still-unidentified architecture-dependent factor exists
 in srep's own code. Left as a documented limitation — don't mix architectures
 for `.pmp` files using `-dd1`. See
-[Known Issues & Limitations](Known-Issues-and-Limitations#-mzlib--dd1-external-dedup-via-srep-cross-architecture-failures-newly-found).
+[Known Issues & Limitations](Known-Issues-and-Limitations#fixed-since-this-page-was-first-written)
+(see the entries below and that page for how this played out).
+
+### `-mzlib -dd1` cross-architecture bug: two more candidates ruled out, still unfixed
+Collaborated live with the AI maintaining the sibling `omega-srep` fork
+(same author, active development) to check two more candidates: a
+missing-register-clobber bug in `vmac.c`'s `nh_16_func`/`poly_step_func`
+(a real, confirmed 32-bit crash over there, patched here too, but a direct
+A/B test showed byte-identical output with/without it under this toolchain
+— not the second factor) and the CDC chunk-boundary rolling hash
+(`PolynomialRollingHash<size_t>`, confirmed compression-side-only by
+directly reading the decode path — self-describing format, not the cause
+either). A follow-up check of VMAC's actual tag-computation arithmetic
+(distinct from the clobber bug) also came up architecture-invariant by
+construction. Four candidates now ruled out with direct evidence, real
+second factor still unidentified.
+
+### Migrated `-mzlib -dd1` from Intensity/srep to omega-srep
+With every hash-related candidate reachable by code reading and testing
+ruled out and the dependency itself frozen since 2014 (no way to get a fix
+upstream even if the cause were found), migrated to
+[omega-srep](https://github.com/YadeWira/omega-srep) (pinned to tag
+`v1.0a-beta.6`) instead of continuing to debug dead code. Verified *before*
+migrating: compiled `osrep` for win64 and win32 from the pinned tag and ran
+the exact raw cross-arch round-trip that reliably failed with the old srep
+— 6/6 bit-exact both directions across 3 files that previously failed
+100% of the time. CLI unchanged for what ytool sends (`-m<N>f`, `-d`,
+stdin/stdout piping) — confirmed reading the new parser directly.
+omega-srep also ships its own Windows threading backend, so
+`contrib/srep-win32/`'s hand-written shim (added earlier this session to
+port the old dependency to Windows) is gone, deleted along with it.
+**Breaking change**: omega-srep's on-disk format is a deliberate clean
+break from upstream (`.osr` extension, `OSRP` magic bytes instead of
+`SREP`) — any `.pmp` made with `-dd1` before this migration can no longer
+be decoded. `tests/regression.sh` (378/378) and
+`tests/regression-windows.ps1`'s cross-arch mode confirm no regression
+elsewhere. See
+[Known Issues & Limitations](Known-Issues-and-Limitations#fixed-since-this-page-was-first-written)
+for the full investigation history — **the 6/6 gate above turned out not to
+catch everything**, see the next entry for the real fix.
+
+### `-mzlib -dd1` cross-architecture bug: root cause found and fixed upstream
+The 6/6 verification gate above passed, but a later, more targeted repro (a
+file with duplicate patterns derived from zlib streams, encoded with `-m1f`)
+found the win32 build still failing: rebuilt `srep`/`srep-x86` fresh from the
+pinned tag (magic bytes confirmed `OSRP`, not the old `SREP`, ruling out a
+stale-binary mixup), and isolated the failure entirely outside ytool. The
+exact bytes ytool's decode path feeds to srep32 (captured via a one-line
+instrumentation of `TProcessStream.ExecWriteTask`) decode correctly with the
+win64 build that produced them (186559 → 186483 bytes, exit=0) but were
+rejected by the win32 build with its own internal
+`ERROR! Decompression problem: checksum of decompressed data is not the same
+as checksum of original data`, exit=4 — confirmed via a genuine anonymous
+pipe (not ytool, not shell redirection: `System.Diagnostics.Process` with
+`RedirectStandardInput`/`RedirectStandardOutput`), and confirmed again with
+plain file arguments (no pipes at all) on real Windows hardware. This ruled
+out ytool's `TProcessStream`/`PrecompMain.pas` integration entirely
+(byte-for-byte identical input, only the target architecture changes the
+outcome) — the `EReadError: Stream read error` ytool raises is just the
+visible symptom of srep32 aborting and writing zero bytes to stdout.
+
+Reported upstream with a minimal, verified repro, then collaborated live to
+narrow it further: zero LZ matches (`-m1` on pure literal content) still
+failed, ruling out match-finding/CDC/Future-LZ entirely; `-hash=md5` instead
+of the default `-hash=vmac` passed, isolating it to VMAC specifically; an
+instrumented dump of VMAC's 128-bit tag accumulator right before finalization
+showed one 64-bit half off by exactly 1 between architectures, the other
+half completely different — a classic missed-carry signature. Root cause:
+`vmac.c`'s `__i386__` branch never defines its own `ADD128`/`MUL64`/`PMUL64`,
+so the 32-bit build falls through to the generic portable-C fallback, which
+GCC's `-O2`+ strict-aliasing optimizations miscompile. Bisected live (`-O1`
+fixes it, `-O3 -fno-strict-aliasing` fixes it, `-O3` alone doesn't) and fixed
+upstream in omega-srep with a targeted `#pragma GCC optimize
+("no-strict-aliasing")`, no optimization-level or x86_64 changes. Verified:
+the originally-failing case now round-trips bit-exact, and the full
+cross-architecture regression matrix (357/357) passes with zero `-dd1`
+failures anywhere. See
+[Known Issues & Limitations](Known-Issues-and-Limitations#fixed-since-this-page-was-first-written)
+for the complete repro and fix details.

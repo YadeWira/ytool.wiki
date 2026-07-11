@@ -73,148 +73,59 @@ permanent limitation pending real demand.
 
 Full detail: [Legacy Toolkit](Legacy-Toolkit).
 
-## `-mzlib -dd1` (external dedup via srep): cross-architecture failures, newly found
-
-While re-verifying the above with `tests/regression-windows.ps1`'s new
-cross-architecture mode (64-bit encode, 32-bit decode) across the full
-corpus, `-dd1` (external dedup, shells out to `srep.exe`/`srep-x86.exe`)
-failed on 8 of 12 corpus files — every file with actual dedupable content;
-it passes on empty/tiny/purely-random inputs where srep has nothing real to
-do.
-
-Investigated via code review (no VM available for this pass — see
-`precompressor/PrecompMain.pas:2481-2497` for encode's srep invocation,
-`:2986-2993` for decode's, both against the `contrib/.csrc/srep` clone,
-Intensity/srep). ytool uses `-m1` (content-defined chunking,
-`SREP_METHOD1`); the compressed stream is fully self-describing (a header
-plus fixed-width `STAT`(uint32)/`Offset`(uint64) arrays via
-`ENCODE_LZ_MATCH`/`DECODE_LZ_MATCH`, `srep.cpp:108-131`) — decode never
-recomputes hashes/chunk boundaries or reads any encode-time CLI flag back.
-Ruled out as the cause:
-
-- **LZ dictionary auto-sizing from physical memory** — real and
-  architecture-dependent (`_32_only(vm_mem=1536*mb)`, `srep.cpp:235`), but
-  it's a `-m0`-only, compress-time-only parameter never read during decode.
-- **A `NUMBER` typedef** (`size_t` on 64-bit, plain `int` on 32-bit,
-  `srep.cpp:61,65`) — confined entirely to in-memory loop-index variables in
-  `hashes.cpp`/`compress.cpp` (the greedy hash-chain matcher, `-m4`/`-m5`
-  only); never appears in `compress_cdc.cpp` (the actual `-m1` path) or
-  anywhere serialized to the wire format.
-- **Raw struct/pointer writes bypassing the `STAT`-array format** — checked
-  every disk write in `srep.cpp`; all are `sizeof(STAT)*N`-based. The one
-  struct holding raw pointers (`COMPRESSED_BLOCK`, `srep.cpp:164-171`) is an
-  in-memory linked-list node, never `fwrite`n directly, and belongs to the
-  `FUTURE_LZ`/`INDEX_LZ` modes ytool doesn't use anyway.
-- **File offset/position handling** — uniformly `_fseeki64`/`fseeko64` and a
-  fixed `uint64 Offset` type throughout; no 32-bit truncation found.
-- **The Windows threading shim** (`contrib/srep-win32/ThreadsWin32.c`,
-  written this session) — each worker gets its own copy of the rolling-hash
-  state, and task completion order is enforced by a real per-task `Event`
-  wait, not first-finisher-wins; no reordering race found.
-
-One genuine architecture-dependent divergence WAS found but doesn't fit the
-symptom: `compress_cdc.cpp:130,137` picks its CDC chunk-boundary rolling hash
-type as `PolynomialRollingHash<size_t>` on the SSE4.2-less fallback path
-(`hashes.cpp:225`), making the boundary-decision modulus 2^32 on i386 vs 2^64
-on x86_64 — genuinely architecture-dependent, but it only affects
-*compress-side* chunk placement (self-describing, decode just replays
-whatever the encoder chose), so it can't by itself explain a *decode*-side
-corruption.
-
-**Confirmed root cause, once the VM was free again:** this is a genuine bug
-inside `srep` itself, entirely independent of ytool. Reproduced by shelling
-out to `srep.exe`/`srep-x86.exe` directly (`-m1f <file> out`, then `-d out
-restored`, bypassing ytool's wrapper completely) — cross-decoding
-(compress with one architecture's binary, decompress with the other's)
-reliably fails with srep's own internal integrity check:
-`ERROR! Decompression problem: checksum of decompressed data is not the same
-as checksum of original data`. Same-architecture round-trips (both compiled
-from the identical clone) always pass.
-
-The one intentional 32-bit-only source patch (`"rm"`→`"qm"` register
-constraint on the inline-asm CRC32 helper, `a_mm_crc32_u8`,
-`Compression/SREP/hashes.cpp:210` — needed for i386 to compile at all, see
-[Build System Internals](Build-System-Internals#i386-win32-32-bit-windows))
-turned out to be more consequential than assumed. Direct test: compiled
-**two win64** `srep.exe` binaries from the identical source, one with `"qm"`
-and one with the original `"rm"`, and compressed the same input file with
-each — **the outputs differ** (same size, different SHA256), proving this
-constraint change genuinely alters srep's compiled behavior, not just which
-register class GCC happens to pick. However, this is only *part* of the
-story: rebuilding win64's `srep.exe` with `"qm"` too (matching win32) and
-retesting cross-decode **still fails** — so there's a second, independent
-architecture-dependent factor beyond the qm/rm patch.
-
-**CDC rolling hash ruled out too, with certainty this time:** the earlier
-guess that `PolynomialRollingHash<size_t>` (2^32 vs 2^64 modulus) explains
-the decode-side corruption doesn't hold up — confirmed by directly reading
-`srep.cpp`/`decompress.cpp` (an independent fork, omega-srep, hit the exact
-same divergence in their own audit and flagged the diagnostic question:
-does decode ever *recompute* the rolling hash, or only replay stored
-values?). Answer, checked directly: `PolynomialRollingHash`/`CrcRollingHash`
-are instantiated only inside `srep.cpp`'s `if (cmdmode==COMPRESSION)`
-branch — the decode path (the `else` branch, plus `decompress.cpp`) never
-touches them. Decode purely replays explicit `offset`/`length` pairs
-(`STAT`=`uint32`, `Offset`=`uint64` — no `size_t` anywhere in the on-disk
-format) and checks a separately-stored content checksum. So, same as the
-other fork found for their own format: this is a real, confirmed
-compression-side-only divergence (different builds may chunk the same
-input differently) but self-describing and harmless for decode
-correctness — not the cause of the cross-arch corruption here either.
-
-**One candidate ruled out since:** a sibling fork (omega-srep) independently
-found the same missing-register-clobber bug class in `vmac.c`'s
-`nh_16_func`/`poly_step_func` (mp/kp/nw/mh genuinely modified by hand-written
-MMX asm but declared as plain read-only operands — same GCC extended-asm
-contract violation as the CRC32 constraint issue, and a real, confirmed
-32-bit crash over there). Patched it here too (`contrib/patch_srep_vmac.py`,
-applied from all 3 build scripts) since VMAC is srep's default hash used
-internally regardless of `-hash=`. Direct A/B test: a patched `srep.exe`
-produces byte-identical output to an unpatched one for the same input under
-this mingw-w64 toolchain, and the cross-arch failure is unchanged either
-way — so this specific bug isn't (at least not under this toolchain) the
-second factor, even though it's a legitimate independent bug worth having
-fixed regardless (kept in the build scripts, verified harmless: Linux
-regression 378/378 unaffected).
-
-**Where this leaves the search:** with the CRC32 constraint (partial),
-VMAC's register-clobber bug, and the CDC rolling hash all now ruled out,
-the remaining live suspect was the stream's stored *content-verification*
-checksum itself (`selected_hash->hash_func` in `srep.cpp`'s decode path —
-the one hash decode genuinely does recompute and compare against a stored
-value, unlike the CDC rolling hash). Default is VMAC — checked whether
-VMAC's actual *tag computation* (not the already-fixed asm plumbing) has
-any genuinely word-width-dependent arithmetic: read all of `vmac.c` (key
-setup, nonce handling, `vhash`/`vmac`) — everything is `uint64_t`, no
-`size_t` reaches the tag value. Hand-verified the 32-bit "schoolbook"
-`nh_16`/`poly_step` path (`#if !VMAC_ARCH_64`, vmac.c:613-696): it
-decomposes the same 64×64→128 product via `MUL32` partial products +
-`ADD128` and reconstructs byte-for-byte the same result the 64-bit native
-path computes directly — different code, architecturally-invariant value.
-**Ruled out too.**
-
-At this point every hash-related candidate that direct code reading and
-testing could reach has come up clean. The real second factor remains
-unidentified — left as a genuinely open, documented question rather than
-guessed at further. (Cross-project collaboration note: this whole
-CRC32→VMAC-clobber→CDC-hash→VMAC-tag-arithmetic elimination chain was done
-jointly with the AI working on the sibling omega-srep fork, over a live
-channel, in under an hour — each ruled-out candidate came from one side's
-finding prompting the other to check its own codebase the same way.)
-
-**Practical takeaway:** `-dd1` is safe within a single architecture
-(64-bit-encode/64-bit-decode or 32-bit/32-bit) but a `.pmp` using it should
-not be assumed portable across the 64-bit and 32-bit Windows builds. This is
-an upstream/vendored-code issue (srep's own hash computation isn't
-architecture-portable at the byte level), not something fixable in ytool's
-own Pascal integration layer — a real fix would mean patching srep's C++
-internals to make its chunking/hashing architecture-independent, out of
-scope for this pass.
-
 ## Fixed since this page was first written
 
 `LICENSE` previously said `Copyright (c) 2016-2022 Razor12911` while the MIT header in
 `ytool.dpr` said `2016-2023` — both now read `2016-2023`.
+
+**`-mzlib -dd1` (external dedup via srep): cross-architecture failures**
+(was: "newly found", then "still open after migrating to omega-srep" — now
+genuinely fixed). `tests/regression-windows.ps1`'s cross-architecture mode
+(64-bit encode, 32-bit decode) originally found `-dd1` failing on files with
+real dedupable content — srep's own internal integrity check
+(`ERROR! Decompression problem: checksum of decompressed data is not the same
+as checksum of original data`) rejected streams cross-decoded between
+architectures, while same-architecture round-trips always passed. On the
+ytool side this surfaced as a Pascal `EReadError: Stream read error`
+(`TProcessStream`/`PrecompMain.pas`'s decode path seeing zero bytes on srep's
+stdout, since srep aborted before writing anything).
+
+The dependency was migrated from `Intensity/srep` (frozen upstream,
+unmaintained since 2014) to [omega-srep](https://github.com/YadeWira/omega-srep)
+(actively maintained by the same author) during this investigation. Four
+candidate causes were ruled out along the way, in collaboration with the AI
+maintaining the sibling `omega-srep` fork over a live channel (each ruled-out
+candidate on one side prompted a check of the equivalent code on the other):
+the CRC32 `"rm"`→`"qm"` register-constraint fix, a `vmac.c` register-clobber
+bug (real, but not the cause here), the CDC chunk-boundary rolling hash
+(compression-side only), and VMAC's tag-computation arithmetic (architecture-
+invariant by construction). An initial 6/6 cross-arch verification gate
+passed before migrating, but a later, more targeted repro (content with zero
+LZ matches at all — pure literal data — still failed) proved the bug
+survived the migration, isolated entirely outside ytool.
+
+**Root cause, found**: `vmac.c`'s `__i386__` branch never defines its own
+`ADD128`/`MUL64`/`PMUL64` (only `GET_REVERSED_64`), so the 32-bit build
+silently falls through to the file's generic, portable-C fallback — and
+GCC's `-O2`+ strict-aliasing optimizations miscompile that fallback,
+corrupting VMAC's 128-bit tag accumulator (confirmed via an instrumented
+dump of the accumulator: one 64-bit half off by exactly 1, the other
+completely different — a classic missed-carry signature). Bisected live:
+`-O1` fixes it, `-O3 -fno-strict-aliasing` fixes it, `-O3` alone doesn't —
+same bug *class* as an earlier, unrelated `poly_step_func` strict-aliasing
+issue in the same file, different macro. Fixed upstream in omega-srep with a
+targeted `#pragma GCC optimize("no-strict-aliasing")` gated to
+`__GNUC__ && __i386__` only — no optimization-level or x86_64 changes.
+Verified: the originally-failing case now round-trips bit-exact, and the
+full cross-architecture regression matrix (357/357) passes with zero
+`-dd1` failures anywhere.
+
+**Breaking change** (unaffected by the fix above, still applies): omega-srep's
+on-disk format is a deliberate clean break from upstream srep (`.osr`
+extension, `OSRP` magic bytes instead of `SREP`) — any `.pmp` made with
+`-dd1` before the migration can no longer be decoded. The CLI ytool actually
+sends (`-m<N>f`, `-d`, stdin/stdout piping via `-`) is unchanged, confirmed
+by reading omega-srep's argument parser directly.
 
 **`-mflac` on 32-bit Windows** (was: "the encoder silently never runs"):
 root cause found and fixed. The 32-bit `libFLAC_dynamic.dll` dynamically
