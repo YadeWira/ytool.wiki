@@ -122,7 +122,7 @@ Parameters:
   See [Codec Reference](Codec-Reference) for every valid name and the full static list
   below.
 - **`-dd`** — in-memory deduplication (no external tool needed, works on both
-  platforms). `-dd<N>` (e.g. `-dd1`) instead uses the external `srep`/`srep.exe`
+  platforms). `-dd<N>` (e.g. `-dd1`) instead uses the external `srep`/`osrep.exe`
   dedup helper if present next to the binary — falls back silently to in-memory dedup
   if it isn't (never a hard failure).
 - **`-l#`** — the *final-stage* compressor (fast-lzma2), applied on top of whatever

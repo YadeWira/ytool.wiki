@@ -195,7 +195,7 @@ passed once."
   outside ytool) was found and fixed upstream during this migration. See
   [Known Issues & Limitations](Known-Issues-and-Limitations#fixed-since-this-page-was-first-written)
   for the full investigation.
-- **Linux**: `srep64`. **Windows**: `srep.exe`/`srep-x86.exe` — unlike the old
+- **Linux**: `osrep64`. **Windows**: `osrep.exe`/`osrep-x86.exe` — unlike the old
   Intensity/srep fork, omega-srep already ships its own Win32 threading backend and
   properly gates out the LZMA-SDK `Handle.h` stub for MinGW builds, so ytool no longer
   needs to provide either shim itself (the from-scratch Win32 port this page used to
@@ -206,7 +206,7 @@ passed once."
   upstream srep (`.osr` extension, `OSRP` magic bytes instead of `SREP`) — any `.pmp`
   made with `-dd1` before this migration can no longer be decoded. The CLI ytool
   actually uses (`-m<N>f`, `-d`, stdin/stdout piping via `-`) is unchanged.
-- If the `srep64`/`srep.exe`/`srep-x86.exe` binary isn't present next to `ytool`,
+- If the `osrep64`/`osrep.exe`/`osrep-x86.exe` binary isn't present next to `ytool`,
   `-dd<N>` silently falls back to in-memory dedup rather than failing — always
   reversible either way.
 

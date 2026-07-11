@@ -24,7 +24,7 @@ is faster to skim.
 bash contrib/build-native-linux.sh
 
 # 2. optional plugins (srep, packjpg, preflate, fast-lzma2, brunsli, packmp3,
-#    packpng) as .so files + srep64, loaded at runtime next to the binary
+#    packpng) as .so files + osrep64, loaded at runtime next to the binary
 bash contrib/build-plugins-linux.sh
 
 # 3. the ytool binary itself
@@ -53,7 +53,7 @@ build pipeline.
 ```bash
 # on Linux: cross-compile everything Windows-side needs
 bash contrib/build-native-windows.sh    # native xxHash + lzma objects (mingw-w64)
-bash contrib/build-plugins-windows.sh   # 9 plugin DLLs + srep.exe (mingw-w64 + cmake)
+bash contrib/build-plugins-windows.sh   # 9 plugin DLLs + osrep.exe (mingw-w64 + cmake)
 # then copy the source tree + the produced .dll/.exe files to a Windows machine
 ```
 ```powershell
@@ -73,7 +73,7 @@ Same idea, i686 sibling scripts, plus a separate FPC install:
 ```bash
 # on Linux:
 bash contrib/build-native-windows-x86.sh    # native lz4/zstd/xxhash/lzma objects + WinLibcShim helpers (i686 mingw-w64)
-bash contrib/build-plugins-windows-x86.sh   # all 10 plugin DLLs + srep-x86.exe (i686 mingw-w64 + cmake)
+bash contrib/build-plugins-windows-x86.sh   # all 10 plugin DLLs + osrep-x86.exe (i686 mingw-w64 + cmake)
 # then copy the source tree + the produced -x86.dll/.exe files (renamed, see the
 # script's own final message) to a Windows machine
 ```

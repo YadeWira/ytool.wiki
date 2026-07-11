@@ -64,7 +64,7 @@ clobbered — rather than patching the vendored SDK file itself.
 
 ## `build-plugins-linux.sh`
 
-Builds the **external** `.so` files (and `srep64`) that sit loose in the repo root
+Builds the **external** `.so` files (and `osrep64`) that sit loose in the repo root
 next to the `ytool` binary — distinct from the two scripts above, which produce
 objects linked *into* the binary. Every plugin build is independent and best-effort:
 one failing doesn't stop the rest. Builds, from real upstream sources cloned into
@@ -87,7 +87,7 @@ for the actual fix.
 
 ## `build-plugins-windows.sh`
 
-Cross-compiles the same plugin set to `.dll` via mingw-w64 + cmake, plus `srep.exe`.
+Cross-compiles the same plugin set to `.dll` via mingw-w64 + cmake, plus `osrep.exe`.
 Sibling of the Linux plugin script — same upstream sources, different toolchain.
 
 A blanket workaround used across most of these builds:

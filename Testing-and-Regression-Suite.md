@@ -51,7 +51,7 @@ regression run.
 "-mlz4f"  "-mpackjpg"  "-mbrunsli"  "-mpackmp3"
 ```
 
-(`-dd` exercises in-memory dedup; `-dd1` exercises the external `srep`/`srep.exe`
+(`-dd` exercises in-memory dedup; `-dd1` exercises the external `srep`/`osrep.exe`
 dedup helper — falls back silently to in-memory dedup if the binary isn't present,
 still reversible either way; `-r zstd`/`-r xor`/`-r aes`/`-r rc4` exercise the
 reassign mechanism — the only way to exercise `PrecompCrypto.pas` at all, since its
