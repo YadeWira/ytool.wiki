@@ -266,3 +266,18 @@ sequential blocks (required to stay pipe/stdin-friendly) and a byte-accurate
 total isn't available before the last block. Verified in genuine pipe mode
 (`cat file | precomp -bar - out.pmp`, `decode -bar in.pmp - > out.bin`):
 stdout stays clean, round-trip intact.
+
+### `-mpackmp3` migrated to a successor fork (packMP3 v1.0g -> YadeWira/packMP3 v2.0a)
+Replaces the frozen original upstream (`packjpg/packMP3`) with an actively
+maintained successor fork by the same author as packJPG/packPNG: full MP3
+family support (was MPEG-1 Layer III only), CBR/VBR, intra-file/batch
+threading, retuned entropy models. **Breaking**: the retuned entropy models
+mean the compressed bitstream isn't compatible across major versions (per
+upstream's own release notes) — any `.pmp` made with `-mpackmp3` before this
+migration can no longer be decoded. Accepted given ytool is pre-1.0, same
+call as the [omega-srep migration](Known-Issues-and-Limitations) above.
+The initial `v2.0` tag failed to build (missing `#include <atomic>`/
+`<thread>`, a real upstream bug reproduced with both clang++ and g++14);
+fixed upstream and re-tagged as `v2.0a` at our request, which is what's
+pinned. Verified with a real MP3 round-trip (bit-exact) and full regression
+(378/378).

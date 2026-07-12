@@ -104,14 +104,30 @@ passed once."
 
 ## MP3 (`packmp3`)
 
-- **Library**: [packjpg/packMP3](https://github.com/packjpg/packMP3) v1.0g — the
-  **original upstream project**, not a fork.
+- **Library**: [YadeWira/packMP3](https://github.com/YadeWira/packMP3) v2.0a — a
+  successor fork of the original `packjpg/packMP3` v1.0g (same author as packJPG/
+  packPNG). Adds full MP3 family support (was MPEG-1 Layer III only — now MPEG-1/2/
+  2.5, all channel modes, CBR/VBR), intra-file (`-k`) and batch (`-th`) threading,
+  retuned entropy models. Same 4 source files and `pmplib_*` function set the
+  Pascal binding already expects — no API changes.
+- **BREAKING**: the retuned entropy models mean the compressed bitstream itself is
+  not compatible across major versions (upstream's own release notes say so
+  explicitly) — any `.pmp` made with `-mpackmp3` before this migration can no
+  longer be decoded. Accepted given ytool is pre-1.0 (same call as the
+  [omega-srep migration](Known-Issues-and-Limitations)).
 - **Linux**: `libpackmp3.so`. **Windows**: `packmp3_dll.dll`.
 - **Gotcha**: same FPU-exception-masking fix as packJPG (`imports/PackMP3DLL.pas`).
   Also: on Windows, the actual `pmplib_*` function bodies are compiled out entirely
   unless `-DBUILD_LIB` is passed (they live inside `#if defined(BUILD_LIB)` in the
   `.cpp`, not just the header) — an easy silent-failure trap if you're compiling by
   hand instead of using `build-plugins-windows.sh`.
+- **v2.0 vs v2.0a**: the initial `v2.0` tag failed to build (`std::atomic`/
+  `std::thread` used without `#include <atomic>`/`<thread>` anywhere in the tree —
+  a real upstream bug, reproduced with both clang++ and g++14). Already fixed on
+  their `master`; `v2.0a` is that fix, cut as a new tag at our request so this pins
+  to something reproducible instead of a moving branch. The old Linux `sed`
+  C-linkage patch is no longer needed as of `v2.0a` (headers now declare
+  `extern "C"` natively).
 - Verified ✅ Linux, ✅ Windows.
 
 ## FLAC / WAV (`flac`)
