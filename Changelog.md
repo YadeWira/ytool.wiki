@@ -281,3 +281,17 @@ The initial `v2.0` tag failed to build (missing `#include <atomic>`/
 fixed upstream and re-tagged as `v2.0a` at our request, which is what's
 pinned. Verified with a real MP3 round-trip (bit-exact) and full regression
 (378/378).
+
+### `-dd<N>` (external dedup): the user's `-t#` now reaches osrep
+`Options.Threads` was parsed but never forwarded to the `osrep` subprocess at
+either encode call site — external dedup always ran single-threaded
+regardless of what `-t#` the user passed to ytool itself. Benchmarked osrep
+directly first (`-m1 -dup`, the path `-dd1` actually uses): ~14% faster
+single-process with more threads on a dedup-heavy 576MB file, byte-identical
+output with a fixed `--seed` in both single-process and 4-concurrent-process
+runs (no determinism regression, no CPU-oversubscription penalty at
+reasonable core counts). `-m3` (osrep's own default method) saw no benefit
+either way. Decode's own `osrep -d` spawn is untouched — osrep's `-t` only
+parallelizes compression-side work per its own `--help`, and this wasn't
+benchmarked. Confirmed the real subprocess argv includes `-t` via a temporary
+logging wrapper. Full regression (378/378) unaffected.
