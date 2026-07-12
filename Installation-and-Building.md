@@ -44,7 +44,7 @@ by this script — [packPNG](https://github.com/YadeWira/packPNG) needs a Rust
 toolchain (cross-compiled) plus a cmake build of kanzi-cpp, much heavier than the
 plain clang++/g++/cmake this script otherwise needs. Since it's the same author's own
 project (not a third-party unknown), the script instead downloads the prebuilt shared
-library from a pinned packPNG GitHub release (`v2.0b` as of this writing) — same
+library from a pinned packPNG GitHub release (`v2.0c` as of this writing) — same
 approach as fetching a source tarball, just further downstream in that project's own
 build pipeline.
 
