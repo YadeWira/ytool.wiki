@@ -309,3 +309,16 @@ chunk table could plausibly loop the decoder, not ruled out). Verified on
 real Win7 x64 hardware (VM, not cross-compile) with the 32-bit package:
 `-dd1`/`-dd3` across multiple codecs, no hang, bit-exact. Full regression
 (378/378).
+
+### `-mpackjpg` bumped to packJPG v5.0 (bomb-guard hardening, format unchanged)
+Support-policy/security bump, not a format break: `format_version_current`
+stays `40`, verified bidirectionally byte-compatible with `v4.0f` by
+upstream. Adds a 3-layer decompression-bomb defense (range-coder exhaustion
+detection, always-on blowup-ratio guard, absolute output-size cap — default
+256MB) and JPEG-LS (`.jls`) recompression support (Linux x64 only). JPEG-LS
+is **not enabled** in ytool's build — it needs `libcharls-dev`/`libjxl-dev`,
+skipped to avoid two new hard build dependencies for a rare format; can
+revisit if JPEG-LS content shows up in practice. Also drops Windows XP
+(not a supported target here either way). Verified: real JPEG round-trip
+(33297 -> 27334 bytes, bit-exact), full regression (378/378), clean Windows
+x64/x86 cross-compile.
