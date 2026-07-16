@@ -368,3 +368,10 @@ jpg/mp3 reports the same count `-scan` finds as a full pass does (including
 under `-t4`/multiple chunks), the given output path is left untouched
 (checked against a pre-existing file, not just a missing one), full
 regression 378/378.
+
+Verified end-to-end by zpaq-std against the shipped binary: real `.gz` →
+`SCAN 1`, a `.tar` with an embedded jpg+gz → `SCAN 2` (the exact no-op-on-
+containers case this was built for), plain text → `SCAN 0`. They flagged
+one easy-to-miss gotcha, since fixed in `--help`: `-scan` needs `-m<codecs>`
+same as a real `precomp` pass — without it nothing is enabled to detect,
+and it silently reports `0`.
