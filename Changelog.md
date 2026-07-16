@@ -295,3 +295,17 @@ either way. Decode's own `osrep -d` spawn is untouched — osrep's `-t` only
 parallelizes compression-side work per its own `--help`, and this wasn't
 benchmarked. Confirmed the real subprocess argv includes `-t` via a temporary
 logging wrapper. Full regression (378/378) unaffected.
+
+### Bumped `omega-srep` to v1.0.5 (fixes a real cross-arch bug in `-m1`/`-m2`)
+`v1.0.4` fixed `PolynomialRollingHash<size_t>`'s modulo differing between
+32-bit (`2^32`) and 64-bit (`2^64`) builds, which silently produced different
+content-defined-chunking boundaries per architecture — a cross-arch
+`-dd1`/`-dd2` archive could decompress to garbage bytes with no error.
+Pinned the hash to `uint64`; chunk boundaries are now architecture-stable.
+
+Prompted by an external report of a Win7 x64 **32-bit decode hang** on
+`-ddX` (a different symptom — garbage bytes, not a hang — but a corrupt
+chunk table could plausibly loop the decoder, not ruled out). Verified on
+real Win7 x64 hardware (VM, not cross-compile) with the 32-bit package:
+`-dd1`/`-dd3` across multiple codecs, no hang, bit-exact. Full regression
+(378/378).
