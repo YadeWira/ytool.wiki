@@ -340,3 +340,31 @@ until-now exit codes: `0` success, `2` command-line error, `3` I/O error,
 `4` compression/corruption error, `5` out of memory. ytool itself doesn't
 currently branch on these (it checks `dwExitCode = 0` only), but any tool
 wrapping `ytool` as a subprocess that in turn wraps `osrep` may want them.
+
+### `precomp -scan`: a cheap detect-only probe mode
+Requested by zpaq-std: they gate whether to even invoke ytool on a blob by
+checking its first bytes against a known codec magic, which misses
+container files (e.g. a `.tar`) whose own header isn't a codec magic even
+though jpg/png/gz files are embedded inside at nonzero offsets. `-scan`
+runs the same detection phase that already runs before any codec is
+invoked to recompress, skips the real (expensive) recompression + verify
+step entirely, and prints `SCAN n streams` to stderr with no output
+written. Total count only — a per-codec-type breakdown was tried and
+dropped, since resolving a sub-type name from an Option bit-field
+correctly needs a small accessor added to every codec unit (not attempted
+here); a total is what's actually needed to gate a full precomp pass.
+
+Two real bugs found and fixed before shipping: the first tally attempt
+hooked `PrecompLogScan1`'s `-v` display text ("Actual"/"Possible"), which
+looked like the right signal but isn't — it often prints "Possible" for
+streams that get accepted immediately, confirmed by testing. Moved to the
+two places that actually, unconditionally increment the real stream count
+instead. Separately, forcing a null-output flag doesn't stop bytes from
+reaching a real output path already opened by the caller — `fmCreate`
+truncates the file the instant it's opened, before encoding even starts.
+Fixed by checking `-scan` before opening the output file at all and
+substituting a genuine null stream. Verified: a real `.tar` with embedded
+jpg/mp3 reports the same count `-scan` finds as a full pass does (including
+under `-t4`/multiple chunks), the given output path is left untouched
+(checked against a pre-existing file, not just a missing one), full
+regression 378/378.
