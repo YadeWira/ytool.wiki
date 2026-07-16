@@ -225,6 +225,15 @@ passed once."
 - If the `osrep64`/`osrep.exe`/`osrep-x86.exe` binary isn't present next to `ytool`,
   `-dd<N>` silently falls back to in-memory dedup rather than failing — always
   reversible either way.
+- **osrep's own exit codes** (for anything wrapping `ytool` that in turn cares
+  about `osrep`'s outcome specifically): `0` success, `2` command-line error,
+  `3` I/O error, `4` compression/corruption error, `5` out of memory. ytool
+  itself only checks for `0` vs. non-zero.
+- **Threading**: `-t#` (ytool's own thread-count flag) is forwarded to `osrep`
+  as its own `-t`, but split across however many `osrep` subprocesses are
+  concurrently active (one per ytool stream-worker that's currently inside a
+  `-dd<N>` codec) rather than handed to each one in full — avoids
+  oversubscribing when several workers hit dedup streams at once.
 
 ## Closed / unavailable codecs
 

@@ -322,3 +322,21 @@ revisit if JPEG-LS content shows up in practice. Also drops Windows XP
 (not a supported target here either way). Verified: real JPEG round-trip
 (33297 -> 27334 bytes, bit-exact), full regression (378/378), clean Windows
 x64/x86 cross-compile.
+
+### `-dd<N>`: osrep's `-t` budget now split across concurrent spawns
+Found by omega-srep's own maintainer while reviewing the earlier `-t`
+forwarding fix: passing the full user `-t#` budget to every `osrep` spawn
+oversubscribes when several of ytool's own stream-workers hit a `-dd<N>`
+stream concurrently — up to N² threads requested across N workers. Added
+an atomic counter of live `osrep` subprocesses; each spawn now requests
+`Max(1, budget / <live count including itself>)` instead of the full
+budget unconditionally. A single active spawn still gets the whole
+requested thread count; several concurrent ones split it. Full regression
+(378/378).
+
+### osrep exit codes (documented at the sibling project's request)
+`osrep` (invoked as a subprocess by `-dd<N>`) uses stable, undocumented-
+until-now exit codes: `0` success, `2` command-line error, `3` I/O error,
+`4` compression/corruption error, `5` out of memory. ytool itself doesn't
+currently branch on these (it checks `dwExitCode = 0` only), but any tool
+wrapping `ytool` as a subprocess that in turn wraps `osrep` may want them.
