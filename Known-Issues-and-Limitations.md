@@ -73,7 +73,36 @@ permanent limitation pending real demand.
 
 Full detail: [Legacy Toolkit](Legacy-Toolkit).
 
-## Fixed since this page was first written
+## `-mpreflate` non-determinism on Windows (open, Linux unaffected)
+
+Found chasing a broader `-t#`-independence request from zpaq-std (see
+[Changelog](Changelog) — two real, confirmed, fixed bugs came out of that:
+a phantom-slot padding issue and an uninitialized `Resource` field across
+7 codec files). After both fixes, zpaq-std's exact repro is fully stable
+on **Linux** — confirmed independently by them, 5/5 identical SHA256,
+`-t1`==`-t4`==`-t8`.
+
+**Windows is not yet at parity**: `-mpreflate` alone (no other codec
+involved) still gives a different `.pmp` on repeated runs of the same
+input, same size each time, decode always correct — same *symptom* as the
+two fixed bugs, but neither fix's cause. Ruled out so far:
+
+- Not the `Resource` field (that fix is present and rebuilt into the
+  Windows binary; the divergent byte offset moved, but stayed 2 bytes
+  wide inside what looks like real reconstructed content, not a header
+  field).
+- Not preflate's own library logic: an isolated C++ harness linking the
+  exact same vendored `preflate` sources, fed the exact raw deflate bytes
+  ytool passes it (dumped via temporary instrumentation), gives identical
+  output hashes across repeated calls **on Linux**.
+
+This points at something specific to the **Windows build of
+`preflate_dll.dll`** itself (a MinGW-compiled artifact, never rebuilt
+during this investigation since the fix was Pascal-side) or the Windows
+runtime environment generally — not yet isolated further. Do not assume
+Windows parity with the Linux fixes above until this is resolved; Windows
+release binaries should not be treated as fully deterministic for
+`-mpreflate` yet.
 
 `LICENSE` previously said `Copyright (c) 2016-2022 Razor12911` while the MIT header in
 `ytool.dpr` said `2016-2023` — both now read `2016-2023`.
