@@ -401,3 +401,28 @@ its chunk count (9, at `-c2mb`) doesn't evenly divide by 4 — previously
 trailing zero bytes (3 phantom slots × 20 bytes) — now produce
 byte-identical output. Round-trip verified at `-t4`/`-t8`, full regression
 378/378.
+
+### Fixed a second, deeper determinism bug: uninitialized `Resource` field
+zpaq-std's own repro then showed even `-t1` (no threading at all) gave a
+different `.pmp` SHA256 every run for inputs with a FLAC/WavPack/JPEG-
+family/MP3 stream — same size, decode always correct. Threading, dedup
+(`-dm0`), and brunsli's own encoder (verified deterministic via an
+isolated C++ harness linking the same static libs, run standalone under
+`valgrind` memcheck on the exact bytes ytool fed it) were all ruled out
+one at a time.
+
+Root cause: `PrecompMedia.pas`'s `MediaScan1` builds a stack-local
+`_StrInfo1` field-by-field for WAV/FLAC, JPEG-family, and MP3 streams, but
+never assigned `.Resource` — unlike `PrecompLZMA`/`PrecompSearch`, which
+give that field real meaning. FPC doesn't zero-initialize local stack
+records, so it held leftover stack garbage that gets copied into
+`TStreamHeader.Resource` and written into the `.pmp` verbatim. `valgrind`
+directly confirmed a "`write(buf)` points to uninitialised byte(s)" on
+this exact field. Decode never reads it back, which is exactly why
+round-trip correctness always held while the file's own bytes varied.
+
+Fixed with `SI.Resource := 0` in all three blocks. Verified: zpaq-std's
+exact repro (a `.tar` with 6 gz + jpg streams, all 7 relevant codecs
+enabled, `-t1`) now gives the same SHA256 across 5 repeated runs
+(previously 5/5 different); isolated down to a single `-mbrunsli` stream,
+same result. Round-trip verified, full regression 378/378.
