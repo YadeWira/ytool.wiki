@@ -375,3 +375,29 @@ containers case this was built for), plain text → `SCAN 0`. They flagged
 one easy-to-miss gotcha, since fixed in `--help`: `-scan` needs `-m<codecs>`
 same as a real `precomp` pass — without it nothing is enabled to detect,
 and it silently reports `0`.
+
+### `-t>1` output no longer depends on thread count
+Also requested by zpaq-std: their CRC-based authenticity checks and dedup
+need the same `.pmp` bytes regardless of `-t#`. The first hypothesis (a
+data race on the shared per-chunk buffer codecs write into directly) did
+**not** reproduce under adversarial stress testing (tiny reallocation
+threshold, high thread count, complex multi-stream input — 10-15 repeated
+runs at a fixed `-t` were always byte-identical) and was ruled out.
+
+Real root cause: `TDataStore1.Done` (`common/Utils.pas`) is keyed only on
+slot 0's size, but each read round loads `Threads`-many chunk slots at
+once. When `Threads` doesn't evenly divide the real chunk count, the last
+round has "phantom" slots with zero real bytes, yet the round still runs
+for every slot index. `EncData`'s per-slot output-writing code had no
+guard for this at the top-level case (only the depth-recursion path
+skipped non-owned slots) — each phantom slot fell through and emitted a
+fully valid but pointless 20-byte all-zero record. Harmless to decode, but
+how many phantom slots exist depends on `Threads`, so output bytes varied
+with `-t#` even though nothing of substance differed.
+
+Verified: `-t1`/`-t4`/`-t8` on a ~17.7MB input chosen specifically because
+its chunk count (9, at `-c2mb`) doesn't evenly divide by 4 — previously
+`-t1`'s output was a strict byte-prefix of `-t4`'s, missing exactly 60
+trailing zero bytes (3 phantom slots × 20 bytes) — now produce
+byte-identical output. Round-trip verified at `-t4`/`-t8`, full regression
+378/378.
