@@ -426,3 +426,17 @@ exact repro (a `.tar` with 6 gz + jpg streams, all 7 relevant codecs
 enabled, `-t1`) now gives the same SHA256 across 5 repeated runs
 (previously 5/5 different); isolated down to a single `-mbrunsli` stream,
 same result. Round-trip verified, full regression 378/378.
+
+That first fix (commit `c052153`) turned out to be **incomplete**: zpaq-std
+re-ran their exact repro against it and still got 5 different SHA256s.
+The same root cause recurred in every other codec module that builds a
+fresh stack-local `_StrInfo1` without setting `.Resource`:
+`PrecompPackPNG` (PNG family), `PrecompLZO` (`lzo1x`), `PrecompLZ4` (both
+`lz4` and `lz4f`), `PrecompZSTD`, `PrecompOodle` (dead code in any open
+build, fixed anyway for consistency), and `PrecompZLib` (both its own
+`PNG_CODEC` branch and the general zlib/deflate branch — meaning the
+earlier "`-mzlib` alone is stable" observation was apparently just a
+lucky, coincidental stack layout, not genuine immunity). Fixed identically
+everywhere (commit `db4410b`). Verified: zpaq-std's repro now gives
+identical SHA256 across 5 repeated runs **and** across `-t1`/`-t4`/`-t8`
+on the same input. Round-trip verified, full regression 378/378.
