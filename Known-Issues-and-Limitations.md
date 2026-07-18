@@ -73,7 +73,7 @@ permanent limitation pending real demand.
 
 Full detail: [Legacy Toolkit](Legacy-Toolkit).
 
-## `-mpreflate` non-determinism on Windows (open, Linux unaffected)
+## `-mpreflate` non-determinism on Windows (likely fixed 2026-07-18, see update at end)
 
 Found chasing a broader `-t#`-independence request from zpaq-std (see
 [Changelog](Changelog) — two real, confirmed, fixed bugs came out of that:
@@ -127,6 +127,66 @@ right timing" race that should also show up under Linux/glibc's more
 mature pthread-based implementation. Next concrete step for whoever
 picks this up: check which threading model the `x86_64-w64-mingw32-g++`
 toolchain used to build `preflate_dll.dll` was configured with.
+
+**Root cause, likely found (2026-07-18)**: checking the threading model was a
+dead end by itself — the default `x86_64-w64-mingw32-g++` on the build host
+does resolve to the `win32` model (confirmed via
+`update-alternatives --display`), but rebuilding `preflate_dll.dll` with the
+`-posix` variant compiler and re-running the same repeated-run tests showed
+no difference either way, on either variant. Reading `support/task_pool.h`
+directly instead of comparing threading backends found the actual bug:
+`TaskPool::addTask()`'s lazy-init check —
+
+```cpp
+if (_state == INIT) {
+  _init();
+}
+```
+
+— has **no lock or atomic around the read of `_state`, nor around the call
+to `_init()`**. `_init()` spawns `_threadLimit` worker threads and pushes them
+into `_workers`, a plain `std::vector<std::thread>`. `globalTaskPool` is a
+single process-wide instance (`support/task_pool.cpp`), so if two of ytool's
+own worker threads (from its `-t>1` dispatch) both call into `preflate_decode`
+for the *first* time in the process at nearly the same instant — exactly what
+happens with several large (>256KB) streams under `-t4`/`-t8` — both can
+observe `_state == INIT` before either one's write becomes visible to the
+other, and both call `_init()`: two full sets of worker threads get
+`emplace_back`'d into the same vector from two threads concurrently, which is
+a genuine, textbook data race (undefined behavior on the vector itself, not
+just duplicated threads).
+
+This is unambiguous by inspection and explains the reported symptom's exact
+shape: same size (worker-thread duplication doesn't change output size,
+only which of several equally-valid task orderings ends up applied),
+decode-always-correct (the corruption, if any, is in scheduling/bookkeeping,
+never in the actual compressed data path), and rare (`_state` only stays
+`INIT` for the very first `addTask()` call any process ever makes — every
+call after that takes the fast, race-free path, so the window is a single
+one-time event per process, not a recurring opportunity).
+
+**Fixed** by replacing the check with `std::call_once` (needs no new header —
+`<mutex>`, which declares `std::once_flag`/`std::call_once`, was already
+included). Applied as a small `perl` patch step against the freshly-cloned
+vendored source in `contrib/build-plugins-linux.sh` /
+`build-plugins-windows.sh` / `build-plugins-windows-x86.sh` (guarded to be
+idempotent against a reused `.csrc/preflate` checkout) — not pushed upstream
+to `deus-libri/preflate` since that isn't a project this migration controls.
+Full regression (378/378) passes with the patched library, and every
+`-mpreflate` roundtrip stays bit-exact.
+
+**Caveat, stated plainly**: despite this being a real, confirmed data race
+by direct code reading, **live reproduction of the exact reported
+non-determinism was never achieved**, even with deliberately adversarial
+tests designed to hit this precise race window: a single 19MB stream well
+past the pool's ~256KB engagement threshold at `-t1`/`-t4`/`-t8` (6/6
+identical), and a 12-stream tar (each stream >1MB decompressed) at `-t8` on
+real Windows hardware, repeated 10x (10/10 identical). The race window is a
+one-shot event tied to the exact first call in a process's lifetime, which
+makes it inherently resistant to brute-force repro attempts regardless of
+scale. Treat this as the likely fix for a real, independently-confirmed bug
+that matches the symptom precisely — not as a conclusively verified fix for
+the originally reported flakiness.
 
 `LICENSE` previously said `Copyright (c) 2016-2022 Razor12911` while the MIT header in
 `ytool.dpr` said `2016-2023` — both now read `2016-2023`.
