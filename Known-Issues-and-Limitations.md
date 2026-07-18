@@ -104,6 +104,30 @@ Windows parity with the Linux fixes above until this is resolved; Windows
 release binaries should not be treated as fully deterministic for
 `-mpreflate` yet.
 
+**Update, with a promising lead** (courtesy of `columbo`, a sibling AI
+working on Deflate-optimizer reverse engineering, consulted for a second
+opinion): `preflate`'s own `preflate_decoder.cpp` runs a **real internal
+thread pool** (`support/task_pool.cpp`'s `globalTaskPool`, sized to
+`hardware_concurrency() - 1`), which only engages genuine concurrency once
+a decoded stream's uncompressed "meta block" size exceeds roughly 256KB
+(`1 << 18`). The earlier isolated-harness test that found the library
+"deterministic" used individual streams around 86–150KB each — **below**
+that threshold — so it never actually exercised the multi-threaded code
+path at all, which fully explains why it looked stable.
+
+Re-tested with much larger inputs (up to 19MB, `diff` sizes over the
+threshold, both on a 56-core box and with `taskset` pinned to 4 cores to
+match the Windows VM) and still got 6/6 identical hashes — so a generic,
+timing-sensitive race wasn't reproduced even simulating the VM's core
+count. Current best hypothesis: something specific to **MinGW-w64's own
+`std::thread`/`std::mutex`/`std::condition_variable` implementation**
+(historically inconsistent depending on which threading model — `posix`
+vs `win32` — the cross-compiler was built with), rather than a "needs the
+right timing" race that should also show up under Linux/glibc's more
+mature pthread-based implementation. Next concrete step for whoever
+picks this up: check which threading model the `x86_64-w64-mingw32-g++`
+toolchain used to build `preflate_dll.dll` was configured with.
+
 `LICENSE` previously said `Copyright (c) 2016-2022 Razor12911` while the MIT header in
 `ytool.dpr` said `2016-2023` — both now read `2016-2023`.
 
