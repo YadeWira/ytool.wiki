@@ -208,6 +208,42 @@ bit-exact. Everything investigated and ruled out along the way (`WITH_ASM=OFF`,
 problem never got far enough to reach any of that code; the encoder was
 never even initialized.
 
+## Windows release build pipeline: two silent staleness bugs (fixed 2026-07-18)
+
+Windows binaries published in a GitHub release can end up **stale** — an old
+build sitting under the expected filename while the compiler log claims
+success — for two independent, non-obvious reasons found while chasing a
+report that `-scan` printed no `SCAN n streams` line on Windows:
+
+1. **FPC drops the `.exe` extension from `-o<name>.exe`.** On both Windows FPC
+   toolchains used for release builds (Lazarus-bundled 3.2.2 for win64,
+   standalone 3.2.2 for i386-win32), invoking the compiler with
+   `-oytool.exe`/`-oytool-x86.exe` links an executable literally named
+   `ytool`/`ytool-x86` — **without** the extension — leaving any
+   pre-existing `ytool.exe`/`ytool-x86.exe` completely untouched. The
+   compiler's own output ("Linking ytool", "N lines compiled...") gives no
+   indication anything is wrong. `contrib/winbuild.ps1` and
+   `contrib/winbuild-x86.ps1` now rename the extensionless output back to
+   `.exe` immediately after linking — always build through those scripts,
+   never invoke `fpc.exe` by hand for a release build.
+2. **Stale incremental `.ppu` unit cache.** Independently of (1), a build
+   directory's `.fpcout` unit-cache folder can hold a `.ppu` from an earlier,
+   different source state; FPC's dependency tracking didn't always catch
+   this across the rapid edit/revert cycles typical of active debugging,
+   producing a binary linked from a mix of old and new units (observed
+   effect: `-scan` correctly suppressed real output but never printed its
+   report line — a partially-stale link, not a parse bug). `rm -rf .fpcout`
+   before a release build guarantees a fully consistent compile; the two
+   `winbuild*.ps1` scripts don't do this automatically (a full rebuild is
+   slower), so do it by hand before packaging a release.
+
+Both were confirmed as the sole explanation by rebuilding from a clean
+`.fpcout` through the official scripts and re-verifying `-t1`/`-t4`/`-t8`
+byte-identical output on both architectures against the resulting binaries —
+no source change was needed. The `v0.9.7` Windows release assets were stale
+for part of that migration and have since been rebuilt and reuploaded; see
+the release notes' 2026-07-18 correction entry.
+
 ## CI: Linux + Windows core smoke-test, not full plugin coverage
 
 `.github/workflows/ci.yml` runs `tests/regression.sh` on every push/PR, on both
