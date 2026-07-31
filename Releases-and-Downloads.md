@@ -30,6 +30,15 @@ fix, windows-x86 added once the full 32-bit plugin set was built and verified
   decoded by the updated binaries (omega-srep's on-disk format is a
   deliberate clean break from upstream srep).
 
+**Windows x86 antivirus false positives**: upstream xtool's own author reported
+recurring false-positive malware flags from AV scanners (and Patreon's own
+attachment scanning) specifically targeting 32-bit Windows binaries — same
+pattern for xtool's `.cls` files — with no known functional issue behind it.
+No confirmed report of this against `ytool-windows-x86.zip` specifically, but
+given the shared toolchain lineage, treat it as a real possibility: prefer the
+x64 build where a target machine supports it, and don't be alarmed by an x86
+AV flag without other corroborating evidence.
+
 None include Oodle (never shipped, proprietary) or `jojpeg` (no known source) —
 see [Known Issues & Limitations](Known-Issues-and-Limitations#unavailable-codecs).
 
