@@ -10,8 +10,51 @@ inconsistently.
 | Oodle | 🔒 Dormant | Proprietary. Loader is open and ready (`-oodle<path>`, the `-oodl#` multi-library attempt); activates only if *you* supply your own `oo2core`/`oo2ext` library. No open-source encoder exists that reliably round-trips arbitrary real-world Oodle streams, so a self-contained open build is not possible. |
 | TAK | ❌ Impossible | No open-source **encoder** exists anywhere, only a reverse-engineered decoder (FFmpeg). `decode(precomp(x))==x` requires re-encoding to verify — with nothing to re-encode with, there's no path forward at all, not even a dormant/loader-ready one. |
 | `jojpeg` | ❌ Unavailable | No known public source for the library this codec would load. Unlike Oodle, there's no confirmed legal path for a user to supply one either. |
+| `reflate` | ❌ Unavailable | Needs `RAW2HIF_DLL.DLL` and `HIF2RAW_DLL.DLL`, which nothing in this repo builds and which have no known public source (xtool 0.9.9 bundles them; they are not redistributable here). Without them the codec is disabled and reports `0 / 0` on streams where `zlib` and `preflate` report `6 / 6`. It used to sit in the regression suite's method list, adding cases that exercised nothing. |
 
 See [Codec Reference](Codec-Reference#closed--unavailable-codecs) for detail.
+
+## Open, found in the September 2026 cycle
+
+Each item below was measured, not inferred; each is either safe (bit-exact, just not
+compressed) or loud (non-zero exit), unless it says otherwise.
+
+- **Literal passthrough has no integrity coverage.** The `XTP1` per-stream digest covers
+  streams. Bytes no codec matched are copied through with nothing checking them: in a
+  container with no streams, 40 of 40 single-byte flips still decode with exit 0 and wrong
+  data. **Silent.** Closing it needs a checksum over the block, not over its streams. See
+  [Precomp File Format](Precomp-File-Format#what-the-checksum-does-not-cover).
+- **`-mlz4` / `-mlz4hc` detect nothing** on raw LZ4 blocks produced by the lz4 library —
+  `0 / 0` at every size tried, both modes, size limit raised, first token byte inside the
+  `$F0..$F4` range the heuristic keys on. The detection path swallows exceptions from its
+  pure-Pascal probe with an empty `except`, which would produce exactly this. Not
+  diagnosed.
+- **`-mzstd` residual.** Frames written from a pipe (no content-size field) store
+  literally; and at levels 5–15 the CLI's chunked streaming diverges from this codec's
+  one-shot call for inputs above about 530 KB unless `-mzstd:b128` is passed. Safe.
+  Do not make streaming the default — see [Codec Reference](Codec-Reference).
+- **`-mlzo1x` reproduces only the `lzo1x_999` family**; `lzo1x_1` data is stored
+  literally. By construction — the level search never calls another variant.
+- **`-p8mb` fails**: exit 1, 22-byte output. 1, 2, 4, 16, 32, 64 and 256 MB all work, and
+  the published binary behaves identically, so it predates this cycle. Loud.
+- **Status output is lost under redirection on Windows.** `WriteLine` was fixed long ago;
+  the live status block (`Streams:`, `Size:`) still calls `WriteConsole` directly
+  (`PrecompMain.pas`). The banner survives a redirect, the stream counts do not — which is
+  why the dead-codec assertion cannot run on Windows.
+- **The srep helper's stderr is discarded on decompression.** The two compression call
+  sites capture it (and until recently used it only to scrape a figure that was always
+  zero); the decompression call site passes `nil`. A helper failure there reaches the user
+  as a broken pipe with no message. Relevant because `-sp#` forwards arbitrary options:
+  measured by omega-srep's maintainer on its 1.0.7 release with this project's exact
+  invocation, `-spindex=…` compresses with exit 0 into an undecompressable stream and
+  `-spc3` dies with `SIGFPE` and no message.
+- **packJPG on Windows faults at process exit** (`EAccessViolation`, `0xC0000005`) after a
+  successful conversion — the documented cost of the win32 thread model. Cosmetic: exit
+  0, bit-exact output. The alternative model deadlocks. See
+  [Codec Reference](Codec-Reference).
+- **`-mzlib -dd1` non-reversibility, once in seven runs**, never reproduced in 47
+  attempts; the failing run coincided with heavy machine load and predates exit-code
+  capture. The harness now preserves artifacts on failure.
 
 ## gdeflate removed
 

@@ -7,17 +7,30 @@ determines what `decode` does.
 
 ## Magic values
 
-| Constant | Hex value | Written by | Read/decoded by |
-|---|---|---|---|
-| `YTOOL_PRECOMP` | `$304C5458` | `precomp` | `PrecompMain.Decode` |
-| `YTOOL_IODEC` | `$314C5458` | `find` / `erase` | `IODecode.Extract` (via `extract`) or `IODecode.Decode` (via `decode`) |
-| `YTOOL_EXEC` | `$324C5458` | `execute` | `IOExecute.Decode` (via `decode`) |
-| `YTOOL_DB` | `$31445458` | `generate` | (separate format — see below) |
+| Constant | Hex value | ASCII | Written by | Read/decoded by |
+|---|---|---|---|---|
+| `YTOOL_PRECOMP` | `$31505458` | `XTP1` | `precomp` | `PrecompMain.Decode` |
+| `YTOOL_PRECOMP0` | `$304C5458` | `XTL0` | *(older builds)* | not readable — see below |
+| `YTOOL_IODEC` | `$314C5458` | `XTL1` | `find` / `erase` | `IODecode.Extract` (via `extract`) or `IODecode.Decode` (via `decode`) |
+| `YTOOL_EXEC` | `$324C5458` | `XTL2` | `execute` | `IOExecute.Decode` (via `decode`) |
+| `YTOOL_DB` | `$31445458` | `XTD1` | `generate` | (separate format — see below) |
 
-(These constants were renamed `XTOOL_*` → `YTOOL_*` this session as part of the
-[xtool→ytool rename](Relationship-to-xtool) — only the Pascal identifier changed, the
-hex values themselves are untouched, since they're the actual on-disk format and
-changing them would break compatibility with any archive already produced.)
+The `XTOOL_*` → `YTOOL_*` rename ([xtool→ytool](Relationship-to-xtool)) changed only the
+Pascal identifiers. The precomp magic itself was then changed **on purpose**, from `XTL0`
+to `XTP1`, when stream headers gained a checksum (see below). That breaks compatibility in
+both directions, and the break is deliberate: an older build reading an `XTP1` file falls
+into the `else` of the dispatch `case`, exits 1 with an unknown-magic error, and **leaves
+no output file behind** (verified). Without the bump, an older build would have read the
+new 30-byte headers as 14-byte ones and failed in a way no user could attribute.
+
+### The last byte of `XTL*` is a type, not a version
+
+It is tempting to read `XTL0` as "format version 0" and bump it to `XTL1`. That would have
+been a serious bug: `XTL1` is already `YTOOL_IODEC`, and `XTL2` is `YTOOL_EXEC`. In the
+`XTL` series the last byte discriminates **container type**. A new `.pmp` tagged `XTL1`
+would have been dispatched to the iodec decoder. The compiler caught it as a duplicate
+case label — but only because all three labels happen to share one `case` statement.
+Precomp versions therefore use a separate prefix: `XTP` + version digit.
 
 The dispatch itself (`ytool.dpr`, the `decode` command handler) is a straightforward
 `case` on the value read from the first 4 bytes of input:
@@ -36,14 +49,52 @@ end;
 
 ## The `.pmp` container (precomp/decode)
 
-The bulk of what `precomp` writes is a stream table: for each detected+precompressed
-stream, a header recording its codec index, options, and size, followed by the
-precompressed bytes. Any bytes `precomp` didn't recognize as a known stream format are
-copied through byte-for-byte ("stored literally"). This literal-fallback path is what
-makes the whole container format unconditionally reversible — see
-[Reversibility & Fallback Contract](Reversibility-and-Fallback-Contract) for why a
-stream ever ends up stored literally instead of precompressed, and how `-r`
-(reassign-to-another-codec) fits into that decision.
+After the magic, a block starts with a stream count and a block size, followed by one
+`TStreamHeader` per stream **as a contiguous run** (they are accumulated in a memory stream
+and written in one piece, `PrecompMain.pas`), and then the stream data. Any bytes
+`precomp` didn't recognize as a known stream format are copied through byte-for-byte
+("stored literally"). This literal-fallback path is what makes the container format
+unconditionally reversible — see
+[Reversibility & Fallback Contract](Reversibility-and-Fallback-Contract).
+
+### `TStreamHeader` (30 bytes, packed)
+
+| Field | Type | Meaning |
+|---|---|---|
+| `Kind` | Byte | default / extended / nested / duplicated |
+| `OldSize` | Integer | size of the original compressed stream |
+| `NewSize` | Integer | size of the precompressed data stored for it |
+| `Resource` | Integer | codec resource reference |
+| `Codec` | Byte | codec index |
+| `Option` | Integer | codec-specific bit field (level, frame flags, …) |
+| `Checksum` | `XXH128_hash_t` | xxh3_128 of the **original** stream — what decode must rebuild |
+
+`Checksum` is new in `XTP1`. The value was already computed at encode time — over `OldSize`
+bytes at the stream's position in the input — and used only to match duplicates in memory.
+It was never written out, so the decoder had nothing to compare against and accepted a
+restored stream **by size alone**. Measured before the change: 40 of 40 single-byte flips
+in a `.pmp` decoded with exit 0 and produced different data.
+
+Decode now hashes each restored stream incrementally, inside the output callbacks
+(`PrecompOutput2` / `PrecompOutput3`) — the non-multithreaded path writes restored bytes
+straight to the output stream, so they never sit in one buffer that could be hashed
+afterwards — and raises on mismatch. Skipped for `DUPLICATED_STREAM` headers, which carry a
+zero digest and are copied from an already-verified stream, and at depth > 0, where a nested
+stream's bytes are already part of its parent's digest. Cost: 16 bytes per stream, measured
+at 0.163% of container size over a 305-stream corpus and 0.663% in the densest case.
+
+### What the checksum does not cover
+
+Measured by zone, because a sweep over a whole file hides which part is protected:
+
+| | single-byte flips that raise | that pass silently |
+|---|---|---|
+| container **with** streams | 40 / 40 | 0 |
+| container **with no** streams (all literal) | 0 | 40 / 40 |
+
+A per-stream digest covers streams. Literal passthrough — which in a file where no codec
+matched is the entire content — has no coverage, and neither does the header block itself
+as a structure. Closing both needs a checksum over the block rather than over its streams.
 
 ## Legacy toolkit formats (contrast)
 

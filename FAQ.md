@@ -35,9 +35,11 @@ requires re-encoding to verify every stream. See
 
 ## What platforms does ytool support?
 
-Linux and Windows, x86-64, both verified with real bit-exact round-trip tests (not
-just "it compiles") — including on an actual Windows VM, not just cross-compiled and
-assumed to work. See [Releases & Downloads](Releases-and-Downloads).
+Linux and Windows, x86-64, plus 32-bit Windows. Verified on both, including on an actual
+Windows VM rather than just cross-compiled — where "verified" means a bit-exact round-trip
+*and* evidence that each codec actually processed streams, since a round-trip alone passes
+even when a codec silently stores everything literally. See
+[Releases & Downloads](Releases-and-Downloads#verification).
 
 ## How do I report a bug?
 

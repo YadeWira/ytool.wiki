@@ -5,7 +5,7 @@ Two categories on this page: items **recreated from xtool's own published notes*
 [Relationship to xtool](Relationship-to-xtool)), and fixes/work that are **ytool's
 own**, not from any xtool release note.
 
-## Recreated from xtool's published notes (0.8.0 → 0.9.7)
+## Recreated from xtool's published notes (0.8.0 → 0.9.9)
 
 ### 0.8.0 / 0.8.3 — deduplication performance
 Decode-side dedup made up to **4.7× faster** by removing a per-chunk memory-limit
@@ -50,12 +50,69 @@ The reassign-stream flag changed letter upstream; recreated identically. (This a
 happened to be exactly the flag letter freed up by removing `recompress stream` in
 `0.9.1` above — a coincidence that made the recreation trivial.)
 
-## Not applicable to an open build
+### 0.9.9 — `-pa` (patch all streams)
+Lifts the condition that gated the patch fallback on a stream being predicted or on a
+single candidate level remaining; with the default candidate lists (22 for zstd, 12 for
+lz4) that never held in a normal scan. `-df#` still decides acceptance. Verified by
+instrumenting both ends: without the flag the branch never runs, with it the patch is
+built. It does not rescue streams whose re-encode shares nothing with the original — on a
+zstd level-9 frame the patch came out larger than the stream and was refused, correctly.
+Adding it exposed a prefix collision: `-p` swallowed `-pa` as a size. Guarded; upstream
+avoided it by renaming prefetch to `-pf#`.
 
-**`-mzstd=zstd147`-style library-variant pinning syntax** — this needs proprietary
-multi-DLL infrastructure (picking between several installed versions of a single
-closed-source library) with no meaningful open equivalent; there's nothing to pin
-between when there's only one open build of each library.
+### 0.9.9 — `-lz4` / `-zstd` repeatable
+Each occurrence adds a candidate library, tried in order until one loads. Two things had to
+move first: the system fallback lived inside `Init`, so a failing candidate still landed
+on the distro library and set `DLLLoaded`, making every later candidate unreachable; and
+moving the soname into the candidate list sent it through `ExpandPath`, which turned
+`libzstd.so.1` into `<exedir>/libzstd.so.1` and silently disabled `-mzstd`.
+
+### 0.9.9 — not yet recreated
+`-cfg<codec>` (sub-keys read out of the binary, meanings inferred from names only — see the
+README), and the `bink` / `wwise` / `ogg` scanners. Its `gdeflate` scanner is out of scope
+by design (see [Known Issues](Known-Issues-and-Limitations#gdeflate-removed)), and so is
+its removal of packJPG, for now.
+
+## Library-variant selection — applicable, not implemented
+
+This page used to file **`-mzstd=zstd147`-style library-variant selection** under "not
+applicable to an open build", reasoning that there is only one open build of each library
+and so nothing to choose between. Both halves turned out wrong. xtool 0.9.9 ships three
+open zstd builds (1.3.0, 1.4.5, 1.5.7) and three open lz4 builds (1.8.0, 1.8.3, 1.9.4).
+And the choice matters for correctness: lz4 1.9.4 and 1.10.0 emit different bytes at the
+same level because `LZ4HC_CLEVEL_MIN` moved from 3 to 2, so a stream written by one cannot
+always be reproduced by the other. Reproducing streams from many producers is exactly what
+several versions are for. `ytool`'s repeatable `-lz4`/`-zstd` is fallback ordering, not
+per-stream variant selection; the latter is open work.
+
+## September 2026 — dead codecs, pins, and container integrity
+
+The theme of this cycle: **a bit-exact round-trip does not show that a codec works**, because
+a failing codec stores its stream literally and a literal store round-trips. Most of what
+follows was found by asserting engagement instead.
+
+- **`-mzstd` was dead.** `Scan1` never read the frame header; the re-encode omitted the
+  content checksum the CLI writes by default, so every CLI-written frame was stored
+  literally. The suite never named `-mzstd`. Fixed; streaming path (`-mzstd:b#`) also made
+  able to reproduce CLI frames (pledged source size, no per-chunk flush, and
+  `ZSTD_compressStream2`, since libzstd no longer exports the old experimental name).
+- **`-mlz4f` declined ordinary files**: a destination bound 4 bytes short whenever a
+  checksum was present, and a level search that skipped the CLI's default fast level.
+- **Linux ships its own `liblz4.so`** instead of relying on the distro's, because lz4
+  versions disagree at the same level.
+- **Engagement assertions** (`CODEC_EXPECT`, `STAGE_EXPECT`) and CLI-shaped test material.
+- **Every dependency behind an enforced pin** (`contrib/pin-repo.sh`), and a release script
+  with one gate per defect that had shipped (`contrib/package-release.sh`).
+- **CI had not run for three commits**: a duplicate `env:` key made GitHub reject the
+  workflow outright. Introduced by the commit that added the dead-codec assertion.
+- **Container integrity (`XTP1`).** Per-stream xxh3_128 in `TStreamHeader`, verified on
+  decode; before it, 40 of 40 single-byte corruptions decoded with exit 0 and wrong data.
+  Streams only — literal passthrough is still uncovered.
+- **Absolute paths**: `ExpandPath` treated any path without a drive letter as relative, and
+  a second defect in `PluginsPath` had been cancelling it out. Fixing one exposed the
+  other.
+- **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
+  from the test matrix, where it exercised nothing.
 
 ## Beyond the changelog: ytool's own fixes
 

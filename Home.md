@@ -13,9 +13,11 @@ pipeline back to the exact original bytes.
 
 > **The one invariant that matters: `decode(precomp(x)) == x`, always, bit-exact.**
 > Every codec verifies its own round-trip before trusting a precompressed stream; on
-> any failure the stream falls back to being stored literally. See
+> any failure the stream falls back to being stored literally. Since the `XTP1`
+> container, decode also checks every restored stream against a stored digest. See
 > [Reversibility & Fallback Contract](Reversibility-and-Fallback-Contract) for the
-> mechanism.
+> mechanism — including why that same literal fallback means a round-trip test alone
+> cannot tell a working codec from a dead one.
 
 For the quick-start build/usage commands, see the
 [repo README](https://github.com/YadeWira/ytool/blob/fpc-migration/README.md) — this
@@ -56,8 +58,9 @@ Full detail: [Codec Reference](Codec-Reference).
 
 ## Project status
 
-Current version reference: **v0.9.7** (recreates xtool's own changelog up to that
-version — see [Changelog](Changelog)). Prebuilt binaries for Linux and Windows are on
+Current release: **v0.9.8**; the source is working through xtool **0.9.9** and has
+moved past the release (see [Releases & Downloads](Releases-and-Downloads) — the current
+source writes an incompatible `.pmp` format). Prebuilt binaries for Linux and Windows are on
 the [Releases page](https://github.com/YadeWira/ytool/releases) — see
 [Releases & Downloads](Releases-and-Downloads) for exactly what's included and how it
 was verified.

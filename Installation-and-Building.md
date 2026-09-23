@@ -37,7 +37,10 @@ fpc -Mdelphi -Sg -O2 -FU.fpcout -Fucompat -Fucommon -Fuprecompressor -Fuio \
 Step 1 and step 3 are both required for a working binary at all; step 2 is optional —
 without it, `ytool` still works with every codec that has a system-library fallback
 (see below) or is built into the binary, but the plugin-only codecs (packJPG, brunsli,
-packMP3, preflate, fast-lzma2 final-stage, packPNG, srep dedup) stay unavailable.
+packMP3, preflate, fast-lzma2 final-stage, packPNG, srep dedup) stay unavailable. Step 2
+also builds `liblz4.so`; without it the lz4 codecs fall back to the distro's
+`liblz4.so.1`, which works but ties `.pmp` portability to whichever lz4 version each
+machine has installed (see the note under the table below).
 
 `packpng` (`libpackpng.so`/`packpng.dll`) is the one plugin **not** built from source
 by this script — [packPNG](https://github.com/YadeWira/packPNG) needs a Rust
@@ -104,16 +107,26 @@ Several codecs load their backing library dynamically at startup via `TLibImport
 | Codec | Bundled name (Windows) | System fallback (Linux) |
 |---|---|---|
 | zlib | `zlibwapi.dll` | `libz.so.1` |
-| Zstandard | `libzstd.dll` | `libzstd.so.1` (also built into the binary as a native object) |
-| LZ4 | `liblz4.dll` | `liblz4.so.1` (also built into the binary) |
+| Zstandard | `libzstd.dll` | `libzstd.so.1` |
+| LZ4 | `liblz4.dll` | `liblz4.so` **shipped next to the binary**, then `liblz4.so.1` |
 | LZO | `lzo2.dll` | `liblzo2.so.2` |
 | FLAC | `libFLAC_dynamic.dll` | `libFLAC.so` (system, no plugin build needed on Linux) |
 | WavPack | `wavpackdll.dll` | `libwavpack.so.1` (system, no plugin build needed on Linux) |
 
-zstd and LZ4 are the odd ones out: they're **built into the `ytool` binary itself** as
-native C objects (step 1 of the build, both platforms) — the `.so`/`.dll` fallback
-above only applies if you deliberately pass `-zstd<path>`/`-lz4<path>` to load a
-*different* build instead of the one baked in.
+An earlier version of this page said zstd and LZ4 were **built into the binary** and that
+the table above only applied when you passed `-zstd<path>`/`-lz4<path>` on purpose. That
+was wrong. Native lz4, zstd and xxhash objects *are* linked in (step 1 of the build), but
+only the internal prefetch cache uses them. **Every codec that reconstructs zstd or lz4
+streams loads the library dynamically**, through `imports/ZSTDDLL.pas` and
+`imports/LZ4DLL.pas`, every run — verified with `strace`.
+
+That distinction has consequences, because those codecs are sensitive to the library
+version: lz4 1.9.4 and 1.10.0 emit different bytes at the same level (`LZ4HC_CLEVEL_MIN`
+moved from 3 to 2), so a `.pmp` encoded against one can fail — or come back the same
+length with different bytes — when restored against the other. For that reason the Linux
+build now ships its own `liblz4.so` and loads it ahead of the system copy; the soname
+remains only as a last resort for a bare binary. `-lz4` and `-zstd` are repeatable: each
+occurrence adds a candidate, tried in order before the bundled and system libraries.
 
 Plugin-only codecs (packJPG, brunsli, packMP3, preflate, fast-lzma2, srep) have **no
 system-library fallback at all** on either platform — they only work if step 2's build

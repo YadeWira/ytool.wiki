@@ -2,7 +2,16 @@
 
 All releases are on the [GitHub Releases page](https://github.com/YadeWira/ytool/releases).
 
-## Current release: `v0.9.7` (pre-release)
+## Current release: `v0.9.8` (pre-release)
+
+> **The source has moved past the release.** `v0.9.8`'s binaries were built from commit
+> `02fbc91`. Work merged since then — the `XTP1` container with per-stream integrity
+> checks, the `-mzstd` and `-mlz4f` fixes, `-pa`, repeatable `-lz4`/`-zstd` — is in the
+> source but **not** in any published binary yet. Note that `XTP1` is not
+> backward-compatible: a build from current source cannot read `.pmp` files written by
+> `v0.9.8`, and `v0.9.8` cannot read its files. See
+> [Precomp File Format](Precomp-File-Format).
+
 
 Three assets (linux-x64/windows-x64 last rebuilt after the `CPU64BITS`→`CPU64`
 fix, windows-x86 added once the full 32-bit plugin set was built and verified
@@ -50,8 +59,21 @@ listed in [Codec Reference](Codec-Reference) — the Windows builds specifically
 on an actual Windows VM (windows-x86 via WOW64), not just cross-compiled and
 assumed to work. For windows-x86 specifically, verification means a real
 cross-architecture round-trip: encoding with the already-shipped 64-bit build,
-decoding with the 32-bit one, byte-compared. "Verified" in this wiki always
-means this, not "it compiled."
+decoding with the 32-bit one, byte-compared.
+
+**What "verified" means in this wiki, corrected.** This paragraph used to end:
+*"'Verified' in this wiki always means this, not 'it compiled.'"* — defining verification
+as a bit-exact round-trip, for every checkmark on every page. That definition is not
+enough, and it failed in practice. A codec that cannot reproduce a stream stores it
+literally, and a literal store round-trips perfectly, so **a codec that does nothing passes
+a round-trip test**. `-mzstd` was "verified" under this definition while detecting every
+CLI-written frame and processing none.
+
+"Verified" now means two things: the round-trip is bit-exact, **and** the codec actually
+engaged — it processed streams, checked in the test suite by a minimum per codec, and in a
+packaged release by comparing each codec's output size against what a literal store would
+produce. Checkmarks older than that correction were earned by round-trip alone; the ones
+that turned out wrong are corrected on their pages.
 
 ## Choosing a build
 
@@ -61,7 +83,8 @@ see [Installation and Building](Installation-and-Building).
 
 ## Version numbering
 
-`v0.9.7` matches the version number xtool's own (closed-source) changelog was on when
-this recreation caught up to it — see [Changelog](Changelog) for exactly what `0.9.7`
-recreates. Whether future `ytool` releases continue tracking any further xtool version
-numbers, or move to independent versioning, isn't decided yet.
+Version numbers track xtool's own (closed-source) releases: `v0.9.7` and `v0.9.8` match
+the xtool versions this recreation had caught up to. That is now a decision, not an open
+question: `ytool` follows xtool's published changes as closely as an open build allows,
+currently working through `0.9.9` — see [Changelog](Changelog) for what is recreated,
+what is pending, and what is out of scope by design.

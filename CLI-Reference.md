@@ -104,6 +104,16 @@ Parameters:
   -lm  - low memory mode
   -s   - skip stream verification
   -v   - enables verbose mode
+  -bar - emit machine-parseable "PROGRESS done total" lines to stderr,
+               flushed per-line (bytes for precomp, streams for decode)
+  -scan - detect only, no output: prints "SCAN n streams" to stderr
+               and exits. Cheaper than a real precomp pass --
+               skips every codec's actual recompression, just the
+               magic/structural scan that finds candidates. Depth-0 only
+               (streams nested inside another compressed container are
+               not found without doing the real pass).
+               Needs -m<codecs> like a real precomp pass -- without
+               it, nothing is enabled to detect and it reports 0.
   -df# - set patching threshold to accept streams [5p]
                l# - patch compression level (1-22) [1]
   -x#  - extract streams to directory path
@@ -112,6 +122,10 @@ Parameters:
   -sp# - srep parameters (separate params with ":")
   -p#  - prefetch cache [0mb]
   -r#  - reassign streams detected to another codec
+  -f   - full scan (disables early-exit in dedup hash search)
+  -pa  - patch all streams the level search could not reproduce
+  -o   - optimise decode (drop already-verified codec variants)
+  -T#  - process/thread priority (0=idle .. 6=time critical) [3]
 
   -lz4#, -zstd#, -oodle# - specify custom library name
 ```
@@ -133,7 +147,35 @@ Parameters:
 - **`-lz4#` / `-zstd#` / `-oodle#`** — point a codec at a specific library file instead
   of the bundled/system default. `-oodle<path>` is also how you activate the Oodle
   codec at all, since no library ships with `ytool` (see
-  [Codec Reference](Codec-Reference#oodle)).
+  [Codec Reference](Codec-Reference#oodle)). **All three are repeatable** (xtool
+  0.9.9): each occurrence adds a candidate, tried in the order given until one loads,
+  then the bundled library, then — for lz4 and zstd on Linux — the system one. This is
+  fallback ordering, not several libraries held open at once. Absolute paths work: an
+  older version prepended the executable's directory to any path without a drive
+  letter, so `-lz4/tmp/x.so` opened `<exedir>/tmp/x.so`, failed, and silently fell back
+  to the system library.
+- **`-pa`** — patch all streams the level search could not reproduce (xtool 0.9.9).
+  The patch fallback in the codecs with a level search was gated on the stream being
+  predicted or on exactly one candidate level remaining; with the default candidate
+  lists (22 for zstd, 12 for lz4) that never held, so a stream that failed by a few
+  bytes was stored literally instead of patched. `-pa` lifts that condition only:
+  `-df#` still decides whether a given patch is accepted. It does not rescue streams
+  whose re-encode shares nothing with the original — measured on a zstd level-9 frame,
+  the patch came out larger than the stream itself and was correctly refused.
+- **`-p#` and `-c#` prefix collisions.** Flags are matched by prefix, so `-p` used to
+  swallow `-pa` (taking `a` as a size) and `-c` would swallow `-cfg…`; both now ignore
+  a remainder that does not start with a digit. Separately, **`-p8mb` fails** — exit 1
+  and a 22-byte output — while 1, 2, 4, 16, 32, 64 and 256 MB work. Pre-existing,
+  loud, not yet investigated. xtool 0.9.9 renamed prefetch to `-pf#`, which avoids the
+  collision at the source.
+- **`-sp#` is a pass-through.** Each `:`-separated parameter is forwarded to the srep
+  helper verbatim, prefixed with `-`. `ytool` itself sends only `-m`, `-t` and
+  stdin/stdout. So options `ytool` never uses still reach the helper, and a helper
+  upgrade can break them without any change here. Measured by omega-srep's maintainer
+  with this exact invocation on its 1.0.7 release: `-spindex=…` compresses with exit 0
+  into a stream that can never be decompressed, and `-spc3` dies with `SIGFPE`, exit
+  136 and no message. `ytool` currently discards the helper's stderr on the
+  decompression side, so neither would reach the user as anything but a broken pipe.
 
 ### Full static `-m` codec/method name list
 

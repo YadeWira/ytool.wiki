@@ -3,6 +3,56 @@
 This page explains *why* each build script does what it does — for the commands
 themselves, see [Installation and Building](Installation-and-Building).
 
+## Pinned dependencies: `contrib/pin-repo.sh`
+
+Every build script sources this helper and fetches each dependency with
+`pin_repo <url> <dir> <ref>`. It compares the checkout's `HEAD` with the requested
+revision, corrects the checkout when they differ, syncs submodules if the repo declares
+any, and **fails** when the result is still not the requested revision.
+
+It replaced `[ -d "$dir" ] || git clone --depth 1 --branch <ver>`, which looks like a pin
+and is not one: when the directory already exists the clone is skipped, so the ref only
+ever applies to a fresh checkout. Two consequences actually shipped. `contrib/.csrc/packJPG`
+stayed on `v5.0d` after the script moved to `v5.0f`. And three scripts shared
+`contrib/.csrc/lz4` with different pins — the Windows ones asked for `v1.9.4`, the Linux
+one for nothing — so whichever ran first decided the version: the `liblz4.dll` published
+in v0.9.8 was built from 1.10.0 while its script said 1.9.4.
+
+Seven dependencies had no pin at all and are now fixed to the commit each was actually
+built from: xxHash, preflate, fast-lzma2, brunsli, packMP2, flac and WavPack. Prefer a SHA
+to a tag — a tag can move.
+
+## Packaging: `contrib/package-release.sh`
+
+```bash
+contrib/package-release.sh <outdir> [--win-bin <dir-with-ytool.exe-and-ytool-x86.exe>]
+```
+
+Builds Linux, then refuses to produce any archive unless every gate passes. Each gate
+corresponds to a defect that reached a published release:
+
+| Gate | What shipped without it |
+|---|---|
+| each artifact newer than the newest source | `winbuild.ps1` exited 0 on a failed compile and left last week's `.exe` in place |
+| regression suite in **strict** mode | a codec that does nothing passes every round-trip |
+| engagement measured on the *extracted* archive, against the literal-store size | same, one level up: the package, not the tree |
+| every Windows import is a DLL Windows ships | a `-posix` `packjpg_dll.dll` imported `libwinpthread-1.dll`; `LoadLibrary` failed with 126 and the codec was silently off |
+| explicit file manifest | `liblz4.dll` was never packaged; three codecs dead on Windows from the start |
+| single-level nesting | zips shipped as `ytool-windows-x64/ytool-windows-x64/` |
+| README version claims match the binaries | the README credited omega-srep `v1.0.1` against a binary reporting `1.0.5` |
+
+Two of those checks were broken when first written, which is the argument for testing a
+check before trusting it. `objdump` translates its headers, so under a Spanish locale
+`DLL Name:` never matched and the import scan passed having read nothing; it runs under
+`LC_ALL=C` now, and an unreadable import table is a failure, not a warning. The version
+probe ran `osrep64`, which with no arguments waits on stdin and hung the run; it reads the
+binary's strings instead. The import gate was verified in both directions: it accepts the
+shipped `liblz4.dll` and rejects a deliberately `-posix`-built DLL, naming
+`libwinpthread-1.dll`, `libgcc_s_seh-1.dll` and `libstdc++-6.dll`.
+
+Windows engagement is the one thing it cannot check: `ytool`'s status output on Windows
+does not survive redirection, so that step stays manual, comparing `.pmp` sizes in the VM.
+
 ## `build-native-linux.sh`
 
 Rebuilds the lz4/zstd/lzma native C objects that get **linked directly into** the
@@ -68,9 +118,10 @@ Builds the **external** `.so` files (and `osrep64`) that sit loose in the repo r
 next to the `ytool` binary — distinct from the two scripts above, which produce
 objects linked *into* the binary. Every plugin build is independent and best-effort:
 one failing doesn't stop the rest. Builds, from real upstream sources cloned into
-`contrib/.csrc/`: `srep` ([omega-srep](https://github.com/YadeWira/omega-srep), pinned to
-tag `v1.0.3` (perf-only bumps from `v1.0.0`: LTO/PGO, thread-count tuning,
-byte-for-byte identical output) — was [Intensity/srep](https://github.com/Intensity/srep), see below),
+`contrib/.csrc/`: `liblz4.so` (lz4 pinned to commit `0774d05`, see
+[Installation and Building](Installation-and-Building) for why Linux ships its own),
+`srep` ([omega-srep](https://github.com/YadeWira/omega-srep), pinned to tag `v1.0.5` —
+was [Intensity/srep](https://github.com/Intensity/srep), see below),
 `packjpg` (`libpackjpg.so`, fork [YadeWira/packJPG](https://github.com/YadeWira/packJPG)),
 `preflate` (`libpreflate.so`), `fast-lzma2` (`libfast-lzma2.so`), `brunsli`
 (`libbrunsli.so`, needs cmake + vendored brotli static libs), `packmp3`

@@ -18,6 +18,12 @@ passed once."
 ## zlib / deflate / preflate / png
 
 - **`-m` names**: `zlib`, `reflate`, `preflate`, `png`
+- **`reflate` cannot work in this build.** It needs `RAW2HIF_DLL.DLL` and
+  `HIF2RAW_DLL.DLL`, which nothing in this repo builds and which have no known public
+  source. Without them the codec is disabled and `Scan1` returns without looking: it
+  reports `0 / 0` on the same deflate streams where `zlib` and `preflate` report
+  `6 / 6`. Same category as `jojpeg` and Oodle's codec. (xtool 0.9.9 ships both DLLs;
+  they are not redistributable here.)
 - **Library**: zlib (system, always available); [deus-libri/preflate](https://github.com/deus-libri/preflate)
   improves reconstruction of raw-deflate streams from *any* encoder's settings, not
   just zlib's own.
@@ -51,15 +57,53 @@ passed once."
 
 ## LZ4 (`lz4`, `lz4hc`, `lz4f`)
 
-- **Library**: liblz4, **built into the binary itself** as a native C object on both
-  platforms (not dynamically loaded, unlike most other codecs) — see
-  [Installation and Building](Installation-and-Building#runtime-library-resolution).
-- Verified ✅ Linux, ✅ Windows.
+- **Library**: liblz4, **loaded dynamically** by `imports/LZ4DLL.pas` — `liblz4.dll` on
+  Windows, `liblz4.so` shipped next to the binary on Linux, falling back to the system
+  `liblz4.so.1` only as a last resort. (An earlier version of this page said liblz4 was
+  built into the binary. There *is* a native lz4 object linked in, but it serves only the
+  internal prefetch cache; no codec reconstructs streams through it.) Pinned to commit
+  `0774d05`, post-1.10.0, which carries a read-out-of-bounds fix the tag does not.
+- **Version matters for correctness.** Between lz4 1.9.4 and 1.10.0 `LZ4HC_CLEVEL_MIN`
+  moved from 3 to 2, so level 2 is a different algorithm in each. Measured end to end:
+  encode against one version, restore against the other, and the stream either fails or
+  comes back the same length with different bytes. Linux used the distro's copy until
+  `liblz4.so` was shipped for this reason.
+- **`-mlz4f` (framed)** ✅ Linux, ✅ Windows — after two fixes. The destination bound was
+  computed without the frame preferences, 4 bytes short whenever a content checksum was
+  present, which rejected every 64 KB-block frame; and the level search seeded 2..12,
+  which under 1.10.0 no longer covers the level-1 fast path the CLI uses by default.
+  Known limit on **32-bit**: fast-mode frames reproduce only with 64 KB independent
+  blocks, because lz4 picks its fast-path hash by word size (`lz4.c`,
+  `sizeof(reg_t)==8`). Stored literally otherwise, still bit-exact.
+- **`-mlz4` / `-mlz4hc` (raw blocks)** ⚠️ report `0 / 0` — not even detection — on raw
+  blocks produced by the lz4 library, at every size tried, in both modes, with the size
+  limit raised and a first token byte inside the `$F0..$F4` range the heuristic keys on.
+  The detection path swallows exceptions from its pure-Pascal probe with an empty
+  `except`, which would produce exactly this. Not yet diagnosed.
+- **`-lz4<path>` is repeatable** (xtool 0.9.9): each occurrence is a candidate, tried in
+  order until one loads.
 
 ## Zstandard (`zstd`)
 
-- **Library**: libzstd, also built into the binary as a native object.
-- Verified ✅ Linux, ✅ Windows.
+- **Library**: libzstd, **loaded dynamically** by `imports/ZSTDDLL.pas` — not linked in,
+  as an earlier version of this page said. Verified with `strace`.
+- **Was dead until recently, under a ✅.** `Scan1` found the frame magic and decompressed,
+  then filled `Option` with the codec's own defaults and never read the frame header. The
+  re-encode ran with the library's defaults, including `ZSTD_c_checksumFlag = 0`, while
+  the `zstd` CLI writes a checksum by default — so every CLI-written frame failed
+  `CompareMem` and was stored literally. It was not a version skew: a frame written by
+  the exact libzstd this project links failed the same way. Nothing had tested it; the
+  suite never named `-mzstd`. Fixed by recording the frame descriptor (checksum and
+  content-size flags) and applying it in both `Process` and `Restore`.
+- **Residual, safe, documented in `PrecompZSTD.pas`:** frames written from a pipe carry no
+  content-size field and still store literally; and at levels 5–15 the CLI's chunked
+  streaming and this codec's one-shot call produce different bitstreams for inputs above
+  about 530 KB. `-mzstd:b128` selects a streaming path that reproduces the CLI exactly —
+  measured against libzstd 1.5.7 with a positive control. **Do not "fix" the residual by
+  making streaming the default**: tried and refuted by three independent checks, because
+  it breaks one-shot frames, which is how applications calling `ZSTD_compress()` on a
+  buffer write zstd — the common case in game archives.
+- **`-zstd<path>` is repeatable** (xtool 0.9.9).
 
 ## LZO (`lzo1x`, `lzo2a`, `lzo1c`)
 
@@ -70,12 +114,21 @@ passed once."
   calling `lzo2a_999_compress` instead of `lzo1c_999_compress` (the two produce
   different bitstreams, so decode could never round-trip an `lzo1c` stream correctly).
   Fixed and verified against the real library.
-- Verified ✅ Linux, ✅ Windows.
+- **Reproduces only the `lzo1x_999` family.** Both `LZOProcess` and `LZORestore` call
+  `lzo1x_999_compress_level` and nothing else, iterating its levels 1..9; `lzo1x_1` is a
+  different algorithm, not a level of it, and is unreachable by construction. Measured:
+  999 data reports `1/1`, `lzo1x_1` data reports `0/1` and is stored literally.
+- **Round-trip coverage existed; an engagement assertion did not.** `regression.sh`
+  compiles `tests/lzo_gen.c` on the fly and generates `50_lzo1x.bin`, on which `-mlzo1x`
+  genuinely engages (32 512 → 200 089 bytes). But nothing *required* it to: there was no
+  `CODEC_EXPECT` entry, so a dead lzo codec would still have passed. That entry now
+  exists, on `50_lzo1x.bin`.
+- Verified ✅ Linux, ✅ Windows — for the 999 family.
 
 ## JPEG — packJPG (`packjpg`)
 
 - **Library**: [packJPG](https://github.com/YadeWira/packJPG) — the `ytool` author's
-  own fork (pinned to tag `v4.0f`), **not** the original [packjpg.encode.su](http://packjpg.encode.su)
+  own fork (pinned to tag `v5.0f`), **not** the original [packjpg.encode.su](http://packjpg.encode.su)
   release; built from that fork by `contrib/build-plugins-linux.sh`/`-windows.sh`.
   Licensed LGPL v3 in the fork —
   see [Licensing and Third-Party Attribution](Licensing-and-Third-Party-Attribution#copyleft-components-fastmm4-avx-and-packjpg)
@@ -91,6 +144,23 @@ passed once."
   IEEE-masked mode C programs normally get, so without a fix it SIGFPEs and crashes.
   Fixed via `SetExceptionMask(...)` right after the library loads
   (`imports/PackJPGDLL.pas`) — see [Codec Plugin System](Codec-Plugin-System).
+- **`v5.0f` was a security bump**, not a feature one: `v5.0d` hung on 30 of 180 corrupt
+  inputs in `decode_ari` (an unbounded escape chain), `v5.0f` on none. A `.pmp` is
+  untrusted input at decode time, so that path is reachable.
+- **Windows thread model.** The DLL is built with MinGW's **win32** thread model on
+  purpose, and that choice has a known cost: packJPG's own documentation reports that a
+  win32-model DLL faults with `0xC0000005` (`EAccessViolation`) at process **exit**, after
+  the conversion has already succeeded — which matches what `ytool` sees on Windows decode
+  (exit 0, bit-exact output, the fault at teardown). The **posix** model removes that fault
+  and instead deadlocks 6 of 6 times on Windows 10 19044 when the DLL is loaded into a
+  process whose threads already exist. `ytool` loads it at unit initialization, before its
+  own worker pool — and still deadlocked under posix, so loading early is not sufficient
+  for an FPC host; whether the FPC runtime had threads of its own at that instant was never
+  measured. Between a cosmetic fault that corrupts nothing and a silent hang, this build
+  stays on win32. (Also: building posix **statically** is not an untried alternative — it
+  is functionally packJPG's own published DLL, the one the deadlock was measured against.)
+- xtool 0.9.9 removed packJPG entirely. It stays here; the "pack" projects are due for a
+  rework and this entry will change with them.
 - Verified ✅ Linux, ✅ Windows.
 
 ## JPEG (alternative) — brunsli (`brunsli`)

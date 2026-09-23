@@ -41,11 +41,17 @@ history) goes back to 2008:
 
 After `0.7.9`, xtool's author closed the source again but kept publishing per-version
 release notes publicly (no code). `ytool` picks up from the last open `0.7.9`
-snapshot and recreates the *intent* of those published notes through `0.9.7` using
-only open-source libraries — see [Changelog](Changelog) for exactly what was
-recreated, what was found to already be sufficient without a code change, and what's
-genuinely not possible in an open build (proprietary dependencies with no open
-equivalent).
+snapshot and recreates the *intent* of those published notes — through `0.9.8`, and
+currently working through `0.9.9` — using only open-source libraries. See
+[Changelog](Changelog) for exactly what was recreated, what was found to already be
+sufficient without a code change, and what's genuinely not possible in an open build
+(proprietary dependencies with no open equivalent).
+
+For `0.9.9` the binary itself was available, which helped where the release notes are
+terse: flag names that the notes only sketch (`-cfg[codec]…`) were read out of the
+executable's strings. What those flags *mean* still could not be read — xtool's status and
+help output go straight to the console and cannot be captured through a redirect, even on
+real Windows — so where this project relies on that, it says it is inferring.
 
 ## The rename
 
