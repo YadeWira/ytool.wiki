@@ -131,7 +131,7 @@ passed once."
   own fork (pinned to tag `v5.0f`), **not** the original [packjpg.encode.su](http://packjpg.encode.su)
   release; built from that fork by `contrib/build-plugins-linux.sh`/`-windows.sh`.
   Licensed LGPL v3 in the fork —
-  see [Licensing and Third-Party Attribution](Licensing-and-Third-Party-Attribution#copyleft-components-fastmm4-avx-and-packjpg)
+  see [Licensing and Third-Party Attribution](Licensing-and-Third-Party-Attribution#copyleft-components)
   for why that's fine (loaded as a separate runtime library, not statically linked).
   `v4.0f` added native support for arithmetic-coded JPEGs (SOF `0xC9`/`0xCA`,
   the QM-coder variant per T.81 Annex D/F/G) alongside the existing Huffman

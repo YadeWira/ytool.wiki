@@ -36,21 +36,15 @@ guessed.
 | [XXHASH4Delphi](https://github.com/YWtheGod/XXHASH4Delphi) | xxHash bindings (used by dedup) | xxHash itself is BSD 2-Clause upstream; `contrib/XXHASH4Delphi` bindings carry no license header of their own in this repo |
 | LZO | LZO codec family | External plugin, GPL upstream (LZO itself), not vendored |
 | fast-lzma2 | LZMA2 codec | External plugin, not vendored — public domain upstream |
-| [omega-srep](https://github.com/YadeWira/omega-srep) (was [Intensity/srep](https://github.com/Intensity/srep)) | external dedup (`-dd<N>`) | External plugin, built from source, not vendored; no explicit license file found in either repo (same as upstream srep). Migrated to omega-srep for active maintenance; a cross-arch decode bug (a GCC strict-aliasing miscompile in VMAC's 32-bit fallback, isolated entirely outside ytool) surfaced and was fixed upstream during this migration — see [Known Issues & Limitations](Known-Issues-and-Limitations#fixed-since-this-page-was-first-written). The Windows threading shim ytool used to add for the old dependency (`contrib/srep-win32/`) is gone — omega-srep ships its own |
-| [grittibanzli](https://github.com/mkirchner/grittibanzli) | vendored but **not built** — see [Relationship to xtool](Relationship-to-xtool#project-history) | Apache License 2.0 (`contrib/grittibanzli/LICENSE`) |
+| [omega-srep](https://github.com/YadeWira/omega-srep) (was [Intensity/srep](https://github.com/Intensity/srep)) | external dedup (`-dd<N>`) | External plugin, built from source, not vendored; no explicit license file found in either repo (same as upstream srep). The tree currently pins omega-srep v1.0.5, with a pending decision to move back to upstream Intensity/srep — see [Known Issues & Limitations](Known-Issues-and-Limitations#open-found-in-the-september-2026-cycle). A cross-arch decode bug (a GCC strict-aliasing miscompile in VMAC's 32-bit fallback, isolated entirely outside ytool) surfaced and was fixed in omega-srep during the earlier migration. The Windows threading shim ytool added for the original Intensity/srep dependency (`contrib/srep-win32/`, adapted from the LZMA SDK) is not in the tree today; it is recoverable from git history (`054c42e`) and would be needed again if the move back lands |
 | [mORMot](https://github.com/synopse/mORMot) | framework utilities used internally | MPL 1.1 / GPL 2.0 / LGPL 2.1 tri-license (per `contrib/mORMot/SynCommons.pas` header) — you may use it under any one of the three |
-| [Delphi_MemoryModule](https://github.com/Fr0sT-Brutal/Delphi_MemoryModule) | in-memory DLL loading | MPL 2.0 (original C code by Joachim Bauch, per header in `contrib/Delphi_MemoryModule/MemoryModule.pas`); the Delphi translation itself is credited to Fr0sT but carries no separate license grant of its own in this repo |
 | [ParseExpression](http://www.dataloy.ro or similar, by Egbert van Nes) | expression parser (`-c#`/`-dm#` size expressions) | "Freeware with source" per `contrib/ParseExpression/readme.txt` — not an OSI-approved license, but source is freely distributable per the author's own terms |
-| [FastMM4-AVX](https://github.com/maximmasiutin/FastMM4-AVX) | alternative memory manager | Dual GPL / LGPL (`contrib/FastMM4-AVX/license_gpl.txt`, `license_lgpl.txt`) — **but not compiled into the default build**: `ytool.dpr` has `{.$DEFINE UseFastMM}` (the leading `.` disables the define in FPC/Delphi conditional syntax), so this dependency doesn't apply to the binaries in [Releases and Downloads](Releases-and-Downloads) as shipped |
 
-## Copyleft components: FastMM4-AVX and packJPG
+## Copyleft components
 
-Two components above carry copyleft licenses (GPL/LGPL), which matters for anyone
-redistributing a build:
+One component above carries a copyleft license that matters for anyone redistributing
+a build:
 
-- **FastMM4-AVX** (GPL/LGPL dual): not compiled into the default build at all —
-  `ytool.dpr` has `{.$DEFINE UseFastMM}` disabled — so the shipped binary has no
-  entanglement with it unless you deliberately flip that define yourself.
 - **packJPG fork** (LGPL v3): this one **is** shipped by default (`libpackjpg.so`/
   `packjpg_dll.dll` in the release archives). LGPL's design intent is specifically to
   permit this: `ytool` loads it as a separate shared library at runtime (`dlopen`/
@@ -59,3 +53,10 @@ redistributing a build:
   "combined work" under LGPL's own terms, unlike static linking would. The `.so`/`.dll`
   itself remains under LGPL v3 and is redistributed as its own file, unmodified from
   the fork's build.
+
+GPL/LGPL components that used to be listed here — **FastMM4-AVX** and
+**Delphi_MemoryModule** — are no longer in the tree. FastMM4-AVX was never compiled
+into the default build (`{.$DEFINE UseFastMM}` was commented out) and was removed along
+with its 91 vendored files; Delphi_MemoryModule was superseded by `common/LibImport.pas`,
+which loads a library from a temp file on every platform and needs no in-memory loader.
+Neither appears in a shipped binary, before or after the removal.

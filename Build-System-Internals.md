@@ -165,14 +165,14 @@ the header's `extern "C"` branch.
 **`jojpeg_dll.dll` is never built** on either platform — no public source exists for
 it (same situation as Oodle, see [Codec Reference](Codec-Reference#oodle)).
 
-### srep Windows port — superseded by the omega-srep migration
+### srep Windows port — superseded, and the dependency is moving back
 
 This section used to document a from-scratch Win32 threading port ytool had to add
 for `Intensity/srep` (its upstream fork only ever kept the Unix half of its threading
 backend — `contrib/srep-win32/ThreadsWin32.{h,c}`, adapted from the public-domain LZMA
 SDK, plus an empty `contrib/srep-win32/Handle.h` stub for an unrelated missing header).
 
-That whole port is gone: ytool migrated the `-dd<N>` dependency from `Intensity/srep`
+That port was removed when ytool migrated the `-dd<N>` dependency from `Intensity/srep`
 to [omega-srep](https://github.com/YadeWira/omega-srep) after a real cross-architecture
 bug in the frozen upstream (a win64-encoded `-dd1` stream failed its own checksum
 decoded on the win32 build; 4 candidate causes were ruled out before the real one
@@ -181,7 +181,7 @@ was found and fixed — see
 for the full investigation). omega-srep already ships its own Win32 threading backend
 and correctly gates the LZMA-SDK `Handle.h` stub out for MinGW builds
 (`Synchronization.h`'s `#if defined(_WIN32) && !defined(__MINGW32__) && ...`), so
-neither shim is needed anymore — `contrib/srep-win32/` was deleted. The only shim that
+`contrib/srep-win32/` was deleted. The only shim that
 still applies is `contrib/mingw-shims/ShObjIdl.h` (a one-line `#include <shobjidl.h>`
 redirect, needed because mingw-w64 ships that header lowercase and Linux's filesystem
 is case-sensitive — irrelevant on real Windows, and unrelated to either srep fork).
@@ -189,11 +189,43 @@ is case-sensitive — irrelevant on real Windows, and unrelated to either srep f
 Windows 7 taskbar progress indicator — unused for this headless case but still linked)
 are still needed, now sourced from omega-srep's own Makefile rather than hand-derived.
 
+> **Pending: moving back to `Intensity/srep`.** The decision has been taken to return
+> to upstream, which is still the reference implementation. Nothing has landed yet, so
+> the tree still pins omega-srep v1.0.5. Three things must come back with it, all
+> recoverable from git history:
+>
+> 1. **The two inline-asm patches** — `"rm"`→`"qm"` plus a `"cc"` clobber in
+>    `Compression/SREP/hashes.cpp`, and the VMAC `ADD128`/`PMUL64` strict-aliasing fix
+>    in `Compression/_Encryption/hashes/vmac/vmac.c` (via `contrib/patch_srep_vmac.py`).
+>    Both were deleted in `300a5ab`; neither ever existed upstream, so a fresh clone
+>    has them unfixed.
+> 2. **`contrib/srep-win32/`** (3 files, from `054c42e`) — upstream has no Win32
+>    threading backend at all.
+> 3. **The `-d` flag on the decode invocation** in `PrecompMain.pas`, per the table
+>    above.
+>
+> The Windows COM/`-DUNICODE` link flags documented below were hand-derived *for*
+> Intensity/srep, so they apply again as-is once the port returns.
+
 **Breaking change**: omega-srep's on-disk format is a deliberate clean break from
 upstream (`.osr` extension, `OSRP` magic bytes instead of `SREP`) — any `.pmp` made
-with `-dd1` before this migration can no longer be decoded. The CLI ytool actually
-uses (`-m<N>f`, `-d`, stdin/stdout piping via `-`) is unchanged — confirmed reading
-omega-srep's argument parser directly, byte-for-byte identical to upstream there.
+with `-dd1` before this migration can no longer be decoded.
+
+**The two CLIs are *not* identical**, contrary to what this page used to claim. Measured
+against the actual 2014 `Intensity/srep` binary (`48f4b97`) while auditing the pending
+move back to it:
+
+| Operation | omega-srep | Intensity/srep |
+|---|---|---|
+| encode | `-m<N> - -` (stdin → stdout) | identical, works |
+| decode | `-m<N>f <in> <out>` | **`-d -m<N>f <in> <out>`** — the `-d` mode flag is mandatory |
+| decode with `-` as *input* | works | fails: `ERROR! Not found SREP compressed file footer in file -` |
+
+Without `-d`, Intensity/srep sees two filenames and defaults to *compression*: it
+re-compresses the already-compressed file and exits 0, producing output 100.04% the
+size of its input with no error at all. ytool's actual decode call is file → stdout
+(`<tmpfile> -`), which that binary does support, so the only code change a switch needs
+is inserting the `-d`.
 
 Verified end-to-end: an initial 6/6 cross-arch round-trip gate passed before
 migrating, but a later, more targeted repro (duplicate patterns derived from zlib
@@ -213,10 +245,15 @@ FPC/Lazarus 3.2.2 via PowerShell 7:
 ```powershell
 & $fpc -Mdelphi -Sg -O2 -FU.fpcout -Fucompat -Fucommon -Fuprecompressor -Fuio `
   -Fuimports -Fusources -Fucontrib\mORMot -Fucontrib\LZ4Delphi -Fucontrib\ZSTD4Delphi `
-  -Fucontrib\XXHASH4Delphi -Fucontrib\ParseExpression -oytool.exe ytool.dpr
+  -Fucontrib\XXHASH4Delphi -Fucontrib\ParseExpression -Fucontrib\LZMADelphi `
+  -oytool.exe ytool.dpr
 ```
 
-Same flags as the Linux build (backslash paths). Includes a defensive fix for an
+Same flags as the Linux build (backslash paths), including `-Fucontrib\LZMADelphi` —
+`PrecompLZMA.pas` needs `LZMALib`, and omitting that path fails with
+`Fatal: Can't find unit LZMALib used by PrecompLZMA`. (The README and this page both
+used to omit it; the `.ps1` scripts always had it, so only the documentation was
+wrong.) Includes a defensive fix for an
 observed FPC-on-Windows quirk: FPC sometimes drops the `.exe` extension from `-o`,
 leaving a binary literally named `ytool` (no extension) instead of `ytool.exe` — the
 script checks for this and renames it if needed.

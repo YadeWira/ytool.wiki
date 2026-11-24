@@ -68,10 +68,27 @@ moving the soname into the candidate list sent it through `ExpandPath`, which tu
 `libzstd.so.1` into `<exedir>/libzstd.so.1` and silently disabled `-mzstd`.
 
 ### 0.9.9 — not yet recreated
-`-cfg<codec>` (sub-keys read out of the binary, meanings inferred from names only — see the
-README), and the `bink` / `wwise` / `ogg` scanners. Its `gdeflate` scanner is out of scope
-by design (see [Known Issues](Known-Issues-and-Limitations#gdeflate-removed)), and so is
-its removal of packJPG, for now.
+The `xtool_099_hotifx.7z` binary (password `123`) was unpacked so this list could be
+audited against the real thing. What that showed:
+
+- **`-cfg<codec>`** — sub-key names are recoverable from the binary (`-cfgzlib`,
+  `-cfglz4ac`/`-cfglz4af`/`-cfglz4`, `-cfgzstdwl`/`-cfgzstd`, `-cfgoodle`/`-cfgoodleds`,
+  plus the autocomplete strings `Possible parameters:` and `No possible parameters
+  match`), but what each one *means* is not. The help is unreachable: 0.9.9 writes it
+  through `WriteConsole`, so it prints nothing under Wine or any redirect — the same
+  defect fixed here for `WriteLine` only. Implementing it would be guessing at semantics.
+- **`ogg`** (`vorbis`, `opus`), **`bink`**, **`wwise`** scanners — no open encoder exists
+  for any of the three that could reproduce the bitstream. This is the same wall as TAK
+  and jojpeg, not a matter of effort.
+- **`brute`** — a *top-level subcommand* in 0.9.9 (`Available commands` lists it beside
+  `decode` and `precomp`), not a flag. Its semantics are unknown for the reason above.
+- **`packjpg` / `jojpeg` removal** — 0.9.9 dropped both; the internal codec list is
+  `zlib png lz4f zstd kraken mermaid leviathan gdeflate flac wwise brunsli mp3 ogg bink`.
+  `ytool` keeps `-mpackjpg` because the fork still works, and `jojpeg` was never
+  buildable here.
+
+Its `gdeflate` scanner is out of scope by design (see
+[Known Issues](Known-Issues-and-Limitations#gdeflate-removed)).
 
 ## Library-variant selection — applicable, not implemented
 

@@ -19,9 +19,9 @@ history) goes back to 2008:
 - **`2008_R1` (0.2.1)** — initial release.
 - **`2008_R2` (0.2.2)** — added stream deduplication, a stream database, and (per the
   changelog's own words) "grittibanzli (also handles deflate stream but slow af)" —
-  the earliest deflate-alternative codec, later removed (see below). A vendored copy
-  of grittibanzli still sits in `contrib/grittibanzli/` in this repo, though it isn't
-  wired into `ytool.dpr`'s build.
+  the earliest deflate-alternative codec, later removed (see below). A vendored copy of
+  grittibanzli used to sit in `contrib/grittibanzli/` in this repo, never wired into
+  `ytool.dpr`; it has since been deleted as dead weight.
 - **`ES_R23` (0.4.0)** — **"project made open source"** (xtool's own changelog text) —
   also added external-executable support and the `generate` database feature (see
   [Legacy Toolkit](Legacy-Toolkit)).
@@ -32,8 +32,8 @@ history) goes back to 2008:
 - **`ES_R45` (0.7.0)** — replaced the memory manager with FastMM4-AVX for better
   multi-threaded scaling (see
   [Licensing & Third-Party Attribution](Licensing-and-Third-Party-Attribution) for
-  where that dependency stands in `ytool` today — it's vendored but disabled by
-  default).
+  where that dependency stands in `ytool` today — it was vendored but disabled by
+  default, and has since been removed entirely).
 - **`ES_R54` (0.7.9)** — the **last open-source release**. This is exactly where
   `ytool` starts from.
 

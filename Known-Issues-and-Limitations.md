@@ -281,9 +281,19 @@ name (its Makefile installs it as `osrep`).
 **Breaking change** (unaffected by the fix above, still applies): omega-srep's
 on-disk format is a deliberate clean break from upstream srep (`.osr`
 extension, `OSRP` magic bytes instead of `SREP`) — any `.pmp` made with
-`-dd1` before the migration can no longer be decoded. The CLI ytool actually
-sends (`-m<N>f`, `-d`, stdin/stdout piping via `-`) is unchanged, confirmed
-by reading omega-srep's argument parser directly.
+`-dd1` before the migration can no longer be decoded.
+
+**The CLIs are not identical** — this page used to say they were. Measured against the
+actual 2014 `Intensity/srep` binary (`48f4b97`) while auditing the pending move back to
+it: `omega-srep` decodes with `-m<N>f <in> <out>`, whereas `Intensity/srep` needs the
+explicit mode flag, `-d -m<N>f <in> <out>`. Without `-d` the 2014 binary treats the two
+names as input and output and *compresses* the already-compressed file — exit 0, output
+100.04% of its input, no error. Encoding and `-` as stdin/stdout are unchanged; the only
+difference that matters for ytool is `-` as a decode **input**, which `Intensity/srep`
+rejects (`ERROR! Not found SREP compressed file footer in file -`) and which ytool never
+uses (its decode call is file → stdout). See
+[Build System Internals](Build-System-Internals#srep-windows-port-superseded-and-the-dependency-is-moving-back)
+for the full comparison.
 
 **`-mflac` on 32-bit Windows** (was: "the encoder silently never runs"):
 root cause found and fixed. The 32-bit `libFLAC_dynamic.dll` dynamically

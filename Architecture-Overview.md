@@ -6,12 +6,12 @@
 |---|---|---|
 | `common/` | `LibImport.pas`, `Threading.pas`, `Utils.pas` | Cross-cutting infrastructure used everywhere: `LibImport.pas` is the dynamic-library loader every `imports/*.pas` unit builds on (see [Codec Plugin System](Codec-Plugin-System)); `Threading.pas` wraps `TThread`/`TTask` since FPC 3.2.2 lacks Delphi's anonymous methods/closures; `Utils.pas` is a grab-bag of stream classes and helpers imported almost everywhere. |
 | `compat/` | `IOUtils.pas`, `Diagnostics.pas`, `TimeSpan.pas` | Small hand-written shims reproducing just the slice of the Delphi RTL/VCL that ytool needs but FPC doesn't ship (`TPath`/`TDirectory`, `TStopwatch`, `TTimeSpan`). |
-| `precompressor/` | `PrecompMain.pas` + 13 more units | The precompression engine. `PrecompMain.pas` is the orchestrator (CLI parsing, encode/decode drivers, dedup, progress display); one unit per codec family (`PrecompZLib`, `PrecompLZ4`, `PrecompLZO`, `PrecompZSTD`, `PrecompMedia`, `PrecompOodle`, `PrecompCrypto`, `PrecompINI`/`PrecompINIEx`, `PrecompSearch`, `PrecompDLL`, `PrecompEXE`); `PrecompUtils.pas` holds shared types (`TPrecompressor`, stream-info records, `TDatabase`). |
-| `imports/` | 14 units, one per codec's backing library | Thin Pascal bindings that dynamically load third-party libraries (zlib, lz4, lzo, brunsli, packjpg, packmp3, wavpack, FLAC, preflate, reflate, fast-lzma2, Oodle) via `common/LibImport.pas`. |
+| `precompressor/` | `PrecompMain.pas` + 16 more units | The precompression engine. `PrecompMain.pas` is the orchestrator (CLI parsing, encode/decode drivers, dedup, progress display); one unit per codec family (`PrecompZLib`, `PrecompLZ4`, `PrecompLZO`, `PrecompZSTD`, `PrecompMedia`, `PrecompOodle`, `PrecompCrypto`, `PrecompINI`/`PrecompINIEx`, `PrecompSearch`, `PrecompDLL`, `PrecompEXE`, `PrecompPackPNG`, `PrecompLZMA`), plus `PrecompAnalyze` (the `analyze` subcommand); `PrecompUtils.pas` holds shared types (`TPrecompressor`, stream-info records, `TDatabase`). |
+| `imports/` | 15 units, one per codec's backing library | Thin Pascal bindings that dynamically load third-party libraries (zlib, lz4, lzo, brunsli, packjpg, packmp3, packpng, wavpack, FLAC, preflate, reflate, fast-lzma2, Oodle; `JoJpegDLL` has no public source and never loads) via `common/LibImport.pas`. |
 | `io/` | `IOCommon.pas` + 5 more | The legacy binary-patching subsystems (`find`/`erase`/`replace`/`execute`/`decode`-`extract`) — see [Legacy Toolkit](Legacy-Toolkit). |
 | `dbgenerator/` | `DbgMain.pas`, `DbgUtils.pas` | The `generate` subcommand. |
 | `sources/` | `lz4.pas` | A single vendored pure-Pascal LZ4 port (BSD-2-Clause). |
-| `contrib/` | vendored libraries + all build tooling | mORMot subset, `LZ4Delphi`/`ZSTD4Delphi`/`XXHASH4Delphi`, `ParseExpression`, `FastMM4-AVX`, `Delphi_MemoryModule`, `grittibanzli`, vendored preflate C++ sources, `LIBC/` (prebuilt Windows CRT stub objects), `mingw-shims/` and `srep-win32/` (Windows-porting shims — see [Build System Internals](Build-System-Internals)), every `build-*.sh`/`winbuild.ps1` script, and the gitignored `.csrc/` source cache. |
+| `contrib/` | vendored libraries + all build tooling | A **trimmed** mORMot (11 files: `SynCommons`, `SynCrypto`, `SynLZ`, `SynTable`, four FPC units and three `.inc` — not the 976-file framework), `LZ4Delphi`/`ZSTD4Delphi`/`XXHASH4Delphi`/`LZMADelphi` plus the C objects their `{$L}` directives link, `ParseExpression`, vendored preflate C++ sources, `LIBC/` (prebuilt Windows CRT stub objects), `mingw-shims/` (Windows-porting shim — see [Build System Internals](Build-System-Internals)), every `build-*.sh`/`winbuild.ps1` script, and the gitignored `.csrc/` source cache. |
 | `tests/` | `regression.sh`, `gen_corpus.py`, `lzo_gen.c` | See [Testing & Regression Suite](Testing-and-Regression-Suite). |
 
 Also at the repo root: `testdata/` (real sample files by format, gitignored) and
@@ -19,12 +19,11 @@ Also at the repo root: `testdata/` (real sample files by format, gitignored) and
 
 ## `ytool.dpr`: entry point & dispatch
 
-The `uses` clause pulls in roughly 35 units: `cthreads` first (the Unix pthreads
-driver, must precede any `TThread`/`TTask` usage), an optional `FastMM4` (disabled by
-default — see [Licensing & Third-Party Attribution](Licensing-and-Third-Party-Attribution)),
-the four `common/` units, vendored `contrib/` libraries, all 14 `imports/*.pas` codec
-bindings, `sources/lz4`, all 15 `precompressor/*.pas` units, both `dbgenerator/*.pas`
-units, and all 6 `io/*.pas` units.
+The `uses` clause names 56 units with an explicit path: 15 `imports/*.pas` codec
+bindings, 17 `precompressor/*.pas`, 6 `io/*.pas`, 2 `dbgenerator/*.pas`, 3 `common/`
+units, 11 vendored `contrib/` units, `sources/lz4`, and `InitCode.pas` — plus the RTL
+units named without a path (`cthreads` first, the Unix pthreads driver, which must
+precede any `TThread`/`TTask` usage, and the `SysUtils`/`Classes`/`Math` family).
 
 The 8 real subcommands are dispatched via a simple string-prefix chain:
 

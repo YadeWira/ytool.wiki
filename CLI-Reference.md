@@ -130,6 +130,23 @@ Parameters:
   -lz4#, -zstd#, -oodle# - specify custom library name
 ```
 
+> **How this differs from xtool 0.9.9's own help.** The `xtool_099_hotifx.7z` binary
+> was unpacked and its help text read directly, so the differences below are measured
+> rather than inferred:
+>
+> | 0.9.9 | `ytool` | Effect |
+> |---|---|---|
+> | `-lm#` (0–3) | `-lm#` (0–3) | Same behaviour; only this help text is wrong — it prints `-lm` with no level. `PrecompMain.pas` reads `S[2]` and defaults to 1. |
+> | `-pf#` | `-p#` | `-pf32mb` is accepted and **silently ignored**: `-p` matches by prefix, the remainder fails the "must start with a digit" guard, and the cache stays 0 MB. Upstream renamed prefetch to `-pf#` in 0.9.9 (see the note further down); renaming here would break every existing `-p` command line, so it is left as a documented divergence. |
+> | `-t#` documented as `-t#`, `-T` as a separate priority flag | `-t#` and `-T#` | Same split, same ranges. |
+> | `brute` subcommand | absent | Not implemented. Its semantics are unknown: the 0.9.9 binary writes help through `WriteConsole`, so `xtool.exe brute` prints nothing under Wine or any redirect. |
+> | `-r#` with `;` between reassignments | same | Matches (`SPrecompSep2` is `;`). |
+> | `-x#` / `-X` for failed streams | same | `-X` verified end to end: on a file with three deflate streams it extracted exactly the one whose first level-search attempt failed. |
+>
+> Flags present here but not in 0.9.9: `-bar` and `-scan` (both diagnostics added by this
+> port), and `analyze` (a whole subcommand, see above).
+
+
 ### Flag notes
 
 - **`-m#`** — the codec/method string. Chain multiple with `+` (e.g. `-mzlib+zstd`).
