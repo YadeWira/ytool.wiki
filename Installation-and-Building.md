@@ -28,6 +28,7 @@ bash contrib/build-native-linux.sh
 bash contrib/build-plugins-linux.sh
 
 # 3. the ytool binary itself
+mkdir -p .fpcout          # -FU.fpcout does not create it; FPC fails without it
 fpc -Mdelphi -Sg -O2 -FU.fpcout -Fucompat -Fucommon -Fuprecompressor -Fuio \
   -Fuimports -Fusources -Fucontrib/mORMot -Fucontrib/LZ4Delphi -Fucontrib/ZSTD4Delphi \
   -Fucontrib/XXHASH4Delphi -Fucontrib/ParseExpression -Fucontrib/LZMADelphi \
@@ -41,6 +42,23 @@ packMP3, preflate, fast-lzma2 final-stage, packPNG, srep dedup) stay unavailable
 also builds `liblz4.so`; without it the lz4 codecs fall back to the distro's
 `liblz4.so.1`, which works but ties `.pmp` portability to whichever lz4 version each
 machine has installed (see the note under the table below).
+
+Two things that are easy to miss on a fresh clone, both measured:
+
+- **Step 1 cannot be skipped** even though the repo already contains `.obj`/`.o` files
+  for Windows. The four Linux objects (`lz4delphi.linux.x64.o`,
+  `xxhash4delphi.linux.x64.o`, `zstd4delphi.linux.x64.o`, `lzmadelphi.linux.x64.o`) are
+  *generated* and matched by the `*.o` ignore rule, so they are not in a clone. Skipping
+  step 1 fails at link time with `ld.bfd: no se puede encontrar lz4delphi.linux.x64.o`
+  and three more like it — after a successful 5-second compile, which makes it look like
+  a source problem rather than a missing artifact.
+- **`-FU.fpcout` needs the directory to exist.** FPC does not create its own output
+  directory; without `mkdir -p .fpcout` the compile dies on the first unit with
+  `Can't create object file: .fpcout/IOUtils.o (error code: 2)`.
+
+Verified end to end: a clean `git clone` of the current tree, then those two steps, then
+step 3, produces a binary **byte-identical** (sha256 `9c23720e…`) to a build from the
+long-lived working tree — which is also how the mORMot trimming was proven harmless.
 
 `packpng` (`libpackpng.so`/`packpng.dll`) is the one plugin **not** built from source
 by this script — [packPNG](https://github.com/YadeWira/packPNG) needs a Rust
