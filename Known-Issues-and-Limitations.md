@@ -284,16 +284,32 @@ extension, `OSRP` magic bytes instead of `SREP`) — any `.pmp` made with
 `-dd1` before the migration can no longer be decoded.
 
 **The CLIs are not identical** — this page used to say they were. Measured against the
-actual 2014 `Intensity/srep` binary (`48f4b97`) while auditing the pending move back to
-it: `omega-srep` decodes with `-m<N>f <in> <out>`, whereas `Intensity/srep` needs the
-explicit mode flag, `-d -m<N>f <in> <out>`. Without `-d` the 2014 binary treats the two
-names as input and output and *compresses* the already-compressed file — exit 0, output
-100.04% of its input, no error. Encoding and `-` as stdin/stdout are unchanged; the only
-difference that matters for ytool is `-` as a decode **input**, which `Intensity/srep`
-rejects (`ERROR! Not found SREP compressed file footer in file -`) and which ytool never
-uses (its decode call is file → stdout). See
-[Build System Internals](Build-System-Internals#srep-windows-port-superseded-and-the-dependency-is-moving-back)
-for the full comparison.
+actual 2014 `Intensity/srep` binary (`48f4b97`): `omega-srep` decodes with
+`-m<N>f <in> <out>`, whereas `Intensity/srep` needs the explicit mode flag,
+`-d -m<N>f <in> <out>`. Without `-d` the 2014 binary treats the two names as input and
+output and *compresses* the already-compressed file — exit 0, output 100.04% of its
+input, no error.
+
+**But `-d` was not the bug.** An earlier revision of this page concluded from the
+measurement above that the port only needed to insert `-d`. Wrong conclusion, right
+measurement: ytool already passed `-d` on its decode path. The real failure was one
+layer below — **the encode method**.
+
+The bare `-m<N>` form writes an index-LZ footer that the decoder reaches by *seeking*
+to end-of-file. `DecChunk` feeds srep through its stdin pipe, and a pipe cannot seek,
+so every `-dd1` decode died with `ERROR! Not found SREP compressed file footer in file -`
+(exit 4). Switching the encode to `-m<N>f` (future-LZ) puts the footer inside the
+stream. Measured across every method: only `-m1f` and `-m1o` decode from a pipe;
+`-m0`, `-m1`, `-m2` and `-m3` all fail. Future-LZ is also marginally smaller
+(123,592 vs 123,620 bytes for the same 360 KB input, no duplicated index) and costs a
+scratch file, because it re-reads its input — a stdin compression writes
+`srep-data.tmp` into the working directory (`-temp=` relocates it).
+
+Verified end to end on real content: an 8 MB input made of 128 copies of one 64 KB
+block round-trips bit-exact through `-mzlib -dd1 -t8`, 8.00 MB → 118,503 bytes, and a
+mixed zlib-plus-duplicates file round-trips through `-t4`. See
+[Build System Internals](Build-System-Internals#srep-windows-port-superseded-twice-now-back-on-upstream)
+for the build-side details.
 
 **`-mflac` on 32-bit Windows** (was: "the encoder silently never runs"):
 root cause found and fixed. The 32-bit `libFLAC_dynamic.dll` dynamically

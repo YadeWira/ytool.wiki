@@ -306,11 +306,43 @@ full cross-architecture regression matrix (357/357) passes with zero `-dd1`
 failures. Also renamed the shipped binary from `srep`/`srep64` to
 `osrep`/`osrep64`, matching omega-srep's own upstream name.
 
-**Breaking change**: omega-srep's on-disk format is a deliberate clean break
+**Breaking change**: omega-srep's on-disk format was a deliberate clean break
 from upstream (`.osr` extension, `OSRP` magic bytes instead of `SREP`) — any
-`.pmp` made with `-dd1` before this migration can no longer be decoded. See
+`.pmp` made with `-dd1` before that migration could no longer be decoded. See
 [Known Issues & Limitations](Known-Issues-and-Limitations#fixed-since-this-page-was-first-written)
 for the full investigation detail.
+
+### `-dd<N>` moved back to `Intensity/srep`, and the seek was the real bug
+
+The bug above was root-caused to upstream's own source, so returning to
+`Intensity/srep` is the coherent end state: the defect was never a reason to avoid
+it, it was a reason to patch it. Two things had to change, and neither was the
+decode flag an earlier note claimed:
+
+- **The encode method.** The bare `-m<N>` form writes an index-LZ footer the
+  decoder reaches by *seeking* to end-of-file. `DecChunk` feeds srep through a
+  stdin pipe, which cannot seek, so every `-dd1` decode died with
+  `ERROR! Not found SREP compressed file footer in file -` (exit 4). Encoding with
+  `-m<N>f` (future-LZ) keeps the footer in the stream; measured across every
+  method, only `-m1f`/`-m1o` decode from a pipe. Future-LZ is also marginally
+  smaller (123,592 vs 123,620 bytes for the same 360 KB input) and costs a scratch
+  file, because it re-reads its input — stdin compression writes `srep-data.tmp`
+  into the working directory (`-temp=` relocates it).
+- **Both inline-asm patches**, which never existed upstream: `"rm"`→`"qm"` plus a
+  `"cc"` clobber in `hashes.cpp` (on i386 not a miscompile but a compile failure —
+  only eax/ebx/ecx/edx have 8-bit sub-registers), and the VMAC fix above. The
+  Win32 threading shim (`contrib/srep-win32/`) also came back, since upstream kept
+  only the Unix half.
+
+Verified on real content, not just the synthetic corpus: 8 MB made of 128 copies of
+one 64 KB block compresses to 118,503 bytes and decodes bit-exact through
+`-mzlib -dd1 -t8`; a mixed zlib-plus-duplicates file round-trips through `-t4`; and
+the suite stays at 483 OK / 0 FAIL.
+
+**Breaking both ways**: `.pmp` files carrying an omega-srep `-dd1` sub-stream
+cannot be decoded by this build, and ones made by this build cannot be decoded by
+an omega-srep-era binary. The shipped helper is `srep`/`srep64` again, not
+`osrep`/`osrep64`.
 
 ### `-mpackjpg` gains native arithmetic-coded JPEG support (packJPG v4.0e -> v4.0f)
 Purely additive upstream update: `format_version_current` unchanged, existing

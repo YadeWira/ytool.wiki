@@ -272,38 +272,52 @@ passed once."
 
 ## Deduplication, external (`-dd<N>`, srep)
 
-- **Library**: [omega-srep](https://github.com/YadeWira/omega-srep). Was
-  [Intensity/srep](https://github.com/Intensity/srep) — migrated after a real
-  cross-architecture bug in that (frozen, unmaintained since 2014) upstream: a
-  win64-encoded `-dd1` stream failed its own checksum decoded on the win32
-  build. omega-srep is actively maintained by the same author; the bug (a GCC
-  strict-aliasing miscompile of VMAC's 32-bit fallback, isolated entirely
-  outside ytool) was found and fixed upstream during this migration. See
+- **Library**: [Intensity/srep](https://github.com/Intensity/srep), the reference
+  implementation — 3.93a beta, frozen since 2014, pinned to commit `48f4b97`. This
+  port moved to [omega-srep](https://github.com/YadeWira/omega-srep) for a while to
+  escape a real cross-architecture bug (a win64-encoded `-dd1` stream failed its own
+  checksum on the win32 build) and then **moved back**, because that bug was
+  root-caused to this source rather than to anything a fork could fix: `vmac.c`'s
+  `__i386__` branch never defines its own `ADD128`/`MUL64`/`PMUL64`, so the 32-bit
+  build falls through to the generic portable-C fallback, which `-O2`+ strict
+  aliasing is entitled to break. See
   [Known Issues & Limitations](Known-Issues-and-Limitations#fixed-since-this-page-was-first-written)
   for the full investigation.
-- **Linux**: `osrep64`. **Windows**: `osrep.exe`/`osrep-x86.exe` — unlike the old
-  Intensity/srep fork, omega-srep already ships its own Win32 threading backend and
-  properly gates out the LZMA-SDK `Handle.h` stub for MinGW builds, so ytool no longer
-  needs to provide either shim itself (the from-scratch Win32 port this page used to
-  describe is gone along with the old dependency). Still needs a filename-case shim
-  for `<ShObjIdl.h>` (mingw-w64 ships it lowercase) — see
-  [Build System Internals](Build-System-Internals#srep-windows-port).
-- **Breaking change**: omega-srep's on-disk format is a deliberate clean break from
-  upstream srep (`.osr` extension, `OSRP` magic bytes instead of `SREP`) — any `.pmp`
-  made with `-dd1` before this migration can no longer be decoded. The CLI ytool
-  actually uses (`-m<N>f`, `-d`, stdin/stdout piping via `-`) is unchanged.
-- If the `osrep64`/`osrep.exe`/`osrep-x86.exe` binary isn't present next to `ytool`,
+- **Two local patches are required and neither exists upstream**:
+  `"rm"`→`"qm"` plus a defensive `"cc"` clobber on the inline-asm CRC32 in
+  `hashes.cpp` (on i386 the original constraint does not even compile — only
+  eax/ebx/ecx/edx have 8-bit sub-registers), and the VMAC fix above via
+  `contrib/patch_srep_vmac.py`. All three build scripts apply both, idempotently.
+- **The encode method is `-m<N>f`, and that "f" is load-bearing.** The bare `-m<N>`
+  form writes an index-LZ footer the decoder reaches by *seeking* to end-of-file,
+  which is impossible on the stdin pipe `DecChunk` gives it — every decode then fails
+  with `ERROR! Not found SREP compressed file footer in file -`. Future-LZ keeps the
+  footer in the stream: measured across every method, only `-m1f`/`-m1o` decode from
+  a pipe. It also costs a scratch file (future-LZ re-reads its input, so stdin
+  compression writes `srep-data.tmp` in the working directory; `-temp=` relocates it)
+  and is marginally smaller (123,592 vs 123,620 bytes for the same 360 KB input).
+- **Linux**: `srep64`. **Windows**: `srep.exe`/`srep-x86.exe`. Upstream kept only the
+  Unix half of its threading backend, so `contrib/srep-win32/` (adapted from the
+  public-domain LZMA SDK) is copied into the clone before each Windows build. Still
+  needs a filename-case shim for `<ShObjIdl.h>` (mingw-w64 ships it lowercase) — see
+  [Build System Internals](Build-System-Internals#srep-windows-port-superseded-twice-now-back-on-upstream).
+- **Breaking both ways**: omega-srep wrote `OSRP` magic and `.osr` payloads; this
+  writes `SREP`. A `.pmp` carrying an omega-srep `-dd1` sub-stream cannot be decoded
+  by this build, and one made by this build cannot be decoded by an omega-srep-era
+  binary.
+- If the `srep64`/`srep.exe`/`srep-x86.exe` binary isn't present next to `ytool`,
   `-dd<N>` silently falls back to in-memory dedup rather than failing — always
   reversible either way.
-- **osrep's own exit codes** (for anything wrapping `ytool` that in turn cares
-  about `osrep`'s outcome specifically): `0` success, `2` command-line error,
-  `3` I/O error, `4` compression/corruption error, `5` out of memory. ytool
-  itself only checks for `0` vs. non-zero.
-- **Threading**: `-t#` (ytool's own thread-count flag) is forwarded to `osrep`
-  as its own `-t`, but split across however many `osrep` subprocesses are
-  concurrently active (one per ytool stream-worker that's currently inside a
-  `-dd<N>` codec) rather than handed to each one in full — avoids
-  oversubscribing when several workers hit dedup streams at once.
+- **srep's own exit codes** (for anything wrapping `ytool` that in turn cares about
+  srep's outcome specifically): `0` success, `2` command-line error, `3` I/O error,
+  `4` compression/corruption error, `5` out of memory. ytool itself only checks for
+  `0` vs. non-zero. A non-zero here is exactly what a missing `-d`, a non-existent
+  input, or an unpatched 32-bit build looks like.
+- **Threading**: `-t#` (ytool's own thread-count flag) is forwarded to `srep` as its
+  own `-t`, but split across however many `srep` subprocesses are concurrently active
+  (one per ytool stream-worker currently inside a `-dd<N>` codec) rather than handed
+  to each one in full — avoids oversubscribing when several workers hit dedup streams
+  at once.
 
 ## Closed / unavailable codecs
 

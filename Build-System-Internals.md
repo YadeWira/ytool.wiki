@@ -120,8 +120,8 @@ objects linked *into* the binary. Every plugin build is independent and best-eff
 one failing doesn't stop the rest. Builds, from real upstream sources cloned into
 `contrib/.csrc/`: `liblz4.so` (lz4 pinned to commit `0774d05`, see
 [Installation and Building](Installation-and-Building) for why Linux ships its own),
-`srep` ([omega-srep](https://github.com/YadeWira/omega-srep), pinned to tag `v1.0.5` —
-was [Intensity/srep](https://github.com/Intensity/srep), see below),
+`srep` ([Intensity/srep](https://github.com/Intensity/srep), pinned to commit `48f4b97` —
+the reference implementation, with two local asm patches; see below),
 `packjpg` (`libpackjpg.so`, fork [YadeWira/packJPG](https://github.com/YadeWira/packJPG)),
 `preflate` (`libpreflate.so`), `fast-lzma2` (`libfast-lzma2.so`), `brunsli`
 (`libbrunsli.so`, needs cmake + vendored brotli static libs), `packmp3`
@@ -165,7 +165,7 @@ the header's `extern "C"` branch.
 **`jojpeg_dll.dll` is never built** on either platform — no public source exists for
 it (same situation as Oodle, see [Codec Reference](Codec-Reference#oodle)).
 
-### srep Windows port — superseded, and the dependency is moving back
+### srep Windows port — superseded twice, now back on upstream
 
 This section used to document a from-scratch Win32 threading port ytool had to add
 for `Intensity/srep` (its upstream fork only ever kept the Unix half of its threading
@@ -178,54 +178,39 @@ bug in the frozen upstream (a win64-encoded `-dd1` stream failed its own checksu
 decoded on the win32 build; 4 candidate causes were ruled out before the real one
 was found and fixed — see
 [Known Issues & Limitations](Known-Issues-and-Limitations#fixed-since-this-page-was-first-written)
-for the full investigation). omega-srep already ships its own Win32 threading backend
-and correctly gates the LZMA-SDK `Handle.h` stub out for MinGW builds
-(`Synchronization.h`'s `#if defined(_WIN32) && !defined(__MINGW32__) && ...`), so
-`contrib/srep-win32/` was deleted. The only shim that
-still applies is `contrib/mingw-shims/ShObjIdl.h` (a one-line `#include <shobjidl.h>`
-redirect, needed because mingw-w64 ships that header lowercase and Linux's filesystem
-is case-sensitive — irrelevant on real Windows, and unrelated to either srep fork).
+for the full investigation). While omega-srep was pinned it shipped its own Win32
+threading backend, so `contrib/srep-win32/` was deleted then; it is restored now that
+the tree is back on upstream. The only other shim is `contrib/mingw-shims/ShObjIdl.h`
+(a one-line `#include <shobjidl.h>` redirect, needed because mingw-w64 ships that
+header lowercase and Linux's filesystem is case-sensitive — irrelevant on real
+Windows, and unrelated to either srep fork).
 `-DUNICODE`/`-D_UNICODE` and `-lole32 -luuid -lshell32 -ladvapi32` (COM, for the
 Windows 7 taskbar progress indicator — unused for this headless case but still linked)
-are still needed, now sourced from omega-srep's own Makefile rather than hand-derived.
+are still needed. They were hand-derived for Intensity/srep in the first place, so
+they apply unchanged now.
 
-> **Pending: moving back to `Intensity/srep`.** The decision has been taken to return
-> to upstream, which is still the reference implementation. Nothing has landed yet, so
-> the tree still pins omega-srep v1.0.5. Three things must come back with it, all
-> recoverable from git history:
+> **Done: `Intensity/srep` is back.** Upstream, frozen since 2014 (`48f4b97`), is the reference
+> implementation again and omega-srep is out of the tree. What it took, all measured:
 >
-> 1. **The two inline-asm patches** — `"rm"`→`"qm"` plus a `"cc"` clobber in
->    `Compression/SREP/hashes.cpp`, and the VMAC `ADD128`/`PMUL64` strict-aliasing fix
->    in `Compression/_Encryption/hashes/vmac/vmac.c` (via `contrib/patch_srep_vmac.py`).
->    Both were deleted in `300a5ab`; neither ever existed upstream, so a fresh clone
->    has them unfixed.
-> 2. **`contrib/srep-win32/`** (3 files, from `054c42e`) — upstream has no Win32
->    threading backend at all.
-> 3. **The `-d` flag on the decode invocation** in `PrecompMain.pas`, per the table
->    above.
+> 1. **The encode method, not the decode flag, was the blocker.** The bare `-m<N>` form writes an
+>    index-LZ footer that the decoder reaches by *seeking* to end-of-file. `DecChunk` feeds srep
+>    through its stdin pipe, and a pipe cannot seek, so every `-dd1` decode died with
+>    `ERROR! Not found SREP compressed file footer in file -` (exit 4). Encoding with `-m<N>f`
+>    (future-LZ) keeps the footer inside the stream: only `-m1f`/`-m1o` decode from a pipe, while
+>    `-m0`/`-m1`/`-m2`/`-m3` all fail. Future-LZ also produces a slightly smaller stream
+>    (123,592 vs 123,620 bytes for a 360 KB input — no duplicated index) at the cost of a scratch
+>    file, since it re-reads its input: stdin compression writes `srep-data.tmp` into the working
+>    directory (`-temp=` relocates it).
+> 2. **Both inline-asm patches came back** — `"rm"`→`"qm"` plus a `"cc"` clobber in
+>    `Compression/SREP/hashes.cpp`, and the VMAC `ADD128`/`PMUL64` strict-aliasing fix in
+>    `vmac.c` via `contrib/patch_srep_vmac.py`. Neither ever existed upstream, so a plain clone
+>    has them unfixed. On i386 the CRC32 one is not a miscompile but a hard failure: only
+>    eax/ebx/ecx/edx have 8-bit sub-registers there.
+> 3. **`contrib/srep-win32/` is back** (3 files, from `054c42e`) — upstream has no Win32
+>    threading backend at all, so it is copied into the clone before each Windows build.
 >
-> The Windows COM/`-DUNICODE` link flags documented below were hand-derived *for*
-> Intensity/srep, so they apply again as-is once the port returns.
-
-**Breaking change**: omega-srep's on-disk format is a deliberate clean break from
-upstream (`.osr` extension, `OSRP` magic bytes instead of `SREP`) — any `.pmp` made
-with `-dd1` before this migration can no longer be decoded.
-
-**The two CLIs are *not* identical**, contrary to what this page used to claim. Measured
-against the actual 2014 `Intensity/srep` binary (`48f4b97`) while auditing the pending
-move back to it:
-
-| Operation | omega-srep | Intensity/srep |
-|---|---|---|
-| encode | `-m<N> - -` (stdin → stdout) | identical, works |
-| decode | `-m<N>f <in> <out>` | **`-d -m<N>f <in> <out>`** — the `-d` mode flag is mandatory |
-| decode with `-` as *input* | works | fails: `ERROR! Not found SREP compressed file footer in file -` |
-
-Without `-d`, Intensity/srep sees two filenames and defaults to *compression*: it
-re-compresses the already-compressed file and exits 0, producing output 100.04% the
-size of its input with no error at all. ytool's actual decode call is file → stdout
-(`<tmpfile> -`), which that binary does support, so the only code change a switch needs
-is inserting the `-d`.
+> The Windows COM/`-DUNICODE` link flags documented below were hand-derived *for* Intensity/srep,
+> so they apply again as-is, which is why this section still describes them.
 
 Verified end-to-end: an initial 6/6 cross-arch round-trip gate passed before
 migrating, but a later, more targeted repro (duplicate patterns derived from zlib
@@ -355,15 +340,12 @@ one behavioral gap that isn't really a 32-bit bug either:
   `uint8` operand — valid on x86_64 (every GPR has a REX byte-addressable
   form) but not on i386, where only eax/ebx/ecx/edx have legacy 8-bit
   sub-registers; GCC's i386 codegen failed with "unsupported size for integer
-  register" (reported at the enclosing function due to inlining). Fixed at
-  the time by narrowing the constraint to `"qm"` (byte-addressable registers
-  only) via an idempotent `sed` patch in the build script. **Historical
-  note**: this whole dependency was later migrated to
-  [omega-srep](https://github.com/YadeWira/omega-srep) — see "srep Windows
-  port — superseded by the omega-srep migration" above — after a separate,
-  never-resolved cross-architecture bug turned out to be unfixable in this
-  frozen upstream. The `"qm"` fix (and everything else in this bullet) no
-  longer applies to the current build.
+  register" (reported at the enclosing function due to inlining). Fixed by
+  narrowing the constraint to `"qm"` (byte-addressable registers only) plus a
+  defensive `"cc"` clobber, via an idempotent `sed` patch in every build script.
+  **Still applies** — the tree is back on this upstream, see "srep Windows port"
+  above. It is not merely a codegen fix on i386: with `"rm"` the 32-bit build
+  does not compile at all.
 - **FLAC**: built with `-DWITH_ASM=OFF` (disables libFLAC's legacy
   hand-written i386 asm, untested by upstream in years against a modern mingw
   toolchain) as a safety default -- this was never the real problem, though.
