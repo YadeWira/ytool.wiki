@@ -96,6 +96,28 @@ A per-stream digest covers streams. Literal passthrough — which in a file wher
 matched is the entire content — has no coverage, and neither does the header block itself
 as a structure. Closing both needs a checksum over the block rather than over its streams.
 
+### Where a file-level digest would go, and why it is not there
+
+Two designs were tried against the real encoder/decoder and reverted; the reasoning is in
+[Known Issues](../wiki/Known-Issues-and-Limitations#open-found-in-the-september-2026-cycle).
+The part that belongs here is the constraint the layout imposes:
+
+- **A trailer read by seeking is not available.** `TBufferedStream.Seek` is not
+  implemented, and `decode`'s input may be stdin or an HTTP URL (`GetInStream`), so the
+  decoder cannot jump to the last 16 bytes. A footer at end-of-file must be reached
+  sequentially.
+- **Sequentially reaching it is also blocked when the body is compressed.** With `-l#` the
+  decoder reads the body through `TLZMADecompressStream`, and with `-dd<N>` through a
+  `TProcessStream` running the srep helper. Both stop at their own terminator; bytes
+  appended after the body do not arrive through that pipe.
+- **A header field would need the digest known before the body is written**, which needs
+  either a second pass over the input (impossible for stdin) or the ability to seek back
+  and patch it (unavailable, same reason as above).
+
+So the only shapes that survive all four constraints are: a per-block field inside the
+body (attempt 1), or changing the encoder's ownership contract so a whole-file hash can be
+computed over a wrapper stream (attempt 2). Both are more invasive than they look.
+
 ## Legacy toolkit formats (contrast)
 
 The `YTOOL_IODEC`-tagged format used by `find`/`erase`/`extract` is genuinely different

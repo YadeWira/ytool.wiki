@@ -22,8 +22,45 @@ compressed) or loud (non-zero exit), unless it says otherwise.
 - **Literal passthrough has no integrity coverage.** The `XTP1` per-stream digest covers
   streams. Bytes no codec matched are copied through with nothing checking them: in a
   container with no streams, 40 of 40 single-byte flips still decode with exit 0 and wrong
-  data. **Silent.** Closing it needs a checksum over the block, not over its streams. See
+  data. **Silent**, and the worst of the remaining defects because nothing surfaces it.
+  Closing it needs a checksum over the block, not over its streams. See
   [Precomp File Format](Precomp-File-Format#what-the-checksum-does-not-cover).
+
+  **Two attempts were made and both were reverted**, which is worth recording so the next
+  one does not repeat them. `tests/regression.sh` now carries a test for this, running in
+  reporting mode until it is fixed: `STRICT_INTEGRITY=1 tests/regression.sh` makes it a
+  hard failure, which is what the fix should target.
+
+  *Attempt 1 — per-block digest.* Each block would end with 16 bytes of XXH3-128 over its
+  literal bytes. Written and compiled, but the block framing was not understood well enough
+  to place the field: `StreamCount` (4) + `BlockSize` (8, **Int64, not Integer**) + the
+  literal `UI32` accounts for 20 of the 30 body bytes of a one-byte `.pmp`, and the
+  remaining 10 were never explained. The decode then read the digest as data
+  (`EAccessViolation`, later `EReadError`). Reverted rather than shipped half-understood —
+  a format change that is wrong is worse than the bug it fixes.
+
+  *Attempt 2 — one digest for the whole file*, written after the body and read back after
+  `DecChunk`. This reached 4/4 on plain/streams/`-l9`/`-dd1` inputs, then broke every case
+  again once made to also work with `-dd1`. The blocking discovery: **`EncData` calls
+  `Input.Free` on the stream it receives** (`PrecompMain.pas:2640`), so any decorator
+  wrapped around `LInput` is destroyed by `EncData`, and reading a digest off that object
+  afterwards is a use-after-free. Moving the hash state out of the object fixed the free
+  but broke `EncData`'s expectations of the stream it receives (the `.pmp` came out
+  0 bytes).
+
+  What a future attempt needs, learned twice the hard way:
+
+  1. **Map `EncData`'s ownership contract first.** It frees its `Input` unconditionally at
+     `Depth = 0`. Any wrapper has to either be freed by `EncData` too, or be given to it in
+     a way that does not transfer ownership. This is the whole difficulty, not the hash.
+  2. **Settle where the digest lives without needing a seek.** `TBufferedStream.Seek` is
+     not implemented and the decode input may be stdin or a URL, so neither a trailing
+     footer found by seeking nor a two-pass encode is available in general.
+  3. **Start from `-dd<N>`, the hardest case** (the body is rewritten by an external
+     process), not from the plain one. The two attempts above did the opposite and
+     discovered the real constraint last.
+  4. **Add a leak/UAF check next to the correctness test.** Both failures were memory
+     errors that showed up as intermittent `EAccessViolation`, not as wrong output.
 - **`-mlz4` / `-mlz4hc` detect nothing** on raw LZ4 blocks produced by the lz4 library —
   `0 / 0` at every size tried, both modes, size limit raised, first token byte inside the
   `$F0..$F4` range the heuristic keys on. The detection path swallows exceptions from its
