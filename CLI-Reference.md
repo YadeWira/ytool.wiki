@@ -136,12 +136,12 @@ Parameters:
 >
 > | 0.9.9 | `ytool` | Effect |
 > |---|---|---|
-> | `-lm#` (0–3) | `-lm#` (0–3) | Same behaviour; only this help text is wrong — it prints `-lm` with no level. `PrecompMain.pas` reads `S[2]` and defaults to 1. |
+> | `-lm#` (0–3) | `-lm#` (0–3) | Parses the same (`PrecompMain.pas` reads `S[2]`, default 1), but only `-lm3` measurably lowers memory: peak RSS on a 20 MB input (`-c64mb -t4`) was 55.7 MB without it, 53.2 / 55.3 / 30.3 MB with `-lm1` / `-lm2` / `-lm3`. The help prints `-lm` with no level. |
 > | `-pf#` | `-p#` | `-pf32mb` is accepted and **silently ignored**: `-p` matches by prefix, the remainder fails the "must start with a digit" guard, and the cache stays 0 MB. Upstream renamed prefetch to `-pf#` in 0.9.9 (see the note further down); renaming here would break every existing `-p` command line, so it is left as a documented divergence. |
 > | `-t#` documented as `-t#`, `-T` as a separate priority flag | `-t#` and `-T#` | Same split, same ranges. |
-> | `brute` subcommand | absent | Not implemented. Its semantics are unknown: the 0.9.9 binary writes help through `WriteConsole`, so `xtool.exe brute` prints nothing under Wine or any redirect. |
-> | `-r#` with `;` between reassignments | same | Matches (`SPrecompSep2` is `;`). |
-> | `-x#` / `-X` for failed streams | same | `-X` verified end to end: on a file with three deflate streams it extracted exactly the one whose first level-search attempt failed. |
+> | `brute` subcommand | absent | Not implemented. Its semantics are unknown: `xtool.exe brute` prints nothing with no arguments, with `-h` or with an input file — tried under Wine through a pty, which does show every other command's help (0.9.9 writes through `WriteConsole`, so a plain redirect captures nothing). |
+> | `-r#` with `;` between reassignments | same | Parses the same (`SPrecompSep2` is `;`); semantics differ: `-rzlib=zlib` gives 0 / 149 streams in 0.9.9 and 135 / 149 here. |
+> | `-x#` / `-X` for failed streams | same | Byte-identical to 0.9.9: `-x` 149 / 149 files on a real 1.5 MB zip, `-X` the same 14 (149 − 135 processed). Until 2026-11-25 `-X` extracted on every failed *level attempt*, so streams that failed at one level and succeeded at another were extracted too (24 files instead of 14); `tests/regression.sh` now checks it. |
 >
 > Flags present here but not in 0.9.9: `-bar` and `-scan` (both diagnostics added by this
 > port), and `analyze` (a whole subcommand, see above).

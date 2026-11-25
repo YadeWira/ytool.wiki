@@ -74,9 +74,9 @@ audited against the real thing. What that showed:
 - **`-cfg<codec>`** — sub-key names are recoverable from the binary (`-cfgzlib`,
   `-cfglz4ac`/`-cfglz4af`/`-cfglz4`, `-cfgzstdwl`/`-cfgzstd`, `-cfgoodle`/`-cfgoodleds`,
   plus the autocomplete strings `Possible parameters:` and `No possible parameters
-  match`), but what each one *means* is not. The help is unreachable: 0.9.9 writes it
-  through `WriteConsole`, so it prints nothing under Wine or any redirect — the same
-  defect fixed here for `WriteLine` only. Implementing it would be guessing at semantics.
+  match`), but what each one *means* is not: 0.9.9 prints no help for them. They do
+  change behaviour — measured, `-mzlib -cfgzlib` on a file where plain `-mzlib` processes
+  6 / 6 reports `Streams: 0 / 0` — so finding out needs reverse engineering, not guessing.
 - **`ogg`** (`vorbis`, `opus`), **`bink`**, **`wwise`** scanners — no open encoder exists
   for any of the three that could reproduce the bitstream. This is the same wall as TAK
   and jojpeg, not a matter of effort.
