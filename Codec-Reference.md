@@ -288,7 +288,9 @@ passed once."
   only dependency this project may want to modify instead of just calling. The build
   copies it to a scratch dir, applies `contrib/patch_srep.py` there and compiles that,
   so `vendor/srep/` stays pristine and the patches remain a visible diff.
-- **Four local patches are required and none exists upstream**:
+- **Seven local patches are required and none exists upstream** (the first four come from
+  omega-srep's history; the last three are `ytool`'s own, documented in
+  `vendor/srep/TOOL-FIXES.md`):
   1. `"rm"`→`"qm"` plus a defensive `"cc"` clobber on the inline-asm CRC32 in
      `hashes.cpp`. On i386 the original does not even compile — only eax/ebx/ecx/edx
      have 8-bit sub-registers, so the "r" alternative can fail with *unsupported size
@@ -301,18 +303,40 @@ passed once."
      between the two back-to-back calls `VMAC_TAG_LEN==128` always makes; ecx arrived
      as 0 and the MMX copy loop ran off the buffer (i686 SIGSEGV).
 
-  All four came from [omega-srep](https://github.com/YadeWira/omega-srep)'s history;
-  `vendor/srep/OMEGA-IMPROVEMENTS.md` records which of its changes were taken, which
-  were deliberately not (the `-dup` layer, the v5/v6/v7 formats, the rewrites, the new
-  CLI surface) and why.
+  5. `SREP_SEED_HEX`: a fixed VMAC key, because two identical runs otherwise produce
+     different bytes (`systemRandomData()` + `time()`). Without it a `.pmp` cannot be
+     reproduced, two builds cannot be diffed, and no archive can be pinned by hash. It
+     is an env var rather than a flag because srep's parser is one prefix-matching
+     if-chain. Not a weakening: the seed is in the archive header anyway.
+  6. **`-m5` crashed** (SIGSEGV/SIGABRT, no message) on inputs with two overlapping
+     duplicated ranges. ASan: heap-buffer-overflow in `SliceHash::prepare_buffer` —
+     the outer loop advances `L` bytes per entry without checking the trailing partial
+     chunk, and `h` is indexed by an absolute file position while allocated for
+     `filesize/L` entries (measured: wanted entry 45056 of 12890). Both bounds enforced;
+     a chunk that does not fit is simply not hashed, which can only cost a missed match
+     check, never accept a wrong one.
+  7. `-dd9` and friends produced a **34-byte `.pmp` and exit 0**, because the digit of
+     `-dd` is srep's method number and srep only has 1..5. Now rejected while parsing.
+
+  The first four came from [omega-srep](https://github.com/YadeWira/omega-srep)'s
+  history; `vendor/srep/OMEGA-IMPROVEMENTS.md` records which of its changes were taken,
+  which were deliberately not (the `-dup` layer, the v5/v6/v7 formats, the rewrites, the
+  new CLI surface) and why.
 - **The encode method is `-m<N>f`, and that "f" is load-bearing.** The bare `-m<N>`
   form writes an index-LZ footer the decoder reaches by *seeking* to end-of-file,
   which is impossible on the stdin pipe `DecChunk` gives it — every decode then fails
   with `ERROR! Not found SREP compressed file footer in file -`. Future-LZ keeps the
-  footer in the stream: measured across every method, only `-m1f`/`-m1o` decode from
-  a pipe. It also costs a scratch file (future-LZ re-reads its input, so stdin
-  compression writes `srep-data.tmp` in the working directory; `-temp=` relocates it)
+  footer in the stream. Measured across every method: **every** `f` and `o` variant
+  (`-m0f` … `-m5o`) round-trips through a pipe, and only the suffix-less `-mN` forms
+  fail. Earlier revisions of this page said only `-m1f`/`-m1o` worked; that was a
+  measurement taken before the rest of the matrix was run, and it is wrong.
+  Future-LZ also costs a scratch file (it re-reads its input, so stdin compression
+  writes `srep-data.tmp` in the working directory; `-temp=` relocates it)
   and is marginally smaller (123,592 vs 123,620 bytes for the same 360 KB input).
+  **The method matters more than the suffix.** Measured on a 16 MB slice of real
+  binaries: `-m1f` 47.3%, `-m3f` 37.1%, `-m4f` 35.8%, `-m5f` 35.2% — the last one in
+  the same time and with *less* memory than `-m1f` (18 MB vs 33 MB). `-dd<N>` already
+  selects the method directly, so `-dd5` is `srep -m5f` and costs nothing extra.
 - **The scratch file is named per worker.** `ytool` passes
   `-temp=<helper>.tmp<worker-index>`, so parallel `-dd` workers never share one
   scratch file and nothing is left in the user's working directory. Before this,
