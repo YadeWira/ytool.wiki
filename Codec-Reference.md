@@ -283,11 +283,28 @@ passed once."
   aliasing is entitled to break. See
   [Known Issues & Limitations](Known-Issues-and-Limitations#fixed-since-this-page-was-first-written)
   for the full investigation.
-- **Two local patches are required and neither exists upstream**:
-  `"rm"`→`"qm"` plus a defensive `"cc"` clobber on the inline-asm CRC32 in
-  `hashes.cpp` (on i386 the original constraint does not even compile — only
-  eax/ebx/ecx/edx have 8-bit sub-registers), and the VMAC fix above via
-  `contrib/patch_srep_vmac.py`. All three build scripts apply both, idempotently.
+- **Vendored, not cloned.** The tree lives in `vendor/srep/` (52 files) rather than in
+  `contrib/.csrc/`: it is frozen upstream, it needs four local patches, and it is the
+  only dependency this project may want to modify instead of just calling. The build
+  copies it to a scratch dir, applies `contrib/patch_srep.py` there and compiles that,
+  so `vendor/srep/` stays pristine and the patches remain a visible diff.
+- **Four local patches are required and none exists upstream**:
+  1. `"rm"`→`"qm"` plus a defensive `"cc"` clobber on the inline-asm CRC32 in
+     `hashes.cpp`. On i386 the original does not even compile — only eax/ebx/ecx/edx
+     have 8-bit sub-registers, so the "r" alternative can fail with *unsupported size
+     for integer register*.
+  2. `VHash::compute` storing through a `uint64_t*` cast on an unaligned buffer. Same
+     store on x86, so no output change; UBSAN-clean.
+  3. The VMAC fix above — the cross-architecture bug itself.
+  4. `nh_16_func`'s `mp`/`kp`/`nw` declared read-write instead of read-only. The asm
+     advances esi/edi and decrements ecx, so `-fipa-ra` could skip reloading ecx
+     between the two back-to-back calls `VMAC_TAG_LEN==128` always makes; ecx arrived
+     as 0 and the MMX copy loop ran off the buffer (i686 SIGSEGV).
+
+  All four came from [omega-srep](https://github.com/YadeWira/omega-srep)'s history;
+  `vendor/srep/OMEGA-IMPROVEMENTS.md` records which of its changes were taken, which
+  were deliberately not (the `-dup` layer, the v5/v6/v7 formats, the rewrites, the new
+  CLI surface) and why.
 - **The encode method is `-m<N>f`, and that "f" is load-bearing.** The bare `-m<N>`
   form writes an index-LZ footer the decoder reaches by *seeking* to end-of-file,
   which is impossible on the stdin pipe `DecChunk` gives it — every decode then fails
@@ -296,6 +313,10 @@ passed once."
   a pipe. It also costs a scratch file (future-LZ re-reads its input, so stdin
   compression writes `srep-data.tmp` in the working directory; `-temp=` relocates it)
   and is marginally smaller (123,592 vs 123,620 bytes for the same 360 KB input).
+- **The scratch file is named per worker.** `ytool` passes
+  `-temp=<helper>.tmp<worker-index>`, so parallel `-dd` workers never share one
+  scratch file and nothing is left in the user's working directory. Before this,
+  future-LZ wrote a fixed `srep-data.tmp` into the CWD.
 - **Linux**: `srep64`. **Windows**: `srep.exe`/`srep-x86.exe`. Upstream kept only the
   Unix half of its threading backend, so `contrib/srep-win32/` (adapted from the
   public-domain LZMA SDK) is copied into the clone before each Windows build. Still
@@ -306,8 +327,10 @@ passed once."
   by this build, and one made by this build cannot be decoded by an omega-srep-era
   binary.
 - If the `srep64`/`srep.exe`/`srep-x86.exe` binary isn't present next to `ytool`,
-  `-dd<N>` silently falls back to in-memory dedup rather than failing — always
-  reversible either way.
+  `-dd<N>` falls back to in-memory dedup rather than failing — always reversible
+  either way — and since this cycle it **says so**: `aviso: el dedup externo (-dd1)
+  necesita "srep" junto a ytool; se usara dedup en memoria (-dd).` Before, the only
+  hint was the number of stages in the size summary.
 - **srep's own exit codes** (for anything wrapping `ytool` that in turn cares about
   srep's outcome specifically): `0` success, `2` command-line error, `3` I/O error,
   `4` compression/corruption error, `5` out of memory. ytool itself only checks for

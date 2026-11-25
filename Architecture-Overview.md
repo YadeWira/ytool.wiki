@@ -13,6 +13,7 @@
 | `sources/` | `lz4.pas` | A single vendored pure-Pascal LZ4 port (BSD-2-Clause). |
 | `contrib/` | vendored libraries + all build tooling | A **trimmed** mORMot (11 files: `SynCommons`, `SynCrypto`, `SynLZ`, `SynTable`, four FPC units and three `.inc` — not the 976-file framework), `LZ4Delphi`/`ZSTD4Delphi`/`XXHASH4Delphi`/`LZMADelphi` plus the C objects their `{$L}` directives link, `ParseExpression`, vendored preflate C++ sources, `LIBC/` (prebuilt Windows CRT stub objects), `mingw-shims/` (Windows-porting shim — see [Build System Internals](Build-System-Internals)), every `build-*.sh`/`winbuild.ps1` script, and the gitignored `.csrc/` source cache. |
 | `tests/` | `regression.sh`, `gen_corpus.py`, `lzo_gen.c` | See [Testing & Regression Suite](Testing-and-Regression-Suite). |
+| `vendor/srep/` | Intensity/srep 3.93a beta, **52 files, vendored in full** | The external dedup helper (`-dd<N>`). The one dependency whose source is in the repo rather than cloned: it is frozen since 2014, it needs four local patches, and it is the only one ytool may want to modify rather than just call. `vendor/srep/VENDORED.md` says why it is here and `OMEGA-IMPROVEMENTS.md` records exactly what was taken from the fork and what was left. |
 
 Also at the repo root: `testdata/` (real sample files by format, gitignored) and
 `test-files2.tar` (a large gitignored real-world corpus used only when `FULL=1`).

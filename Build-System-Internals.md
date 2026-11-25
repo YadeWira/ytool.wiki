@@ -120,8 +120,9 @@ objects linked *into* the binary. Every plugin build is independent and best-eff
 one failing doesn't stop the rest. Builds, from real upstream sources cloned into
 `contrib/.csrc/`: `liblz4.so` (lz4 pinned to commit `0774d05`, see
 [Installation and Building](Installation-and-Building) for why Linux ships its own),
-`srep` ([Intensity/srep](https://github.com/Intensity/srep), pinned to commit `48f4b97` —
-the reference implementation, with two local asm patches; see below),
+`srep` (from **`vendor/srep/`**, the Intensity/srep tree at `48f4b97` committed in
+this repo and patched into a scratch copy before compiling — four patches, see below;
+no network fetch, since it is frozen upstream and only this project needs it modified),
 `packjpg` (`libpackjpg.so`, fork [YadeWira/packJPG](https://github.com/YadeWira/packJPG)),
 `preflate` (`libpreflate.so`), `fast-lzma2` (`libfast-lzma2.so`), `brunsli`
 (`libbrunsli.so`, needs cmake + vendored brotli static libs), `packmp3`
