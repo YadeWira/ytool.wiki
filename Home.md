@@ -75,7 +75,7 @@ OpenDocument, EPUB, CHM).
 
 Current release: **v0.9.8**; the source is working through xtool **0.9.9** and has
 moved past the release (see [Releases & Downloads](Releases-and-Downloads) — the current
-source writes an incompatible `.pmp` format). Prebuilt binaries for Linux and Windows are on
+source writes an incompatible `.ytp` format). Prebuilt binaries for Linux and Windows are on
 the [Releases page](https://github.com/YadeWira/ytool/releases) — see
 [Releases & Downloads](Releases-and-Downloads) for exactly what's included and how it
 was verified.

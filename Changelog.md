@@ -164,6 +164,9 @@ the three, each decoding the others'.
 
 Also in 0.9.9a:
 
+- **`.ytp` instead of `.pmp`** as the conventional extension (docs, examples, test scripts,
+  messages). The format is not xtool's, and `.pmp` was also packMP3's old extension. ytool
+  never checked the extension, so nothing else changes: renaming an old file is enough.
 - **packJPG replaced by [PJA](https://github.com/YadeWira/PJA)** (MIT, packJPG's successor
   by the same author; JPEG, JPEG-LS, JPEG 2000). `-mpja` replaces `-mpackjpg`. The library
   is PJA 0.9.14's released `libpja` (`libpja.so`, renamed from the release's `pja.so`;

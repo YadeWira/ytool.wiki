@@ -91,7 +91,7 @@ C/C++ library into `ytool` — see
 Every stream header stores positions, not names: which module in the `Codecs` array
 (`TStreamHeader.Codec`) and, in the stream's option bits, which of that module's
 methods. Taking
-an entry out would renumber everything after it, so an old `.pmp` would hand its streams
+an entry out would renumber everything after it, so an old `.ytp` would hand its streams
 to the wrong codec. Removed codecs therefore keep their place:
 
 - **A method inside a module** keeps an empty entry in that module's name list:

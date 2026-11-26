@@ -428,6 +428,9 @@ Run `./ytool precomp` with no arguments for the full flag reference.
 
 ### On the `.pmp` extension
 
+> **Since 2026-11-26 the convention is `.ytp`**: docs, examples and test scripts use it. What
+> follows explains the old name.
+
 `.pmp` is only a convention used in this README and in the test scripts —
 `ytool` does not hardcode, require or validate any extension, and writes
 whatever output path you give it. It detects its own containers by magic

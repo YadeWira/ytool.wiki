@@ -53,7 +53,7 @@ shipped `liblz4.dll` and rejects a deliberately `-posix`-built DLL, naming
 `libwinpthread-1.dll`, `libgcc_s_seh-1.dll` and `libstdc++-6.dll`.
 
 Windows engagement is the one thing it cannot check: `ytool`'s status output on Windows
-does not survive redirection, so that step stays manual, comparing `.pmp` sizes in the VM.
+does not survive redirection, so that step stays manual, comparing `.ytp` sizes in the VM.
 
 ## `build-native-linux.sh`
 

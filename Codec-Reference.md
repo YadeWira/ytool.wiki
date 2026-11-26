@@ -46,7 +46,7 @@ passed once."
   returns `False`) and only holds the slot, so no later module is renumbered.
 - `imports/PackPNGDLL.pas` is deleted; `packpng.dll` / `libpackpng.so` are no longer
   downloaded or shipped. `-mpackpng` is now an unknown method (`Method not found`,
-  exit 1). `.pmp` files made with `-mpackpng` do not restore with this build.
+  exit 1). `.ytp` files made with `-mpackpng` do not restore with this build.
 - The classic `-mpng` above (zlib + preflate on a PNG's `IDAT` stream) is unaffected.
 
 ## LZ4 (`lz4`, `lz4hc`, `lz4f`)
@@ -59,7 +59,7 @@ passed once."
   0.9.9a (before: commit `0774d05`, 1.10.0 + a read-out-of-bounds fix). 1.11.1 differs
   from 1.10 in fast mode, HC levels 1, 2 and 10–12: `.lz4` files written by lz4 1.10 at
   `-1` (CLI default) or `-12` are now stored literally, files from 1.11.1 reproduce at
-  every level tried, `-3`..`-9` reproduce from either. Same `.pmp` bytes on Linux and
+  every level tried, `-3`..`-9` reproduce from either. Same `.ytp` bytes on Linux and
   real Windows 10 x64/x86.
 - **Version matters for correctness.** Between lz4 1.9.4 and 1.10.0 `LZ4HC_CLEVEL_MIN`
   moved from 3 to 2, so level 2 is a different algorithm in each. Measured end to end:
@@ -92,13 +92,13 @@ passed once."
 - **Shipped since 2026-11-25** (`libzstd.so` / `libzstd.dll`, built by the
   `build-plugins-*` scripts from their own checkout, `contrib/.csrc/zstd-lib`). Before,
   no package carried it: Linux loaded the distro's `libzstd.so.1`, and on Windows
-  `-mzstd` stored every stream literally (measured on the v0.9.8 x64 zip: `.pmp` = input
+  `-mzstd` stored every stream literally (measured on the v0.9.8 x64 zip: `.ytp` = input
   + 50 bytes). Why 1.6.0: its output equals 1.5.7's in 264 of 264 cases measured (4
   inputs × levels 1–22 × checksum on/off, `ZSTD_compress2` and `ZSTD_compressCCtx`),
-  while 1.5.2 differs in 189. So `.pmp` files made against a distro 1.5.7 still restore,
+  while 1.5.2 differs in 189. So `.ytp` files made against a distro 1.5.7 still restore,
   and frames from a current `zstd` reproduce; frames written by 1.5.2 do not (they never
   did on a 1.5.7 system either). Checked on Linux and real Windows 10 x64 and x86: the
-  same `.pmp` bytes on all three, each decoding the others'.
+  same `.ytp` bytes on all three, each decoding the others'.
 - **Was dead until recently, under a ✅.** `Scan1` found the frame magic and decompressed,
   then filled `Option` with the codec's own defaults and never read the frame header. The
   re-encode ran with the library's defaults, including `ZSTD_c_checksumFlag = 0`, while
@@ -152,7 +152,7 @@ passed once."
   original size as `max_size` and calls it with 1 thread per stream.
 - **Codec number**: `pja` has a new slot (6 in `PrecompMedia`). packJPG's slot (1) is
   kept reserved and empty, so a packJPG stream from an earlier pre-release can never
-  reach PJA's decoder. Such `.pmp` files do not restore with this build.
+  reach PJA's decoder. Such `.ytp` files do not restore with this build.
 - **What the scanner hands it** (`PjaCandidateSize` in `PrecompMedia`, since 0.9.9a):
   - **JPEG family** (`PjaJPEGSize`): JPEG, JPEG-LS (`SOF55`), lossless and 12-bit JPEG.
     It walks the markers by their lengths and, after each `SOS`, the entropy-coded data
@@ -176,7 +176,7 @@ passed once."
     `mj2`): the scanner finds all 75 that PJA takes; 64 are processed and 11 are left raw
     because PJA's output is larger than the input (small files). Every round-trip
     bit-exact. All 76 concatenated with noise: 78 candidates, 66 processed, round-trip
-    bit-exact, identical `.pmp` at `-t1` and `-t4`.
+    bit-exact, identical `.ytp` at `-t1` and `-t4`.
   - 78 real JPEGs (80 files): PJA takes 69 streams and writes 72.66% of the
     input (61 and 76.54% with the old JPEG-only detector); packJPG 5.0f took 50 and
     wrote 80.81%; brunsli takes 47 and writes 79.71%. Every round-trip bit-exact.
@@ -214,7 +214,7 @@ passed once."
 - Its codec number (slot 4 in `PrecompMedia`) stays reserved and empty, so no number
   stored in a container ever means something else. `imports/PackMP3DLL.pas` is deleted;
   `packmp3_dll.dll` / `libpackmp3.so` and the packMP2 build dependency are gone from the
-  build scripts and the packages. `-mpackmp3` is an unknown method (exit 1), and `.pmp`
+  build scripts and the packages. `-mpackmp3` is an unknown method (exit 1), and `.ytp`
   files made with it do not restore with this build.
 - History: ytool last used [YadeWira/packMP3](https://github.com/YadeWira/packMP3)
   (pinned at `v3.0f` when it was removed, built with packMP2's header), a successor fork
@@ -302,7 +302,7 @@ passed once."
   2026-11-25). Its `fast-lzma2/` folder is the `FL2_*` library ytool loads; the `uf-lzma2`
   line at the repo root has a renamed `UF2_*` API and is not used. Built like its
   Makefile: hidden visibility (only `FL2_*` exported) and the x86-64 assembler decoder
-  on Linux and Windows x64. Compared with the previous conor42 build: identical `.pmp`
+  on Linux and Windows x64. Compared with the previous conor42 build: identical `.ytp`
   bytes at `-l1/3/5/9/10` on four inputs and all four encode/decode pairings round-trip,
   on Linux and on real Windows 10 x64 and x86.
 - Not selected via `-m` — it's the internal engine behind `precomp`'s `-l#` flag,
@@ -358,7 +358,7 @@ passed once."
      as 0 and the MMX copy loop ran off the buffer (i686 SIGSEGV).
 
   5. `SREP_SEED_HEX`: a fixed VMAC key, because two identical runs otherwise produce
-     different bytes (`systemRandomData()` + `time()`). Without it a `.pmp` cannot be
+     different bytes (`systemRandomData()` + `time()`). Without it a `.ytp` cannot be
      reproduced, two builds cannot be diffed, and no archive can be pinned by hash. It
      is an env var rather than a flag because srep's parser is one prefix-matching
      if-chain. Not a weakening: the seed is in the archive header anyway.
@@ -369,7 +369,7 @@ passed once."
      `filesize/L` entries (measured: wanted entry 45056 of 12890). Both bounds enforced;
      a chunk that does not fit is simply not hashed, which can only cost a missed match
      check, never accept a wrong one.
-  7. `-dd9` and friends produced a **34-byte `.pmp` and exit 0**, because the digit of
+  7. `-dd9` and friends produced a **34-byte `.ytp` and exit 0**, because the digit of
      `-dd` is srep's method number and srep only has 1..5. Now rejected while parsing.
 
   The first four came from [omega-srep](https://github.com/YadeWira/omega-srep)'s
@@ -401,7 +401,7 @@ passed once."
   needs a filename-case shim for `<ShObjIdl.h>` (mingw-w64 ships it lowercase) — see
   [Build System Internals](Build-System-Internals#srep-windows-port-superseded-twice-now-back-on-upstream).
 - **Breaking both ways**: omega-srep wrote `OSRP` magic and `.osr` payloads; this
-  writes `SREP`. A `.pmp` carrying an omega-srep `-dd1` sub-stream cannot be decoded
+  writes `SREP`. A `.ytp` carrying an omega-srep `-dd1` sub-stream cannot be decoded
   by this build, and one made by this build cannot be decoded by an omega-srep-era
   binary.
 - If the `srep64`/`srep.exe`/`srep-x86.exe` binary isn't present next to `ytool`,

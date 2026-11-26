@@ -27,7 +27,7 @@ new 30-byte headers as 14-byte ones and failed in a way no user could attribute.
 
 It is tempting to read `XTL0` as "format version 0" and bump it to `XTL1`. That would have
 been a serious bug: `XTL1` is already `YTOOL_IODEC`, and `XTL2` is `YTOOL_EXEC`. In the
-`XTL` series the last byte discriminates **container type**. A new `.pmp` tagged `XTL1`
+`XTL` series the last byte discriminates **container type**. A new `.ytp` tagged `XTL1`
 would have been dispatched to the iodec decoder. The compiler caught it as a duplicate
 case label — but only because all three labels happen to share one `case` statement.
 Precomp versions therefore use a separate prefix: `XTP` + version digit.
@@ -47,7 +47,10 @@ end;
 `extract` (the standalone subcommand, distinct from `decode`) reads the same
 `YTOOL_IODEC` value directly rather than going through the generic `decode` dispatcher.
 
-## The `.pmp` container (precomp/decode)
+## The `.ytp` container (precomp/decode)
+
+`.ytp` is the extension used by convention (it was `.pmp` until 2026-11-26). ytool does not
+require or check any extension: it recognizes its files by the magic bytes.
 
 After the magic, a block starts with a stream count and a block size, followed by one
 `TStreamHeader` per stream **as a contiguous run** (they are accumulated in a memory stream
@@ -73,7 +76,7 @@ unconditionally reversible — see
 bytes at the stream's position in the input — and used only to match duplicates in memory.
 It was never written out, so the decoder had nothing to compare against and accepted a
 restored stream **by size alone**. Measured before the change: 40 of 40 single-byte flips
-in a `.pmp` decoded with exit 0 and produced different data.
+in a `.ytp` decoded with exit 0 and produced different data.
 
 Decode now hashes each restored stream incrementally, inside the output callbacks
 (`PrecompOutput2` / `PrecompOutput3`) — the non-multithreaded path writes restored bytes

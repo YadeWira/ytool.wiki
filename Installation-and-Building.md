@@ -43,7 +43,7 @@ without it, `ytool` still works with every codec that has a system-library fallb
 preflate, fast-lzma2 final-stage) stay unavailable. (External dedup,
 `-dd<N>`, needs an `srep64`/`srep.exe` you supply; no build script produces it.) Step 2
 also builds `liblz4.so`; without it the lz4 codecs fall back to the distro's
-`liblz4.so.1`, which works but ties `.pmp` portability to whichever lz4 version each
+`liblz4.so.1`, which works but ties `.ytp` portability to whichever lz4 version each
 machine has installed (see the note under the table below).
 
 Two things that are easy to miss on a fresh clone, both measured:
@@ -141,7 +141,7 @@ streams loads the library dynamically**, through `imports/ZSTDDLL.pas` and
 
 That distinction has consequences, because those codecs are sensitive to the library
 version: lz4 1.9.4 and 1.10.0 emit different bytes at the same level (`LZ4HC_CLEVEL_MIN`
-moved from 3 to 2), so a `.pmp` encoded against one can fail — or come back the same
+moved from 3 to 2), so a `.ytp` encoded against one can fail — or come back the same
 length with different bytes — when restored against the other. For that reason the Linux
 build now ships its own `liblz4.so` and loads it ahead of the system copy; the soname
 remains only as a last resort for a bare binary. `-lz4` and `-zstd` are repeatable: each

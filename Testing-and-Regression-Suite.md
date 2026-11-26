@@ -128,7 +128,7 @@ Two limits, stated rather than assumed covered:
   against a recorded reference.
 - **Not on Windows.** Stream counts are read from `ytool`'s status output, which on
   Windows goes straight to the console and survives neither PowerShell nor `cmd.exe`
-  redirection. Windows engagement is checked by comparing `.pmp` sizes instead.
+  redirection. Windows engagement is checked by comparing `.ytp` sizes instead.
 
 The earlier note on this page — that `-mlz4f` detected frames but never reproduced them,
 "a known, documented limitation, not a bug" — was wrong about the second half. It was

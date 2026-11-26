@@ -8,7 +8,7 @@ All releases are on the [GitHub Releases page](https://github.com/YadeWira/ytool
 > `02fbc91`. Work merged since then — the `XTP1` container with per-stream integrity
 > checks, the `-mzstd` and `-mlz4f` fixes, `-pa`, repeatable `-lz4`/`-zstd` — is in the
 > source but **not** in any published binary yet. Note that `XTP1` is not
-> backward-compatible: a build from current source cannot read `.pmp` files written by
+> backward-compatible: a build from current source cannot read `.ytp` files written by
 > `v0.9.8`, and `v0.9.8` cannot read its files. See
 > [Precomp File Format](Precomp-File-Format).
 
@@ -36,7 +36,7 @@ fix, windows-x86 added once the full 32-bit plugin set was built and verified
   migration, finding and fixing a real cross-architecture decode bug upstream
   (a GCC strict-aliasing miscompile in VMAC's 32-bit fallback); see
   [Known Issues & Limitations](Known-Issues-and-Limitations#fixed-since-this-page-was-first-written).
-  **Note**: `.pmp` files made with `-dd1` before this migration cannot be
+  **Note**: `.ytp` files made with `-dd1` before this migration cannot be
   decoded by the updated binaries (omega-srep's on-disk format is a
   deliberate clean break from upstream srep).
 

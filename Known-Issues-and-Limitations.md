@@ -36,7 +36,7 @@ compressed) or loud (non-zero exit), unless it says otherwise.
   *Attempt 1 — per-block digest.* Each block would end with 16 bytes of XXH3-128 over its
   literal bytes. Written and compiled, but the block framing was not understood well enough
   to place the field: `StreamCount` (4) + `BlockSize` (8, **Int64, not Integer**) + the
-  literal `UI32` accounts for 20 of the 30 body bytes of a one-byte `.pmp`, and the
+  literal `UI32` accounts for 20 of the 30 body bytes of a one-byte `.ytp`, and the
   remaining 10 were never explained. The decode then read the digest as data
   (`EAccessViolation`, later `EReadError`). Reverted rather than shipped half-understood —
   a format change that is wrong is worse than the bug it fixes.
@@ -47,7 +47,7 @@ compressed) or loud (non-zero exit), unless it says otherwise.
   `Input.Free` on the stream it receives** (`PrecompMain.pas:2640`), so any decorator
   wrapped around `LInput` is destroyed by `EncData`, and reading a digest off that object
   afterwards is a use-after-free. Moving the hash state out of the object fixed the free
-  but broke `EncData`'s expectations of the stream it receives (the `.pmp` came out
+  but broke `EncData`'s expectations of the stream it receives (the `.ytp` came out
   0 bytes).
 
   What a future attempt needs, learned twice the hard way:
@@ -97,9 +97,9 @@ compressed) or loud (non-zero exit), unless it says otherwise.
 
 Safe in every case (the stream is stored literally, still bit-exact), but worth knowing:
 
-- **`.pmp` files with packJPG streams** (`-mpackjpg`, earlier pre-releases) do not restore:
+- **`.ytp` files with packJPG streams** (`-mpackjpg`, earlier pre-releases) do not restore:
   packJPG is gone and its codec number is reserved, not mapped to PJA.
-- **`.pmp` files with packPNG or packMP3 streams** (`-mpackpng`, `-mpackmp3`) do not
+- **`.ytp` files with packPNG or packMP3 streams** (`-mpackpng`, `-mpackmp3`) do not
   restore: both codecs are gone and their slots are reserved.
 - **JPEG 2000 codestreams whose last tile-part has `Psot = 0`** are not found by the PJA
   scanner (no length to follow), unless they sit in a `jp2c` box that gives their size.
@@ -110,11 +110,11 @@ Safe in every case (the stream is stored literally, still bit-exact), but worth 
 - **lz4 1.10 output at `-1` and `-12`** no longer reproduces (lz4 is 1.11.1); see
   [Codec Reference](Codec-Reference#lz4-lz4-lz4hc-lz4f).
 
-## Windows x86 cannot decode some 64-bit `.pmp` files (lz4 fast mode)
+## Windows x86 cannot decode some 64-bit `.ytp` files (lz4 fast mode)
 
 lz4 picks its fast-mode hash by word size (`lz4.c`, `sizeof(reg_t)==8`), so a fast-mode
 frame with linked blocks written by a 64-bit lz4 cannot be reproduced on 32-bit. Encoding
-on x86 stores such a stream literally (bit-exact, just bigger). Decoding on x86 a `.pmp`
+on x86 stores such a stream literally (bit-exact, just bigger). Decoding on x86 a `.ytp`
 made on 64-bit (Linux or Windows x64) that holds such a stream fails: `Error in the method
 'lz4f'`, exit 1, nothing written; it never produces wrong data. Measured on real Windows
 10 x86 with `75_lz4f_fast.bin` (2026-11-25). Use x64 on both sides to move archives
@@ -190,7 +190,7 @@ on **Linux** — confirmed independently by them, 5/5 identical SHA256,
 `-t1`==`-t4`==`-t8`.
 
 **Windows is not yet at parity**: `-mpreflate` alone (no other codec
-involved) still gives a different `.pmp` on repeated runs of the same
+involved) still gives a different `.ytp` on repeated runs of the same
 input, same size each time, decode always correct — same *symptom* as the
 two fixed bugs, but neither fix's cause. Ruled out so far:
 
@@ -344,7 +344,7 @@ name (its Makefile installs it as `osrep`).
 
 **Breaking change** (unaffected by the fix above, still applies): omega-srep's
 on-disk format is a deliberate clean break from upstream srep (`.osr`
-extension, `OSRP` magic bytes instead of `SREP`) — any `.pmp` made with
+extension, `OSRP` magic bytes instead of `SREP`) — any `.ytp` made with
 `-dd1` before the migration can no longer be decoded.
 
 **The CLIs are not identical** — this page used to say they were. Measured against the

@@ -44,7 +44,7 @@ the three codecs with a level search accepted a restored stream with one line,
 `if Res1 = StreamInfo.OldSize then` (`PrecompZSTD.pas`, `PrecompLZ4.pas`,
 `PrecompLZMA.pas`) — **size only**.
 
-That made the invariant hold only for an intact file. A corrupted `.pmp` broke it
+That made the invariant hold only for an intact file. A corrupted `.ytp` broke it
 silently: 40 of 40 single-byte flips decoded with exit 0 and produced wrong data. The
 encode-side digest that would have caught it already existed and was simply never
 written out.
