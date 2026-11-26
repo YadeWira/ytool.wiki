@@ -83,8 +83,8 @@ nothing noticed it stop working. `-mreflate` was removed: it needs closed DLLs t
 built here, so it reported `0 / 0` everywhere and added cases that exercised nothing (see
 [Codec Reference](Codec-Reference)).
 
-(`-dd` exercises in-memory dedup; `-dd1` exercises the external `srep`/`osrep.exe`
-dedup helper — falls back silently to in-memory dedup if the binary isn't present,
+(`-dd` exercises in-memory dedup; `-dd1` exercises an external `srep64`
+(not included) — falls back silently to in-memory dedup if the binary isn't present,
 still reversible either way; `-r zstd`/`-r xor`/`-r aes`/`-r rc4` exercise the
 reassign mechanism — the only way to exercise `PrecompCrypto.pas` at all, since its
 own `Scan1` is a no-op.)

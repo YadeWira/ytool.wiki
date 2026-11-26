@@ -67,6 +67,15 @@ on the distro library and set `DLLLoaded`, making every later candidate unreacha
 moving the soname into the candidate list sent it through `ExpandPath`, which turned
 `libzstd.so.1` into `<exedir>/libzstd.so.1` and silently disabled `-mzstd`.
 
+### 0.9.9 — detailed stream composition
+Under `Streams:`, one row per codec and level, in order of first appearance:
+`- zlib:l98 = 2 (49.51%)`. The label is the codec plus the first field of its parameters;
+the percentage is those streams' own size over the input size. Rows are counted when a
+stream is processed and taken back if the stream is later dropped, as `Streams:` is.
+Compared with 0.9.9_hotfix5 under Wine on 53 files with `-mzlib`: same rows, counts,
+percentages and order on all 53. The banner also prints `Version` and
+`Processing input:`, as 0.9.9 does.
+
 ### 0.9.9 — not yet recreated
 The `xtool_099_hotifx.7z` binary (password `123`) was unpacked so this list could be
 audited against the real thing. What that showed:
@@ -130,6 +139,28 @@ follows was found by asserting engagement instead.
   other.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
+
+## November 2026 — 0.9.9a, a new baseline for libraries
+
+0.9.9a does not promise to decode `.pmp` files from the earlier pre-releases. Each change
+below was measured before it went in:
+
+- **zstd: `libzstd` 1.6.0 is now shipped** (`libzstd.so` / `libzstd.dll`). `-mzstd` only
+  ever used the dynamic library, and no package carried one: Linux loaded the distro's,
+  and on Windows `-mzstd` stored every stream literally. 1.6.0 equals 1.5.7 in 264 of 264
+  cases measured; 1.5.2 differs in 189.
+- **lz4: 1.11.1** (was `0774d05`, 1.10.0 + fix). Files written by lz4 1.11.1 reproduce;
+  files written by lz4 1.10 at `-1` and `-12` are now stored literally.
+- **zlib: 1.4** in the Windows packages (was 1.3.1). Deflate output identical in 3888 of
+  3888 cases measured, and ytool gives the same counts and `.pmp` bytes on 42 of 42
+  cases with either library underneath.
+- **fast-lzma2: 1.2.0 from [YadeWira/ultra-fast-lzma2](https://github.com/YadeWira/ultra-fast-lzma2)**
+  (was conor42/fast-lzma2). Output byte-identical.
+- **srep removed from the repository** ("All rights reserved"); see
+  [srep-builds](https://github.com/YadeWira/srep-builds).
+
+All of it checked on Linux and on real Windows 10 x64 and x86: the same `.pmp` bytes on
+the three, each decoding the others'.
 
 ## Beyond the changelog: ytool's own fixes
 

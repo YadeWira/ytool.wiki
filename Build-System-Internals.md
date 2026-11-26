@@ -114,17 +114,15 @@ clobbered — rather than patching the vendored SDK file itself.
 
 ## `build-plugins-linux.sh`
 
-Builds the **external** `.so` files (and `osrep64`) that sit loose in the repo root
+Builds the **external** `.so` files that sit loose in the repo root
 next to the `ytool` binary — distinct from the two scripts above, which produce
 objects linked *into* the binary. Every plugin build is independent and best-effort:
 one failing doesn't stop the rest. Builds, from real upstream sources cloned into
-`contrib/.csrc/`: `liblz4.so` (lz4 pinned to commit `0774d05`, see
+`contrib/.csrc/`: `liblz4.so` (lz4 1.11.1, see
 [Installation and Building](Installation-and-Building) for why Linux ships its own),
-`srep` (from **`vendor/srep/`**, the Intensity/srep tree at `48f4b97` committed in
-this repo and patched into a scratch copy before compiling — four patches, see below;
-no network fetch, since it is frozen upstream and only this project needs it modified),
+`libzstd.so` (zstd 1.6.0, own checkout `contrib/.csrc/zstd-lib`),
 `packjpg` (`libpackjpg.so`, fork [YadeWira/packJPG](https://github.com/YadeWira/packJPG)),
-`preflate` (`libpreflate.so`), `fast-lzma2` (`libfast-lzma2.so`), `brunsli`
+`preflate` (`libpreflate.so`), `fast-lzma2` (`libfast-lzma2.so`, 1.2.0 from YadeWira/ultra-fast-lzma2), `brunsli`
 (`libbrunsli.so`, needs cmake + vendored brotli static libs), `packmp3`
 (`libpackmp3.so`, patched with `sed` to force C-linkage since upstream only exports
 that for `BUILD_DLL`/Windows builds).
@@ -140,7 +138,8 @@ for the actual fix.
 
 ## `build-plugins-windows.sh`
 
-Cross-compiles the same plugin set to `.dll` via mingw-w64 + cmake, plus `osrep.exe`.
+Cross-compiles the same plugin set to `.dll` via mingw-w64 + cmake. srep is no longer
+built here (see [srep-builds](https://github.com/YadeWira/srep-builds)).
 Sibling of the Linux plugin script — same upstream sources, different toolchain.
 
 A blanket workaround used across most of these builds:
@@ -322,7 +321,8 @@ Win64 (its own `USEEXTZLIB` conditional-compilation block). The DLL previously
 shipped was of undocumented origin — its size didn't match either mingw-w64
 host copy (`/usr/x86_64-w64-mingw32/lib/zlib1.dll` or the UCRT variant), and no
 build script anywhere referenced it. Both `build-plugins-windows.sh` and
-`build-plugins-windows-x86.sh` now build it from source (zlib 1.3.1,
+`build-plugins-windows-x86.sh` now build it from source (zlib 1.4 since 2026-11-25, 1.3.1 before;
+deflate output identical in 3888 of 3888 cases measured,
 `win32/zlib.def` for the export list — the directory is named "win32" in
 zlib's own upstream tree regardless of target bitness, works unchanged for
 both) and it's confirmed a drop-in replacement: verified bit-exact round-trip

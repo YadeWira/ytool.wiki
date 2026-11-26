@@ -101,7 +101,7 @@ Parameters:
   -dd  - use stream deduplication
   -l#  - compression level for fast lzma2 (separate params with ":") [0]
                d# - dictionary size
-  -lm  - low memory mode
+  -lm# - low memory mode (0-3) [0]
   -s   - skip stream verification
   -v   - enables verbose mode
   -bar - emit machine-parseable "PROGRESS done total" lines to stderr,
@@ -136,7 +136,7 @@ Parameters:
 >
 > | 0.9.9 | `ytool` | Effect |
 > |---|---|---|
-> | `-lm#` (0–3) | `-lm#` (0–3) | Parses the same (`PrecompMain.pas` reads `S[2]`, default 1), but only `-lm3` measurably lowers memory: peak RSS on a 20 MB input (`-c64mb -t4`) was 55.7 MB without it, 53.2 / 55.3 / 30.3 MB with `-lm1` / `-lm2` / `-lm3`. The help prints `-lm` with no level. |
+> | `-lm#` (0–3) | `-lm#` (0–3) | Parses the same (`PrecompMain.pas` reads `S[2]`, default 1), but only `-lm3` measurably lowers memory: peak RSS on a 20 MB input (`-c64mb -t4`) was 55.7 MB without it, 53.2 / 55.3 / 30.3 MB with `-lm1` / `-lm2` / `-lm3`. `-lm0` is off, the default (until 2026-11-25 it switched level 1 on). |
 > | `-pf#` | `-p#` | `-pf32mb` is accepted and **silently ignored**: `-p` matches by prefix, the remainder fails the "must start with a digit" guard, and the cache stays 0 MB. Upstream renamed prefetch to `-pf#` in 0.9.9 (see the note further down); renaming here would break every existing `-p` command line, so it is left as a documented divergence. |
 > | `-t#` documented as `-t#`, `-T` as a separate priority flag | `-t#` and `-T#` | Same split, same ranges. |
 > | `brute` subcommand | absent | Not implemented. Its semantics are unknown: `xtool.exe brute` prints nothing with no arguments, with `-h` or with an input file — tried under Wine through a pty, which does show every other command's help (0.9.9 writes through `WriteConsole`, so a plain redirect captures nothing). |
@@ -153,8 +153,8 @@ Parameters:
   See [Codec Reference](Codec-Reference) for every valid name and the full static list
   below.
 - **`-dd`** — in-memory deduplication (no external tool needed, works on both
-  platforms). `-dd<N>` (e.g. `-dd1`) instead uses the external `srep`/`osrep.exe`
-  dedup helper if present next to the binary — falls back silently to in-memory dedup
+  platforms). `-dd<N>` (e.g. `-dd1`) instead uses an external `srep64`/`srep.exe`
+  (not included; see [srep-builds](https://github.com/YadeWira/srep-builds)) if present next to the binary — falls back silently to in-memory dedup
   if it isn't (never a hard failure).
 - **`-l#`** — the *final-stage* compressor (fast-lzma2), applied on top of whatever
   `-m` already precompressed. `-l0` (the default) disables it.

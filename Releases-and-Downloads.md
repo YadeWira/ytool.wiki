@@ -19,9 +19,10 @@ fix, windows-x86 added once the full 32-bit plugin set was built and verified
 [Changelog](Changelog#cpu64bits--cpu64-a-latent-bug-on-every-64-bit-build-found-while-porting-to-i386)):
 
 - **`ytool-linux-x64.tar.gz`** — the `ytool` binary + every buildable plugin `.so`
-  (including `libpackpng.so`) + `osrep64`.
+  (including `libpackpng.so`, `liblz4.so`, `libzstd.so`). No srep: see
+  [srep-builds](https://github.com/YadeWira/srep-builds).
 - **`ytool-windows-x64.zip`** — `ytool.exe` + every buildable plugin `.dll` (including
-  `packpng.dll`) + `osrep.exe` + `zlib1.dll`.
+  `packpng.dll`, `liblz4.dll`, `libzstd.dll`) + `zlib1.dll`. No srep.
 - **`ytool-windows-x86.zip`** — 32-bit (i386-win32) equivalent of the above, same
   contents, targets Windows 7 SP1 x86 and later (also runs under WOW64 on any
   64-bit Windows). `libFLAC_dynamic.dll` was rebuilt with `-static-libgcc`

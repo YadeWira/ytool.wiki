@@ -23,8 +23,8 @@ is faster to skim.
 # 1. native objects (lz4/zstd/xxhash/lzma), linked INTO the binary
 bash contrib/build-native-linux.sh
 
-# 2. optional plugins (srep, packjpg, preflate, fast-lzma2, brunsli, packmp3,
-#    packpng) as .so files + osrep64, loaded at runtime next to the binary
+# 2. optional plugins (lz4, zstd, packjpg, preflate, fast-lzma2, brunsli,
+#    packmp3, packpng) as .so files, loaded at runtime next to the binary
 bash contrib/build-plugins-linux.sh
 
 # 3. the ytool binary itself
@@ -74,7 +74,7 @@ build pipeline.
 ```bash
 # on Linux: cross-compile everything Windows-side needs
 bash contrib/build-native-windows.sh    # native xxHash + lzma objects (mingw-w64)
-bash contrib/build-plugins-windows.sh   # 9 plugin DLLs + osrep.exe (mingw-w64 + cmake)
+bash contrib/build-plugins-windows.sh   # plugin DLLs (mingw-w64 + cmake)
 # then copy the source tree + the produced .dll/.exe files to a Windows machine
 ```
 ```powershell
@@ -94,7 +94,7 @@ Same idea, i686 sibling scripts, plus a separate FPC install:
 ```bash
 # on Linux:
 bash contrib/build-native-windows-x86.sh    # native lz4/zstd/xxhash/lzma objects + WinLibcShim helpers (i686 mingw-w64)
-bash contrib/build-plugins-windows-x86.sh   # all 10 plugin DLLs + osrep-x86.exe (i686 mingw-w64 + cmake)
+bash contrib/build-plugins-windows-x86.sh   # plugin DLLs, -x86 suffix (i686 mingw-w64 + cmake)
 # then copy the source tree + the produced -x86.dll/.exe files (renamed, see the
 # script's own final message) to a Windows machine
 ```
@@ -125,7 +125,7 @@ Several codecs load their backing library dynamically at startup via `TLibImport
 | Codec | Bundled name (Windows) | System fallback (Linux) |
 |---|---|---|
 | zlib | `zlibwapi.dll` | `libz.so.1` |
-| Zstandard | `libzstd.dll` | `libzstd.so.1` |
+| Zstandard | `libzstd.dll` (1.6.0, shipped) | `libzstd.so` **shipped next to the binary**, then `libzstd.so.1` |
 | LZ4 | `liblz4.dll` | `liblz4.so` **shipped next to the binary**, then `liblz4.so.1` |
 | LZO | `lzo2.dll` | `liblzo2.so.2` |
 | FLAC | `libFLAC_dynamic.dll` | `libFLAC.so` (system, no plugin build needed on Linux) |

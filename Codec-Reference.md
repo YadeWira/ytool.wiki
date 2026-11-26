@@ -61,8 +61,12 @@ passed once."
   Windows, `liblz4.so` shipped next to the binary on Linux, falling back to the system
   `liblz4.so.1` only as a last resort. (An earlier version of this page said liblz4 was
   built into the binary. There *is* a native lz4 object linked in, but it serves only the
-  internal prefetch cache; no codec reconstructs streams through it.) Pinned to commit
-  `0774d05`, post-1.10.0, which carries a read-out-of-bounds fix the tag does not.
+  internal prefetch cache; no codec reconstructs streams through it.) **1.11.1** since
+  0.9.9a (before: commit `0774d05`, 1.10.0 + a read-out-of-bounds fix). 1.11.1 differs
+  from 1.10 in fast mode, HC levels 1, 2 and 10–12: `.lz4` files written by lz4 1.10 at
+  `-1` (CLI default) or `-12` are now stored literally, files from 1.11.1 reproduce at
+  every level tried, `-3`..`-9` reproduce from either. Same `.pmp` bytes on Linux and
+  real Windows 10 x64/x86.
 - **Version matters for correctness.** Between lz4 1.9.4 and 1.10.0 `LZ4HC_CLEVEL_MIN`
   moved from 3 to 2, so level 2 is a different algorithm in each. Measured end to end:
   encode against one version, restore against the other, and the stream either fails or
@@ -85,8 +89,19 @@ passed once."
 
 ## Zstandard (`zstd`)
 
-- **Library**: libzstd, **loaded dynamically** by `imports/ZSTDDLL.pas` — not linked in,
-  as an earlier version of this page said. Verified with `strace`.
+- **Library**: libzstd **1.6.0**, **loaded dynamically** by `imports/ZSTDDLL.pas` — not
+  linked in, as an earlier version of this page said. Verified with `strace`. The zstd
+  objects compiled into the binary are not what `-mzstd` uses.
+- **Shipped since 2026-11-25** (`libzstd.so` / `libzstd.dll`, built by the
+  `build-plugins-*` scripts from their own checkout, `contrib/.csrc/zstd-lib`). Before,
+  no package carried it: Linux loaded the distro's `libzstd.so.1`, and on Windows
+  `-mzstd` stored every stream literally (measured on the v0.9.8 x64 zip: `.pmp` = input
+  + 50 bytes). Why 1.6.0: its output equals 1.5.7's in 264 of 264 cases measured (4
+  inputs × levels 1–22 × checksum on/off, `ZSTD_compress2` and `ZSTD_compressCCtx`),
+  while 1.5.2 differs in 189. So `.pmp` files made against a distro 1.5.7 still restore,
+  and frames from a current `zstd` reproduce; frames written by 1.5.2 do not (they never
+  did on a 1.5.7 system either). Checked on Linux and real Windows 10 x64 and x86: the
+  same `.pmp` bytes on all three, each decoding the others'.
 - **Was dead until recently, under a ✅.** `Scan1` found the frame magic and decompressed,
   then filled `Option` with the codec's own defaults and never read the frame header. The
   re-encode ran with the library's defaults, including `ZSTD_c_checksumFlag = 0`, while
@@ -258,10 +273,19 @@ passed once."
 
 ## fast-lzma2 (final-stage compressor, `-l#`)
 
-- **Library**: [conor42/fast-lzma2](https://github.com/conor42/fast-lzma2).
+- **Library**: fast-lzma2 **1.2.0** from
+  [YadeWira/ultra-fast-lzma2](https://github.com/YadeWira/ultra-fast-lzma2), the
+  maintained fork of [conor42/fast-lzma2](https://github.com/conor42/fast-lzma2) (since
+  2026-11-25). Its `fast-lzma2/` folder is the `FL2_*` library ytool loads; the `uf-lzma2`
+  line at the repo root has a renamed `UF2_*` API and is not used. Built like its
+  Makefile: hidden visibility (only `FL2_*` exported) and the x86-64 assembler decoder
+  on Linux and Windows x64. Compared with the previous conor42 build: identical `.pmp`
+  bytes at `-l1/3/5/9/10` on four inputs and all four encode/decode pairings round-trip,
+  on Linux and on real Windows 10 x64 and x86.
 - Not selected via `-m` — it's the internal engine behind `precomp`'s `-l#` flag,
   applied as a final compression pass over whatever `-m` already produced.
-- **Linux**: `libfast-lzma2.so`. **Windows**: `fast-lzma2.dll` (`-DFL2_DLL_EXPORT=1`).
+- **Linux**: `libfast-lzma2.so`. **Windows**: `fast-lzma2.dll` (`-DFL2_DLL_EXPORT=1`,
+  imports only `KERNEL32` and `msvcrt`).
 - Verified ✅ Linux, ✅ Windows.
 
 ## Deduplication, in-memory (`-dd`)
@@ -271,6 +295,13 @@ passed once."
 - Verified ✅ Linux, ✅ Windows.
 
 ## Deduplication, external (`-dd<N>`, srep)
+
+> **Not included since 2026-11-25.** SREP's sources say "All rights reserved", so this
+> repository no longer contains its source, patches or binaries. They live in
+> [YadeWira/srep-builds](https://github.com/YadeWira/srep-builds) (personal builds, rights
+> with Bulat Ziganshin). ytool still runs an `srep64`/`srep.exe` you place next to it; the
+> notes below describe that build and how ytool calls it. Paths that used to be
+> `vendor/srep/` and `contrib/patch_srep*.py` are now in srep-builds.
 
 - **Library**: [Intensity/srep](https://github.com/Intensity/srep), the reference
   implementation — 3.93a beta, frozen since 2014, pinned to commit `48f4b97`. This
