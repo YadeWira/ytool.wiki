@@ -21,12 +21,11 @@ See [Codec Reference](Codec-Reference#closed--unavailable-codecs) for detail.
 Each item below was measured, not inferred; each is either safe (bit-exact, just not
 compressed) or loud (non-zero exit), unless it says otherwise.
 
-- **Literal passthrough has no integrity coverage.** The `XTP1` per-stream digest covers
-  streams. Bytes no codec matched are copied through with nothing checking them: in a
-  container with no streams, 40 of 40 single-byte flips still decode with exit 0 and wrong
-  data. **Silent**, and the worst of the remaining defects because nothing surfaces it.
-  Closing it needs a checksum over the block, not over its streams. See
-  [Precomp File Format](Precomp-File-Format#what-the-checksum-does-not-cover).
+- ~~**Literal passthrough has no integrity coverage.**~~ **Fixed in 0.9.9b** (`XTP2`, a hash of
+  each block's literal data): 40 of 40 single-byte flips in an all-literal container now fail
+  the decode, where 0.9.9a decoded all 40 with exit 0 and wrong data. See
+  [Precomp File Format](Precomp-File-Format#xtp2-the-literal-data-too-099b). The history of
+  the attempts is kept below.
 
   **Two attempts were made and both were reverted**, which is worth recording so the next
   one does not repeat them. `tests/regression.sh` now carries a test for this, running in
@@ -70,14 +69,23 @@ compressed) or loud (non-zero exit), unless it says otherwise.
   64 KB raw blocks: 4 found (those whose first token is in `$F0..$F4`), `-mlz4`
   processes 3 and `-mlz4hc` 1, all round-trips bit-exact. See
   [Codec Reference](Codec-Reference#lz4-lz4-lz4hc-lz4f).
-- **`-mzstd` residual.** Frames written from a pipe (no content-size field) store
-  literally; and at levels 5–15 the CLI's chunked streaming diverges from this codec's
-  one-shot call for inputs above about 530 KB unless `-mzstd:b128` is passed. Safe.
-  Do not make streaming the default — see [Codec Reference](Codec-Reference).
+- ~~**`-mzstd` residual.**~~ **Fixed in 0.9.9b.** Two causes, both measured with the zstd
+  1.5.7 CLI on 2.6 MB and 27.8 MB inputs, levels 1 to 19, from a file and from a pipe:
+  - the CLI compresses with **one worker thread by default (`-T1`)**, whose output differs
+    from single-threaded zstd once the input is larger than a job; our libzstd was built
+    without `ZSTD_MULTITHREAD` and refused `nbWorkers`. Now built with it, and the codec
+    tries `nbWorkers 1` when the plain way fails on a stream over 512 KB (Option bit 30);
+  - a frame **written from a pipe has no content size**, and recompressing it with the size
+    known let zstd shrink its parameters to it (level 19: window 22 instead of 23). Such
+    frames are now recompressed without telling zstd the size.
+  All 16 cases on 2.6 MB and the 8 on 27.8 MB process and decode bit-exact (frames from a
+  pipe over 16 MB need `-mzstd:s<size>`, as in 0.9.9: their size is not in the header).
+  `-mzstd:b128` is no longer needed for levels 5–15.
 - **`-mlzo1x` reproduces only the `lzo1x_999` family**; `lzo1x_1` data is stored
   literally. By construction — the level search never calls another variant.
-- **`-p8mb` fails**: exit 1, 22-byte output. 1, 2, 4, 16, 32, 64 and 256 MB all work, and
-  the published binary behaves identically, so it predates this cycle. Loud.
+- ~~**`-p8mb` fails**~~ **Fixed in 0.9.9b.** Half of `-p` is the write cache, and at exactly
+  4 MB (its block size) `TCacheWriteStream.Write` used an internal store the constructor
+  had not created (`<` against the constructor's `>`): access violation, exit 1, 22 bytes.
 - **Status output is lost under redirection on Windows.** `WriteLine` was fixed long ago;
   the live status block (`Streams:`, `Size:`) still calls `WriteConsole` directly
   (`PrecompMain.pas`). The banner survives a redirect, the stream counts do not — which is

@@ -86,18 +86,29 @@ zero digest and are copied from an already-verified stream, and at depth > 0, wh
 stream's bytes are already part of its parent's digest. Cost: 16 bytes per stream, measured
 at 0.163% of container size over a 305-stream corpus and 0.663% in the densest case.
 
-### What the checksum does not cover
+### `XTP2`: the literal data too (0.9.9b)
 
-Measured by zone, because a sweep over a whole file hides which part is protected:
+`XTP1`'s per-stream digest left literal passthrough uncovered, and in a file where no codec
+matched that is the entire content. `XTP2` ends each block with an **XXH64 of its literal
+segments**: each segment's `UI32` length and its bytes, in order, reset at the block's
+start. The encoder writes it after the block's last literal segment; the decoder hashes the
+same segments as it copies them (`LitCopy`, at the three places literal data is written)
+and compares at the block's end (`LitCheck`), with a state per thread **and per depth**,
+since a nested stream is decoded in the middle of its parent's block. A mismatch stops the
+decode ("literal data of a block does not match its checksum") and the half-written output
+is deleted. Cost: 8 bytes per block.
 
-| | single-byte flips that raise | that pass silently |
-|---|---|---|
-| container **with** streams | 40 / 40 | 0 |
-| container **with no** streams (all literal) | 0 | 40 / 40 |
+Measured with 0.9.9a (`XTP1`) and with `XTP2`:
 
-A per-stream digest covers streams. Literal passthrough — which in a file where no codec
-matched is the entire content — has no coverage, and neither does the header block itself
-as a structure. Closing both needs a checksum over the block rather than over its streams.
+| single-byte flips | 0.9.9a: raise | 0.9.9a: pass silently | `XTP2`: raise | `XTP2`: pass silently |
+|---|---|---|---|---|
+| container with streams (60 flips) | 51 | 9 | 60 | 0 |
+| container with no streams, all literal (40) | 0 | 40 | 40 | 0 |
+
+Decode reads both: the magic says which (`XTP1` without the block hash, `XTP2` with it).
+Encode writes `XTP2`. The earlier attempts below failed on two points this one handles:
+the field sits **after** the block's trailing literal segment (all of `StreamCount`,
+`BlockSize`, headers and data come before it), and the hash state is kept per depth.
 
 ### Where a file-level digest would go, and why it is not there
 

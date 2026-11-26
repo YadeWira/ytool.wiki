@@ -154,6 +154,21 @@ follows was found by asserting engagement instead.
   besides `wl hl cl sl mm`, so the lines `-b` prints work as they are. Stored as a container
   resource when they do not fit the 0.9.9a packing; 0.9.9a's containers decode as before.
 
+- **Literal data is checked (`XTP2`).** Each block ends with an XXH64 of its literal
+  segments, so a damaged container fails the decode instead of writing wrong data: in an
+  all-literal container 40 of 40 single-byte flips now fail (0.9.9a: 40 of 40 decoded with
+  exit 0 and wrong output); with streams, 60 of 60 (0.9.9a: 9 silent). Decode reads `XTP1`
+  and `XTP2`. A failed precomp or decode no longer leaves its output file behind.
+- **zstd frames from the CLI reproduce**: those written with its default one worker thread
+  (`-T1`; libzstd is now built with `ZSTD_MULTITHREAD`, tried when the plain way fails) and
+  those written from a pipe (no content size; recompressed without telling zstd the size).
+  `-mzstd:b128` is no longer needed for levels 5–15.
+- **`-p8mb` worked**: a cache of exactly 4 MB crashed `TCacheWriteStream`.
+- **Linux: each thread cost 100 ms at the end of a run.** FPC's `TThread.WaitFor`, from the
+  main thread, polls `CheckSynchronize(100)` and nothing wakes it when a thread ends, so every
+  task freed waited the full 100 ms, one after another: `-t32` on a 6 KB file took 3.6 s, now
+  0.3 s. `TTask.Destroy` now waits for the thread to finish before freeing it.
+
 ### srep
 
 - **srep's exit code is read.** A failed srep left a broken `.ytp` and exit 0; precomp now
