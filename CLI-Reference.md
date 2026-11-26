@@ -168,9 +168,9 @@ Verification and patching
   -pa                  patch every stream the level search could not reproduce
 
 Tuning
-  -cfg<codec>[:key#]   codec settings: zlib st; zstd wl hl cl sl mm;
-                       lz4 x b ac ds af (see the wiki)
-  -b[#][:n#][:s#]      brute: find the lz4/lz4f settings of the streams,
+  -cfg<codec>[:key#]   codec settings: zlib st; zstd wl hl cl sl mm tl st
+                       cs ldm lhl lmm lbs lhr; lz4 x b ac ds af (see the wiki)
+  -b[#][:n#][:s#]      brute: find the lz4/lz4f/zstd settings of the streams,
                        process nothing [5p of the candidates, n5 matches]
   -lz4<lib>            use that library (also -zstd<lib>, -oodle<lib>)
   -seed<hex>           srep seed, 64 hex digits, for reproducible -dd1..5
