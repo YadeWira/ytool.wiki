@@ -140,7 +140,21 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
-## November 2026 — toward 0.9.9b: srep
+## November 2026 — toward 0.9.9b
+
+- **On Linux ytool ran on one thread unless given `-t`.** FPC 3.2.2's `CPUCount` returns 1 on
+  Linux (it is not implemented there), so the default `-t50p` was one thread on any machine.
+  `Utils.CPUCores` asks the system (`sysconf(_SC_NPROCESSORS_ONLN)`); on Windows FPC's value was
+  already right. Every `-t…p`, `-t50p` and the help's default now mean what they say on Linux.
+- **`-b` (brute) for zstd**, with 0.9.9's 46,437,300 candidates in its shuffled order and its
+  output lines, but grouped by the parameters zstd really uses and run on all threads: 5 matches
+  in 14 s on a 195 KB stream, a full search with no match in 49 s on 39 KB (0.9.9: over 10 minutes
+  on 175 KB). See [xtool 0.9.9 brute and cfg](xtool-0.9.9-brute-and-cfg).
+- **`-cfgzstd` takes all of 0.9.9's keys**: `tl`, `st`, `cs`, `ldm`, `lhl`, `lmm`, `lbs`, `lhr`
+  besides `wl hl cl sl mm`, so the lines `-b` prints work as they are. Stored as a container
+  resource when they do not fit the 0.9.9a packing; 0.9.9a's containers decode as before.
+
+### srep
 
 - **srep's exit code is read.** A failed srep left a broken `.ytp` and exit 0; precomp now
   fails with srep's message (`srep failed while compressing (exit 4): ERROR! ...`), and a
