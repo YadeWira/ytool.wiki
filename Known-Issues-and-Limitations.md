@@ -9,8 +9,8 @@ inconsistently.
 |---|---|---|
 | Oodle | 🔒 Dormant | Proprietary. Loader is open and ready (`-oodle<path>`, the `-oodl#` multi-library attempt); activates only if *you* supply your own `oo2core`/`oo2ext` library. No open-source encoder exists that reliably round-trips arbitrary real-world Oodle streams, so a self-contained open build is not possible. |
 | TAK | ❌ Impossible | No open-source **encoder** exists anywhere, only a reverse-engineered decoder (FFmpeg). `decode(precomp(x))==x` requires re-encoding to verify — with nothing to re-encode with, there's no path forward at all, not even a dormant/loader-ready one. |
-| `jojpeg` | ❌ Unavailable | No known public source for the library this codec would load. Unlike Oodle, there's no confirmed legal path for a user to supply one either. |
-| `reflate` | ❌ Unavailable | Needs `RAW2HIF_DLL.DLL` and `HIF2RAW_DLL.DLL`, which nothing in this repo builds and which have no known public source (xtool 0.9.9 bundles them; they are not redistributable here). Without them the codec is disabled and reports `0 / 0` on streams where `zlib` and `preflate` report `6 / 6`. It used to sit in the regression suite's method list, adding cases that exercised nothing. |
+| `jojpeg` | Removed in 0.9.9a | No source or binary for the library it would load exists anywhere, so it never loaded. `-mjojpeg` now exits 1 with `Method 'jojpeg' not found`; before, it was accepted and did nothing. Its codec number stays reserved. |
+| `reflate` | Removed in 0.9.9a | Needed `RAW2HIF_DLL.DLL` and `HIF2RAW_DLL.DLL`, which nothing in this repo builds and which have no known public source (xtool 0.9.9 bundles them; they are not redistributable here), so it was always disabled and reported `0 / 0` on streams where `zlib` and `preflate` report `6 / 6`. `-mreflate` now exits 1 with `Method 'reflate' not found`. Its codec number stays reserved. |
 
 See [Codec Reference](Codec-Reference#closed--unavailable-codecs) for detail.
 
@@ -61,11 +61,13 @@ compressed) or loud (non-zero exit), unless it says otherwise.
      discovered the real constraint last.
   4. **Add a leak/UAF check next to the correctness test.** Both failures were memory
      errors that showed up as intermittent `EAccessViolation`, not as wrong output.
-- **`-mlz4` / `-mlz4hc` detect nothing** on raw LZ4 blocks produced by the lz4 library —
-  `0 / 0` at every size tried, both modes, size limit raised, first token byte inside the
-  `$F0..$F4` range the heuristic keys on. The detection path swallows exceptions from its
-  pure-Pascal probe with an empty `except`, which would produce exactly this. Not
-  diagnosed.
+- **`-mlz4` / `-mlz4hc` need the block size.** Not a bug, though an earlier version of
+  this page listed it as one ("detect nothing, not diagnosed"). A raw block carries no
+  size, so, as in xtool, the scanner decodes until it has exactly `s` bytes (16 MB by
+  default); without a matching `-mlz4:s64kb` they report `0 / 0`. With `s64kb`, on six
+  64 KB raw blocks: 4 found (those whose first token is in `$F0..$F4`), `-mlz4`
+  processes 3 and `-mlz4hc` 1, all round-trips bit-exact. See
+  [Codec Reference](Codec-Reference#lz4-lz4-lz4hc-lz4f).
 - **`-mzstd` residual.** Frames written from a pipe (no content-size field) store
   literally; and at levels 5–15 the CLI's chunked streaming diverges from this codec's
   one-shot call for inputs above about 530 KB unless `-mzstd:b128` is passed. Safe.
@@ -85,13 +87,33 @@ compressed) or loud (non-zero exit), unless it says otherwise.
   measured by omega-srep's maintainer on its 1.0.7 release with this project's exact
   invocation, `-spindex=…` compresses with exit 0 into an undecompressable stream and
   `-spc3` dies with `SIGFPE` and no message.
-- **packJPG on Windows faults at process exit** (`EAccessViolation`, `0xC0000005`) after a
-  successful conversion — the documented cost of the win32 thread model. Cosmetic: exit
-  0, bit-exact output. The alternative model deadlocks. See
-  [Codec Reference](Codec-Reference).
 - **`-mzlib -dd1` non-reversibility, once in seven runs**, never reproduced in 47
   attempts; the failing run coincided with heavy machine load and predates exit-code
   capture. The harness now preserves artifacts on failure.
+
+## 0.9.9a library baseline: what no longer reproduces
+
+Safe in every case (the stream is stored literally, still bit-exact), but worth knowing:
+
+- **`.pmp` files with packJPG streams** (`-mpackjpg`, earlier pre-releases) do not restore:
+  packJPG is gone and its codec number is reserved, not mapped to PJA.
+- **PJA gets JPEG only.** PJA also takes JPEG-LS and JPEG 2000, but the scanner does not
+  find those streams yet.
+- **Raw LZMA (`-mlzma`) in fast mode from 7-Zip 19 or older** no longer reproduces: the
+  LZMA SDK is 26.06, whose fast mode (levels 0–4) differs from 19.00 (30 of 213 cases in
+  ytool's parameter grid). Normal mode (levels 5–9) is unchanged.
+- **lz4 1.10 output at `-1` and `-12`** no longer reproduces (lz4 is 1.11.1); see
+  [Codec Reference](Codec-Reference#lz4-lz4-lz4hc-lz4f).
+
+## Windows x86 cannot decode some 64-bit `.pmp` files (lz4 fast mode)
+
+lz4 picks its fast-mode hash by word size (`lz4.c`, `sizeof(reg_t)==8`), so a fast-mode
+frame with linked blocks written by a 64-bit lz4 cannot be reproduced on 32-bit. Encoding
+on x86 stores such a stream literally (bit-exact, just bigger). Decoding on x86 a `.pmp`
+made on 64-bit (Linux or Windows x64) that holds such a stream fails: `Error in the method
+'lz4f'`, exit 1, nothing written; it never produces wrong data. Measured on real Windows
+10 x86 with `75_lz4f_fast.bin` (2026-11-25). Use x64 on both sides to move archives
+between machines.
 
 ## gdeflate removed
 
@@ -415,7 +437,7 @@ the release notes' 2026-07-18 correction entry.
 `.github/workflows/ci.yml` runs `tests/regression.sh` on every push/PR, on both
 `ubuntu-latest` and `windows-latest`. Windows CI builds `ytool.exe` with FPC only
 (via Lazarus, `choco install lazarus`) — no mingw-w64 cross-compiled plugin DLLs,
-so codecs that need one (packjpg, brunsli, packmp3, WavPack, FLAC, preflate,
+so codecs that need one (pja, brunsli, packmp3, WavPack, FLAC, preflate,
 fast-lzma2, lzo2, packpng) run over 0 streams in that job (trivially reversible,
 same graceful-degradation `regression.sh` already accepts when an optional tool
 is missing locally) — real coverage of those needs the manual Windows-VM flow

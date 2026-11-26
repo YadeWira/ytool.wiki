@@ -75,13 +75,15 @@ regression run.
 "-mzlib -r zstd"  "-mzlib -r xor"  "-mzlib -r aes"  "-mzlib -r rc4"
 "-mlzo1x"  "-mwavpack"  "-mflac"
 "-mpng"  "-mpackpng"  "-mpreflate"
-"-mlz4f"  "-mzstd"  "-mpackjpg"  "-mbrunsli"  "-mpackmp3"  "-mlzma"
+"-mlz4f"  "-mzstd"  "-mpja"  "-mbrunsli"  "-mpackmp3"  "-mlzma"
 ```
 
 `-mzstd` was absent until recently — the codec existed and the suite never named it, so
-nothing noticed it stop working. `-mreflate` was removed: it needs closed DLLs that are not
-built here, so it reported `0 / 0` everywhere and added cases that exercised nothing (see
-[Codec Reference](Codec-Reference)).
+nothing noticed it stop working. `-mreflate` was taken out of the list first (it needed
+closed DLLs that are not built here, so it reported `0 / 0` everywhere and added cases that
+exercised nothing), and the codec itself was removed in 0.9.9a (see
+[Codec Reference](Codec-Reference)). `-mpja` replaced `-mpackjpg` in 0.9.9a, when PJA
+replaced packJPG.
 
 (`-dd` exercises in-memory dedup; `-dd1` exercises an external `srep64`
 (not included) — falls back silently to in-memory dedup if the binary isn't present,
@@ -105,7 +107,8 @@ must actually be *processed*. Below it the suite reports `*** CODEC MUERTO (0 st
 procesados) ***` and fails. They are minimums, not equalities: a codec bump can
 legitimately change how many streams are detected, and an exact threshold would break on
 an improvement instead of a regression. **`STAGE_EXPECT`** does the same for pipeline
-stages (`-mzlib -dd1` must show three `>>` stages, not collapse to one).
+stages (`-mzlib -dd1` must show three `>>` stages, not collapse to one). The JPEG entries
+are `71_jpeg_min.bin|-mpja|1` and `71_jpeg_min.bin|-mbrunsli|1`.
 
 `ALLOW_MISSING_CODECS=1` disables the codec assertion and prints a warning saying so. CI
 sets it, because CI does not build the plugin libraries; the release script does not,

@@ -93,8 +93,8 @@ audited against the real thing. What that showed:
   `decode` and `precomp`), not a flag. Its semantics are unknown for the reason above.
 - **`packjpg` / `jojpeg` removal** — 0.9.9 dropped both; the internal codec list is
   `zlib png lz4f zstd kraken mermaid leviathan gdeflate flac wwise brunsli mp3 ogg bink`.
-  `ytool` keeps `-mpackjpg` because the fork still works, and `jojpeg` was never
-  buildable here.
+  `ytool` kept `-mpackjpg` while the fork worked; since 0.9.9a packJPG is replaced by
+  PJA (`-mpja`) and `jojpeg`, never buildable here, is removed.
 
 Its `gdeflate` scanner is out of scope by design (see
 [Known Issues](Known-Issues-and-Limitations#gdeflate-removed)).
@@ -161,6 +161,48 @@ below was measured before it went in:
 
 All of it checked on Linux and on real Windows 10 x64 and x86: the same `.pmp` bytes on
 the three, each decoding the others'.
+
+Also in 0.9.9a:
+
+- **packJPG replaced by [PJA](https://github.com/YadeWira/PJA)** (MIT, packJPG's successor
+  by the same author; JPEG, JPEG-LS, JPEG 2000). `-mpja` replaces `-mpackjpg`. The library
+  is PJA 0.9.14's released `libpja` (`libpja.so`, renamed from the release's `pja.so`;
+  `pja.dll`, importing only kernel32, oleaut32 and user32), downloaded by
+  `build-plugins-*.sh` and checked against the release's SHA-256. Called with 1 thread
+  per stream; `pja_compress` verifies its own output, `pja_decompress` checks the stored
+  size and BLAKE3 hash. `pja` has a new codec number (6); packJPG's (1) stays reserved, so
+  an old packJPG stream never reaches PJA's decoder. The scanner hands it JPEG only for
+  now. On 78 real JPEGs (15.5 MB): PJA takes 61 streams, 76.54% of input; packJPG 5.0f
+  took 50, 80.81%; brunsli 47, 79.71%; every round-trip bit-exact. `packjpg_dll.dll` is no
+  longer built or shipped, and with it go the win32/posix thread-model choice, the
+  `EAccessViolation` at process exit on Windows, and `PJGLock`.
+- **`reflate` and `jojpeg` removed.** reflate needed the closed `RAW2HIF_DLL`/`HIF2RAW_DLL`;
+  jojpeg had no source or binary anywhere. Their codec numbers stay reserved (`PrecompZLib`
+  1, `PrecompMedia` 3). `-mreflate`/`-mjojpeg` now exit 1 with `Method '...' not found`
+  instead of silently doing nothing. `imports/ReflateDLL.pas` and `imports/JoJpegDLL.pas`
+  deleted.
+- **`-mlz4` / `-mlz4hc` were not broken**: they need the block size, as in xtool
+  (`-mlz4:s64kb`); without `s` they report `0 / 0`. On six 64 KB raw blocks with `s64kb`:
+  4 found, `-mlz4` processes 3, `-mlz4hc` 1, all bit-exact.
+- **LZMA SDK 26.06** (was 19.00) for `-mlzma`, fetched by the new `contrib/fetch-lzma-sdk.sh`
+  (one directory per version, SHA-256 checked, version read from `7zVersion.h`; the old
+  `[ -d lzma-sdk-ref ]` check never updated an existing directory). Normal mode (levels
+  5–9) gives the same bytes as 19.00; fast mode (levels 0–4) differs in 30 of 213 cases, so
+  fast-mode raw LZMA from 7-Zip 19 or older no longer reproduces, and from current 7-Zip
+  does. The amalgamation defines `Z7_ST`, adds `LzFindOpt.c`, leaves out `CpuArch.c` and
+  stubs the SSE4.1/AVX2/NEON checks to False: identical to the real SDK 26.06 in 213 of
+  213 cases. `WinLibcShim` gained `_realloc` for x86.
+- **xxHash v0.8.4** (was `e573d4d`, April 2026): identical outputs in 138 cases
+  (XXH32/64/XXH3_64/XXH3_128, one-shot and streaming).
+- **brunsli `c18b962`** (2026-09-10, was `24bbf68`): on 78 real JPEGs both accept the same
+  30; 26 byte-identical, 4 are 4 bytes larger; each decodes with the other version both
+  ways.
+- **Windows zstd/lz4 objects rebuilt from pinned sources** by `build-native-windows.sh` /
+  `-x86.sh` (zstd v1.5.2 for these internal objects, lz4 1.11.1), replacing Delphi-era
+  binaries of unknown provenance (zstd 1.5.2, lz4 1.9.3). Internal use only (cache,
+  helpers); `-mzstd`/`-mlz4*` load `libzstd`/`liblz4`.
+- **Delphi project leftovers deleted**: `*.dpk`, `*.dproj`, `*.identcache`, `*.groupproj`,
+  package `.res` files and `ytool.dproj`. `ytool.res` stays (`ytool.dpr` uses `{$R *.res}`).
 
 ## Beyond the changelog: ytool's own fixes
 

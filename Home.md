@@ -32,7 +32,8 @@ internals, build-script rationale, and project history.
 | Dedup, in-memory (`-dd`) | ✅ | ✅ |
 | Dedup, external (`-dd<N>`, srep) | ✅ | ✅ |
 | Oodle | 🔒 dormant without your own `oo2core`/`oo2ext` | same |
-| TAK, `jojpeg` | ❌ no open-source encoder/source exists | same |
+| TAK | ❌ no open-source encoder exists | same |
+| `jojpeg`, `reflate` | removed in 0.9.9a (no source / closed DLLs) | same |
 
 Full detail: [Codec Reference](Codec-Reference).
 

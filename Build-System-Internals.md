@@ -13,7 +13,8 @@ any, and **fails** when the result is still not the requested revision.
 It replaced `[ -d "$dir" ] || git clone --depth 1 --branch <ver>`, which looks like a pin
 and is not one: when the directory already exists the clone is skipped, so the ref only
 ever applies to a fresh checkout. Two consequences actually shipped. `contrib/.csrc/packJPG`
-stayed on `v5.0d` after the script moved to `v5.0f`. And three scripts shared
+stayed on `v5.0d` after the script moved to `v5.0f` (packJPG was later replaced by PJA,
+in 0.9.9a). And three scripts shared
 `contrib/.csrc/lz4` with different pins — the Windows ones asked for `v1.9.4`, the Linux
 one for nothing — so whichever ran first decided the version: the `liblz4.dll` published
 in v0.9.8 was built from 1.10.0 while its script said 1.9.4.
@@ -36,7 +37,7 @@ corresponds to a defect that reached a published release:
 | each artifact newer than the newest source | `winbuild.ps1` exited 0 on a failed compile and left last week's `.exe` in place |
 | regression suite in **strict** mode | a codec that does nothing passes every round-trip |
 | engagement measured on the *extracted* archive, against the literal-store size | same, one level up: the package, not the tree |
-| every Windows import is a DLL Windows ships | a `-posix` `packjpg_dll.dll` imported `libwinpthread-1.dll`; `LoadLibrary` failed with 126 and the codec was silently off |
+| every Windows import is a DLL Windows ships | a `-posix` `packjpg_dll.dll` (no longer shipped since 0.9.9a) imported `libwinpthread-1.dll`; `LoadLibrary` failed with 126 and the codec was silently off |
 | explicit file manifest | `liblz4.dll` was never packaged; three codecs dead on Windows from the start |
 | single-level nesting | zips shipped as `ytool-windows-x64/ytool-windows-x64/` |
 | README version claims match the binaries | the README credited omega-srep `v1.0.1` against a binary reporting `1.0.5` |
@@ -62,12 +63,19 @@ match `ZSTD_VERSION_STRING` in `ZSTDLib.pas` — a version mismatch would compil
 could misbehave subtly) and a recent lz4 release into `contrib/.csrc/` (gitignored).
 
 For lzma (`PrecompLZMA.pas`, `-mlzma` — a new codec, not inherited from the original
-Delphi project), the script downloads the official LZMA SDK (Igor Pavlov, public
-domain) from 7-zip.org and extracts it with `7z`/`7za` (needs p7zip installed — the
-SDK only ships as a `.7z` archive). **Pinned to 19.00**, not the current release:
-from 20.xx onward `LzmaEnc.c` references `MatchFinderMt_*` symbols unconditionally
-(needing `LzFindMt.c`/`Threads.c` even in a single-threaded build), while 19.00 still
-guards them behind `#ifndef _7ZIP_ST`, matching this codec's single-threaded build.
+Delphi project), the script sources `contrib/fetch-lzma-sdk.sh`, which fetches the LZMA
+SDK (Igor Pavlov, public domain) **26.06** (since 0.9.9a; was 19.00) and extracts it with
+`7z`/`7za` (needs p7zip installed — the SDK only ships as a `.7z` archive). It is pinned
+the way `pin-repo.sh` pins a git checkout: one directory per version
+(`contrib/.csrc/lzma-sdk-26.06`), the archive checked against its SHA-256, and the
+version read back from `7zVersion.h`. The old check was `[ -d lzma-sdk-ref ]`, so an
+existing directory kept whatever version was extracted into it first.
+
+The SDK used to be held at 19.00 because from 20.xx `LzmaEnc.c` referenced the
+multithreaded match finder even in a single-threaded build. That no longer applies:
+`lzmadelphi.c` defines `Z7_ST` (the SDK 21+ spelling of `_7ZIP_ST`), which keeps
+`LzFindMt.c`/`Threads.c` out, and includes `LzFindOpt.c`. See
+[Codec Reference](Codec-Reference#raw-lzma1--mlzma) for what changed in the output.
 
 The key gotcha, verbatim from the script's own comments:
 
@@ -86,31 +94,42 @@ objects get linked into the same binary.
 
 ## `build-native-windows.sh`
 
-Cross-compiles the xxHash and lzma native objects for Windows, via
-`x86_64-w64-mingw32-gcc`. Why not zstd/lz4 too:
+Cross-compiles the xxHash, zstd, lz4 and lzma native objects for Windows, via
+`x86_64-w64-mingw32-gcc` (`build-native-windows-x86.sh` does the same with the i686
+compiler).
 
-> "Por que solo xxHash: el repo trae prebuilt los objetos Windows de zstd
-> (zstd4delphi.\*.x64.o) y lz4 (LZ4DELPHI.\*.X64.OBJ) heredados del proyecto Delphi
-> original, pero NO traia el de xxHash (xxhashlib lo esperaba pero nunca existio)."
+Since 0.9.9a the zstd and lz4 objects (`ZSTD4Delphi/zstd4delphi.{sse2,avx2}.x64.o`,
+`LZ4Delphi/lz4delphi.{sse2,avx2}.x64.obj`, and the `.x86` ones) are rebuilt here from
+pinned sources: zstd v1.5.2 for these internal objects and lz4 1.11.1. Before, the repo
+carried binaries inherited from the Delphi project (zstd 1.5.2, lz4 1.9.3, no stated
+origin), and this script built only xxHash, which the Delphi project never shipped. These
+objects serve only internal uses (the cache, helpers); `-mzstd` and `-mlz4*` load
+`libzstd`/`liblz4` instead. Both names of each pair get the same object: the AVX2 one is
+only linked with `-dAVX2`, which no build here sets.
 
-The zstd/lz4 Windows objects are prebuilt artifacts inherited from the original Delphi
-project; only xxHash was ever missing, so only it needs rebuilding — from the exact
-same C source used on Linux. Output: `XXHASH4Delphi/XXHASH4DELPHI.{SSE2,AVX2}.X64.O`.
-Undefined CRT symbols this object leaves dangling (`malloc`/`free`/`memcpy`/etc.)
-resolve later from Pascal `public name` exports in `xxhashlib.pas`; `___chkstk_ms`
-resolves from a prebuilt stub, `contrib/LIBC/chkstk_ms.x64.o`.
+xxHash is built from the same pinned source as on Linux (v0.8.4). Output:
+`XXHASH4Delphi/XXHASH4DELPHI.{SSE2,AVX2}.X64.O`. Undefined CRT symbols this object leaves
+dangling (`malloc`/`free`/`memcpy`/etc.) resolve later from Pascal `public name` exports
+in `xxhashlib.pas`; `___chkstk_ms` resolves from a prebuilt stub,
+`contrib/LIBC/chkstk_ms.x64.o`.
 
-lzma (`-mlzma`) has no prebuilt Windows object at all — it's new, not inherited — so
-this script cross-compiles `LZMADelphi/lzmadelphi.win64.x64.o` from the same
-`_7ZIP_ST` amalgamation used on Linux. One Windows-only wrinkle: `Alloc.c` compiles
-`BigAlloc`/`MidAlloc` (dead code here — nothing calls them, only the malloc-based
-`g_Alloc` is ever used) unconditionally under `#ifdef _WIN32`, and their
-`VirtualAlloc`/`VirtualFree` calls pull in a kernel32 import FPC's
-`{$L}`-linked-object model can't resolve at final link time (`undefined
-__imp_VirtualAlloc`/`__imp_VirtualFree`). Fixed in `lzmadelphi.c` by redefining
-`VirtualAlloc`/`VirtualFree` as macros to `malloc`/`free` — defined *after* its own
-`#include <windows.h>` so the real prototypes are already parsed and don't get
-clobbered — rather than patching the vendored SDK file itself.
+lzma (`-mlzma`) is cross-compiled to `LZMADelphi/lzmadelphi.win64.x64.o` from the same
+amalgamation used on Linux. Windows-only wrinkles, all handled in `lzmadelphi.c` rather
+than by patching the vendored SDK:
+
+- `Alloc.c` compiles `BigAlloc`/`MidAlloc` (dead code here — only the malloc-based
+  `g_Alloc` is used) under `#ifdef _WIN32`, and their `VirtualAlloc`/`VirtualFree` calls
+  pull in a kernel32 import FPC's `{$L}`-linked-object model can't resolve at final link
+  time (`undefined __imp_VirtualAlloc`/`__imp_VirtualFree`). Redefined as macros to
+  `malloc`/`free`, *after* `lzmadelphi.c`'s own `#include <windows.h>` so the real
+  prototypes are already parsed.
+- Since 26.06, `Alloc.c`'s `SetLargePageSize` calls `GetModuleHandle`/`GetProcAddress`;
+  both are macro-redirected the same way.
+- `CpuArch.c` is left out: it imports `GetModuleHandleA`/`GetProcAddress`/
+  `IsProcessorFeaturePresent`. `CPU_IsSupported_SSE41`/`AVX2`/`NEON` are stubbed to
+  False, which keeps the scalar normalization path in `LzFind.c`; the amalgamation gives
+  the same bytes as the real SDK 26.06 in 213 of 213 cases.
+- On x86, `WinLibcShim` gained `_realloc`, which the newer SDK needs.
 
 ## `build-plugins-linux.sh`
 
@@ -121,7 +140,8 @@ one failing doesn't stop the rest. Builds, from real upstream sources cloned int
 `contrib/.csrc/`: `liblz4.so` (lz4 1.11.1, see
 [Installation and Building](Installation-and-Building) for why Linux ships its own),
 `libzstd.so` (zstd 1.6.0, own checkout `contrib/.csrc/zstd-lib`),
-`packjpg` (`libpackjpg.so`, fork [YadeWira/packJPG](https://github.com/YadeWira/packJPG)),
+`pja` (`libpja.so`: PJA 0.9.14's released library, downloaded rather than built and
+checked against the release's SHA-256, renamed from the release's `pja.so`),
 `preflate` (`libpreflate.so`), `fast-lzma2` (`libfast-lzma2.so`, 1.2.0 from YadeWira/ultra-fast-lzma2), `brunsli`
 (`libbrunsli.so`, needs cmake + vendored brotli static libs), `packmp3`
 (`libpackmp3.so`, patched with `sed` to force C-linkage since upstream only exports
@@ -133,13 +153,16 @@ The documented cross-cutting lesson:
 > disparar SIGFPE bajo FPC (que desenmascara las excepciones FPU). El fix vive en el
 > lado Pascal (SetExceptionMask en el \*DLL.pas correspondiente), no aqui."
 
-See [Codec Plugin System](Codec-Plugin-System#gotcha-fpu-exception-masking-packjpg--packmp3)
+See [Codec Plugin System](Codec-Plugin-System#gotcha-fpu-exception-masking-pja--packmp3)
 for the actual fix.
 
 ## `build-plugins-windows.sh`
 
 Cross-compiles the same plugin set to `.dll` via mingw-w64 + cmake. srep is no longer
-built here (see [srep-builds](https://github.com/YadeWira/srep-builds)).
+built here (see [srep-builds](https://github.com/YadeWira/srep-builds)). PJA is not
+built either: `pja.dll` (`pja-x86.dll` from the x86 script) is PJA 0.9.14's released
+DLL, downloaded and checked against the release's SHA-256, like packPNG. It imports only
+`kernel32`, `oleaut32` and `user32`.
 Sibling of the Linux plugin script — same upstream sources, different toolchain.
 
 A blanket workaround used across most of these builds:
@@ -162,8 +185,9 @@ attribute) live inside `#if defined(BUILD_LIB)` in the `.cpp` file itself — wi
 instead. `-DBUILD_LIB` is the flag that both compiles the function bodies in and picks
 the header's `extern "C"` branch.
 
-**`jojpeg_dll.dll` is never built** on either platform — no public source exists for
-it (same situation as Oodle, see [Codec Reference](Codec-Reference#oodle)).
+`jojpeg` and `reflate` were removed in 0.9.9a: no source exists for `jojpeg_dll`, and
+reflate's `RAW2HIF_DLL`/`HIF2RAW_DLL` are closed (see
+[Codec Reference](Codec-Reference#closed--unavailable-codecs)).
 
 ### srep Windows port — superseded twice, now back on upstream
 
@@ -290,7 +314,8 @@ programs before touching the real bindings:
   New unit `contrib/WinLibcShim/WinLibcShim.pas` supplies the first six as plain
   Pascal wrappers around `Move`/`FillChar`/`GetMem`/`FreeMem`, exported via
   `public name '_realname'` (unlike `external`, `public name` is **not**
-  auto-decorated — verified the same way). The remaining two/seven are real
+  auto-decorated — verified the same way). `_realloc` was added in 0.9.9a for the
+  LZMA SDK 26.06 object. The remaining two/seven are real
   objects `build-native-windows-x86.sh` extracts straight out of the local
   `i686-w64-mingw32-gcc` toolchain's own `libgcc.a` (`ar x`) — not reimplementable
   in Pascal, since they're raw ASM manipulating `ESP`/register-passed operands
@@ -331,8 +356,9 @@ on both architectures before replacing the release asset.
 ### The remaining 8 plugin codecs for i686 — all built, one cross-arch gap found
 
 `build-plugins-windows-x86.sh` now covers everything `build-plugins-windows.sh`
-does: srep, lzo2, packjpg, preflate, fast-lzma2, packmp3, FLAC, WavPack,
-brunsli — same recipes, just the i686 cross-compiler, built in parallel and
+did at the time: srep, lzo2, packjpg, preflate, fast-lzma2, packmp3, FLAC, WavPack,
+brunsli (srep and packjpg have since left both scripts; PJA's `pja-x86.dll` is
+downloaded, not built) — same recipes, just the i686 cross-compiler, built in parallel and
 verified individually. Only one genuinely 32-bit-specific bug surfaced, and
 one behavioral gap that isn't really a 32-bit bug either:
 

@@ -66,14 +66,15 @@ own), drop it next to the binary under one of the default names, or point
 `-oodle<path>` at it directly, and the codec activates immediately with no rebuild
 required.
 
-## Gotcha: FPU exception masking (packJPG / packMP3)
+## Gotcha: FPU exception masking (PJA / packMP3)
 
 FPC unmasks FPU exceptions by default (unlike a typical C runtime, which masks them).
-packJPG's DCT math and packMP3's IMDCT math both assume the C-runtime-masked mode —
+packJPG's DCT math and packMP3's IMDCT math both assumed the C-runtime-masked mode —
 without a fix, a completely normal floating-point operation inside either library
-raises `SIGFPE` and crashes the whole process the moment that codec runs. The fix is
+raised `SIGFPE` and crashed the whole process the moment that codec ran. The fix is
 one line, applied right after each library successfully loads
-(`imports/PackJPGDLL.pas`, mirrored in `imports/PackMP3DLL.pas`):
+(`imports/PackMP3DLL.pas`, and `imports/PJADLL.pas` for PJA, which replaced packJPG in
+0.9.9a and whose C core makes the same assumption):
 
 ```pascal
 if DLLLoaded then

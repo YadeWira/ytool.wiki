@@ -37,14 +37,14 @@ Launch program with command to see its usage
 ## `analyze`
 
 `analyze [-full] input` — **exclusive to `ytool`, no equivalent in xtool.** Tries
-every codec with its own independent stream detection (`zlib`, `reflate`, `preflate`,
+every codec with its own independent stream detection (`zlib`, `preflate`,
 `lz4`, `lz4hc`, `lz4f`, `lzo1x`, `lzo2a`, `lzo1c`, `zstd`, `flac`, `wavpack`,
-`packjpg`, `brunsli`, `packmp3`, `packpng`, `png`) against the input file with a
+`pja`, `brunsli`, `packmp3`, `packpng`, `png`) against the input file with a
 **real compression pass each** (not just signature detection), reports the resulting
 size and ratio per codec, and recommends a `-m` combination for `precomp`. Excludes
 codecs that only activate via `-r` reassign (`xor`/`aes`/`rc4`, since `PrecompCrypto`'s
 own detection is a no-op) and codecs needing a proprietary library not bundled by
-default (`jojpeg`, the Oodle family).
+default (the Oodle family).
 
 Produces no output file — console report only.
 
@@ -73,7 +73,7 @@ auditing to make truly re-entrant — was too large a change for this feature, s
 `analyze` sidesteps it entirely by reusing the same battle-tested single-shot
 `precomp` path per trial, via a subprocess.
 
-If two or more winning codecs compete for the *same* stream (e.g. `packjpg` and
+If two or more winning codecs compete for the *same* stream (e.g. `pja` and
 `brunsli` both handle JPEG), the naive union of "all individual winners" isn't always
 better than the single best one — `analyze` runs the combined trial too and picks
 whichever of the two (combined vs. best single) actually produced the smaller output.
@@ -197,11 +197,11 @@ Parameters:
 ### Full static `-m` codec/method name list
 
 ```
-zlib, reflate, preflate, png, packpng,
+zlib, preflate, png, packpng,
 lz4, lz4hc, lz4f,
 lzo1x, lzo2a, lzo1c,
-zstd,
-flac, packjpg, brunsli, jojpeg, packmp3, wavpack,
+zstd, lzma,
+flac, pja, brunsli, packmp3, wavpack,
 lzna, kraken, mermaid, selkie, hydra, leviathan,
 xor, aes, rc4,
 none

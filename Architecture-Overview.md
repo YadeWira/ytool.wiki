@@ -7,7 +7,7 @@
 | `common/` | `LibImport.pas`, `Threading.pas`, `Utils.pas` | Cross-cutting infrastructure used everywhere: `LibImport.pas` is the dynamic-library loader every `imports/*.pas` unit builds on (see [Codec Plugin System](Codec-Plugin-System)); `Threading.pas` wraps `TThread`/`TTask` since FPC 3.2.2 lacks Delphi's anonymous methods/closures; `Utils.pas` is a grab-bag of stream classes and helpers imported almost everywhere. |
 | `compat/` | `IOUtils.pas`, `Diagnostics.pas`, `TimeSpan.pas` | Small hand-written shims reproducing just the slice of the Delphi RTL/VCL that ytool needs but FPC doesn't ship (`TPath`/`TDirectory`, `TStopwatch`, `TTimeSpan`). |
 | `precompressor/` | `PrecompMain.pas` + 16 more units | The precompression engine. `PrecompMain.pas` is the orchestrator (CLI parsing, encode/decode drivers, dedup, progress display); one unit per codec family (`PrecompZLib`, `PrecompLZ4`, `PrecompLZO`, `PrecompZSTD`, `PrecompMedia`, `PrecompOodle`, `PrecompCrypto`, `PrecompINI`/`PrecompINIEx`, `PrecompSearch`, `PrecompDLL`, `PrecompEXE`, `PrecompPackPNG`, `PrecompLZMA`), plus `PrecompAnalyze` (the `analyze` subcommand); `PrecompUtils.pas` holds shared types (`TPrecompressor`, stream-info records, `TDatabase`). |
-| `imports/` | 15 units, one per codec's backing library | Thin Pascal bindings that dynamically load third-party libraries (zlib, lz4, lzo, brunsli, packjpg, packmp3, packpng, wavpack, FLAC, preflate, reflate, fast-lzma2, Oodle; `JoJpegDLL` has no public source and never loads) via `common/LibImport.pas`. |
+| `imports/` | 13 units, one per codec's backing library | Thin Pascal bindings that dynamically load third-party libraries (zlib, zstd, lz4, lzo, brunsli, PJA, packmp3, packpng, wavpack, FLAC, preflate, fast-lzma2, Oodle) via `common/LibImport.pas`. `PackJPGDLL`, `ReflateDLL` and `JoJpegDLL` were deleted in 0.9.9a. |
 | `io/` | `IOCommon.pas` + 5 more | The legacy binary-patching subsystems (`find`/`erase`/`replace`/`execute`/`decode`-`extract`) — see [Legacy Toolkit](Legacy-Toolkit). |
 | `dbgenerator/` | `DbgMain.pas`, `DbgUtils.pas` | The `generate` subcommand. |
 | `sources/` | `lz4.pas` | A single vendored pure-Pascal LZ4 port (BSD-2-Clause). |
@@ -19,7 +19,7 @@ Also at the repo root: `testdata/` (real sample files by format, gitignored) and
 
 ## `ytool.dpr`: entry point & dispatch
 
-The `uses` clause names 56 units with an explicit path: 15 `imports/*.pas` codec
+The `uses` clause names 54 units with an explicit path: 13 `imports/*.pas` codec
 bindings, 17 `precompressor/*.pas`, 6 `io/*.pas`, 2 `dbgenerator/*.pas`, 3 `common/`
 units, 11 vendored `contrib/` units, `sources/lz4`, and `InitCode.pas` — plus the RTL
 units named without a path (`cthreads` first, the Unix pthreads driver, which must

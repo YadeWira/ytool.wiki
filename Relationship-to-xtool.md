@@ -27,8 +27,9 @@ history) goes back to 2008:
   [Legacy Toolkit](Legacy-Toolkit)).
 - **`ES_R34` (0.5.3)** — removed the grittibanzli codec ("since nobody uses it").
 - **`ES_R35` (0.6.0)** — added WAV/JPEG stream detectors and the `packjpg`, `brunsli`,
-  `jojpeg`, `flac` codecs — the same codec family `ytool` still carries today (see
-  [Codec Reference](Codec-Reference)).
+  `jojpeg`, `flac` codecs. `ytool` still carries the detectors, `brunsli` and `flac`;
+  since 0.9.9a `packjpg` is replaced by `pja` (PJA, packJPG's successor) and `jojpeg`
+  is removed (see [Codec Reference](Codec-Reference)).
 - **`ES_R45` (0.7.0)** — replaced the memory manager with FastMM4-AVX for better
   multi-threaded scaling (see
   [Licensing & Third-Party Attribution](Licensing-and-Third-Party-Attribution) for

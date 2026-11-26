@@ -8,7 +8,9 @@ is faster to skim.
 
 ## Prerequisites
 
-**Linux**: FPC 3.2.2+, a C compiler (`clang++` or `g++`), `git`, `cmake` (for brunsli).
+**Linux**: FPC 3.2.2+, a C compiler (`clang++` or `g++`), `git`, `cmake` (for brunsli),
+`7z`/`7za` (p7zip, to extract the LZMA SDK), `curl` and `unzip` (for the downloaded
+PJA and packPNG libraries).
 
 **Windows**: two phases, on two different machines/toolchains —
 1. Cross-compile the native objects and plugin libraries **from Linux** using
@@ -23,7 +25,7 @@ is faster to skim.
 # 1. native objects (lz4/zstd/xxhash/lzma), linked INTO the binary
 bash contrib/build-native-linux.sh
 
-# 2. optional plugins (lz4, zstd, packjpg, preflate, fast-lzma2, brunsli,
+# 2. optional plugins (lz4, zstd, pja, preflate, fast-lzma2, brunsli,
 #    packmp3, packpng) as .so files, loaded at runtime next to the binary
 bash contrib/build-plugins-linux.sh
 
@@ -37,8 +39,9 @@ fpc -Mdelphi -Sg -O2 -FU.fpcout -Fucompat -Fucommon -Fuprecompressor -Fuio \
 
 Step 1 and step 3 are both required for a working binary at all; step 2 is optional —
 without it, `ytool` still works with every codec that has a system-library fallback
-(see below) or is built into the binary, but the plugin-only codecs (packJPG, brunsli,
-packMP3, preflate, fast-lzma2 final-stage, packPNG, srep dedup) stay unavailable. Step 2
+(see below) or is built into the binary, but the plugin-only codecs (PJA, brunsli,
+packMP3, preflate, fast-lzma2 final-stage, packPNG) stay unavailable. (External dedup,
+`-dd<N>`, needs an `srep64`/`srep.exe` you supply; no build script produces it.) Step 2
 also builds `liblz4.so`; without it the lz4 codecs fall back to the distro's
 `liblz4.so.1`, which works but ties `.pmp` portability to whichever lz4 version each
 machine has installed (see the note under the table below).
@@ -60,8 +63,11 @@ Verified end to end: a clean `git clone` of the current tree, then those two ste
 step 3, produces a binary **byte-identical** (sha256 `9c23720e…`) to a build from the
 long-lived working tree — which is also how the mORMot trimming was proven harmless.
 
-`packpng` (`libpackpng.so`/`packpng.dll`) is the one plugin **not** built from source
-by this script — [packPNG](https://github.com/YadeWira/packPNG) needs a Rust
+`packpng` (`libpackpng.so`/`packpng.dll`) and `pja` (`libpja.so`/`pja.dll`) are the two
+plugins **not** built from source by these scripts. PJA's library is PJA 0.9.14's
+released `libpja` binary, downloaded from the GitHub release and checked against the
+release's SHA-256 (the Linux script renames the release's `pja.so` to `libpja.so`). For
+packPNG: [packPNG](https://github.com/YadeWira/packPNG) needs a Rust
 toolchain (cross-compiled) plus a cmake build of kanzi-cpp, much heavier than the
 plain clang++/g++/cmake this script otherwise needs. Since it's the same author's own
 project (not a third-party unknown), the script instead downloads the prebuilt shared
@@ -73,7 +79,7 @@ build pipeline.
 
 ```bash
 # on Linux: cross-compile everything Windows-side needs
-bash contrib/build-native-windows.sh    # native xxHash + lzma objects (mingw-w64)
+bash contrib/build-native-windows.sh    # native lz4/zstd/xxhash/lzma objects (mingw-w64)
 bash contrib/build-plugins-windows.sh   # plugin DLLs (mingw-w64 + cmake)
 # then copy the source tree + the produced .dll/.exe files to a Windows machine
 ```
@@ -146,9 +152,11 @@ build now ships its own `liblz4.so` and loads it ahead of the system copy; the s
 remains only as a last resort for a bare binary. `-lz4` and `-zstd` are repeatable: each
 occurrence adds a candidate, tried in order before the bundled and system libraries.
 
-Plugin-only codecs (packJPG, brunsli, packMP3, preflate, fast-lzma2, srep) have **no
+Plugin-only codecs (PJA, brunsli, packMP3, preflate, fast-lzma2, packPNG) have **no
 system-library fallback at all** on either platform — they only work if step 2's build
-script produced the matching `.so`/`.dll`/`.exe` next to the binary. Oodle never has a
+script produced the matching `.so`/`.dll` next to the binary. External dedup (`-dd<N>`)
+likewise needs an `srep64`/`srep.exe` next to the binary, which this repository does not
+provide. Oodle never has a
 bundled or system fallback; see [Codec Reference](Codec-Reference#oodle) for why.
 
 ## Verifying your build
@@ -166,16 +174,15 @@ covered and how many round-trips run.
 - **"no existe el fichero o el directorio" for `.so`/`.dll` files, or a codec silently
   reports unavailable**: run the matching `build-plugins-*.sh` script — most codecs
   beyond zlib/zstd/lz4/lzo/FLAC/WavPack need it (see the table above).
-- **`SIGFPE`/crash inside a media codec (packjpg, packmp3)**: this is a known FPC↔C
+- **`SIGFPE`/crash inside a media codec (pja, packmp3)**: this is a known FPC↔C
   interop gotcha (FPC unmasks FPU exceptions that these libraries' floating-point code
-  assumes stay masked) — already fixed in `imports/PackJPGDLL.pas`/`PackMP3DLL.pas` via
+  assumes stay masked) — already handled in `imports/PJADLL.pas`/`PackMP3DLL.pas` via
   `SetExceptionMask(...)` right after the library loads. If you see this, you're likely
   running against a stale/manually-built library that skipped that fix — rebuild via
   the provided scripts rather than compiling the upstream source directly.
-- **Windows cross-compile link errors mentioning `__imp_Co*` (COM)**: srep's Windows
-  build needs `-lole32 -luuid`; already wired into `build-plugins-windows.sh` — if
-  you're invoking the compiler by hand, add those flags.
-- **`#error "You must define OS!"` compiling srep for Windows**: needs `-DFREEARC_WIN`;
-  already in the build script.
+- **Building srep for Windows yourself** (no script here builds it any more; see
+  [srep-builds](https://github.com/YadeWira/srep-builds)): link errors mentioning
+  `__imp_Co*` (COM) need `-lole32 -luuid`, and `#error "You must define OS!"` needs
+  `-DFREEARC_WIN`.
 - **FPC drops `.exe` from `-o` on Windows**: cosmetic, `winbuild.ps1` already renames
   the output; harmless if you're driving FPC yourself, just rename manually.

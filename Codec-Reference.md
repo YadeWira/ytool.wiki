@@ -17,13 +17,14 @@ passed once."
 
 ## zlib / deflate / preflate / png
 
-- **`-m` names**: `zlib`, `reflate`, `preflate`, `png`
-- **`reflate` cannot work in this build.** It needs `RAW2HIF_DLL.DLL` and
+- **`-m` names**: `zlib`, `preflate`, `png`
+- **`reflate` was removed in 0.9.9a.** It needed `RAW2HIF_DLL.DLL` and
   `HIF2RAW_DLL.DLL`, which nothing in this repo builds and which have no known public
-  source. Without them the codec is disabled and `Scan1` returns without looking: it
-  reports `0 / 0` on the same deflate streams where `zlib` and `preflate` report
-  `6 / 6`. Same category as `jojpeg` and Oodle's codec. (xtool 0.9.9 ships both DLLs;
-  they are not redistributable here.)
+  source, so it was always disabled and reported `0 / 0` on the same deflate streams
+  where `zlib` and `preflate` report `6 / 6`. (xtool 0.9.9 ships both DLLs; they are
+  not redistributable here.) Its codec number (slot 1 in `PrecompZLib`) stays reserved,
+  and `-mreflate` now exits 1 with `Method 'reflate' not found`, like any unknown
+  method; before, it was accepted and did nothing. `imports/ReflateDLL.pas` is deleted.
 - **Library**: zlib (system, always available); [deus-libri/preflate](https://github.com/deus-libri/preflate)
   improves reconstruction of raw-deflate streams from *any* encoder's settings, not
   just zlib's own.
@@ -79,11 +80,14 @@ passed once."
   Known limit on **32-bit**: fast-mode frames reproduce only with 64 KB independent
   blocks, because lz4 picks its fast-path hash by word size (`lz4.c`,
   `sizeof(reg_t)==8`). Stored literally otherwise, still bit-exact.
-- **`-mlz4` / `-mlz4hc` (raw blocks)** ⚠️ report `0 / 0` — not even detection — on raw
-  blocks produced by the lz4 library, at every size tried, in both modes, with the size
-  limit raised and a first token byte inside the `$F0..$F4` range the heuristic keys on.
-  The detection path swallows exceptions from its pure-Pascal probe with an empty
-  `except`, which would produce exactly this. Not yet diagnosed.
+- **`-mlz4` / `-mlz4hc` (raw blocks)** need the decompressed block size, as in xtool:
+  `-mlz4:s64kb`. A raw block carries no size, so the scanner decodes until it has
+  produced exactly `s` bytes (16 MB by default) and only then has a candidate; without
+  `s` they report `0 / 0`. An earlier version of this page took that for a bug ("not
+  even detection, not yet diagnosed"); it is not one. Measured on six 64 KB raw blocks
+  written by the lz4 library: with `s64kb` the scanner finds the 4 whose first token is
+  in the `$F0..$F4` range it keys on, `-mlz4` processes 3 and `-mlz4hc` 1, every
+  round-trip bit-exact.
 - **`-lz4<path>` is repeatable** (xtool 0.9.9): each occurrence is a candidate, tried in
   order until one loads.
 
@@ -140,48 +144,50 @@ passed once."
   exists, on `50_lzo1x.bin`.
 - Verified ✅ Linux, ✅ Windows — for the 999 family.
 
-## JPEG — packJPG (`packjpg`)
+## JPEG, JPEG-LS, JPEG 2000 — PJA (`pja`)
 
-- **Library**: [packJPG](https://github.com/YadeWira/packJPG) — the `ytool` author's
-  own fork (pinned to tag `v5.0f`), **not** the original [packjpg.encode.su](http://packjpg.encode.su)
-  release; built from that fork by `contrib/build-plugins-linux.sh`/`-windows.sh`.
-  Licensed LGPL v3 in the fork —
-  see [Licensing and Third-Party Attribution](Licensing-and-Third-Party-Attribution#copyleft-components)
-  for why that's fine (loaded as a separate runtime library, not statically linked).
-  `v4.0f` added native support for arithmetic-coded JPEGs (SOF `0xC9`/`0xCA`,
-  the QM-coder variant per T.81 Annex D/F/G) alongside the existing Huffman
-  path — purely additive (same `format_version_current`, Huffman `.pjg` output
-  unchanged) — verified with a real arithmetic-coded JPEG (`cjpeg -arithmetic`):
-  round-trips bit-exact and genuinely compresses (97.1% vs. no gain before
-  `v4.0f`, since brunsli doesn't cover this JPEG variant either).
-- **Linux**: `libpackjpg.so`. **Windows**: `packjpg_dll.dll`.
-- **Gotcha**: FPC unmasks FPU exceptions by default; packJPG's DCT math assumes the
-  IEEE-masked mode C programs normally get, so without a fix it SIGFPEs and crashes.
-  Fixed via `SetExceptionMask(...)` right after the library loads
-  (`imports/PackJPGDLL.pas`) — see [Codec Plugin System](Codec-Plugin-System).
-- **`v5.0f` was a security bump**, not a feature one: `v5.0d` hung on 30 of 180 corrupt
-  inputs in `decode_ari` (an unbounded escape chain), `v5.0f` on none. A `.pmp` is
-  untrusted input at decode time, so that path is reachable.
-- **Windows thread model.** The DLL is built with MinGW's **win32** thread model on
-  purpose, and that choice has a known cost: packJPG's own documentation reports that a
-  win32-model DLL faults with `0xC0000005` (`EAccessViolation`) at process **exit**, after
-  the conversion has already succeeded — which matches what `ytool` sees on Windows decode
-  (exit 0, bit-exact output, the fault at teardown). The **posix** model removes that fault
-  and instead deadlocks 6 of 6 times on Windows 10 19044 when the DLL is loaded into a
-  process whose threads already exist. `ytool` loads it at unit initialization, before its
-  own worker pool — and still deadlocked under posix, so loading early is not sufficient
-  for an FPC host; whether the FPC runtime had threads of its own at that instant was never
-  measured. Between a cosmetic fault that corrupts nothing and a silent hang, this build
-  stays on win32. (Also: building posix **statically** is not an untried alternative — it
-  is functionally packJPG's own published DLL, the one the deadlock was measured against.)
-- xtool 0.9.9 removed packJPG entirely. It stays here; the "pack" projects are due for a
-  rework and this entry will change with them.
+- **Library**: [PJA](https://github.com/YadeWira/PJA) (MIT), packJPG's successor by the
+  same author. Replaces packJPG since 0.9.9a. ytool uses PJA **0.9.14**'s released
+  `libpja` binary, not a local build: `contrib/build-plugins-*.sh` download it from the
+  GitHub release and check it against the SHA-256 in that release's `SHA256SUMS`, as
+  for packPNG.
+- **Linux**: `libpja.so` (the release's `pja.so`, renamed like the other plugins).
+  **Windows**: `pja.dll`, which imports only `kernel32`, `oleaut32` and `user32`.
+- **C API** (`imports/PJADLL.pas`): `pja_compress` / `pja_decompress` / `pja_free`.
+  Thread-safe; errors come back as return codes. `pja_compress` decodes its own output
+  and compares it with the input before returning; `pja_decompress` checks the stored
+  size and a BLAKE3 hash of the original, on top of ytool's own check. ytool passes the
+  original size as `max_size` and calls it with 1 thread per stream.
+- **Codec number**: `pja` has a new slot (6 in `PrecompMedia`). packJPG's slot (1) is
+  kept reserved and empty, so a packJPG stream from an earlier pre-release can never
+  reach PJA's decoder. Such `.pmp` files do not restore with this build.
+- **What it takes**: PJA handles JPEG, JPEG-LS and JPEG 2000, but the scanner hands it
+  only JPEG files today (the same JPEG detection packJPG used). JPEG-LS and JPEG 2000
+  streams are not found by the scanner yet.
+- **Measured inside ytool** on 78 real JPEGs (15.5 MB): PJA takes 61 streams and writes
+  76.54% of the input; packJPG 5.0f took 50 and wrote 80.81%; brunsli takes 47 and
+  writes 79.71%. Every round-trip bit-exact.
+- The FPU exception mask is set after the library loads, as for packMP3 — see
+  [Codec Plugin System](Codec-Plugin-System).
+- **packJPG is gone.** `packjpg_dll.dll` / `libpackjpg.so` are no longer built or
+  shipped, `imports/PackJPGDLL.pas` is deleted, and `-mpackjpg` is an unknown method.
+  xtool 0.9.9 also removed packJPG. History of what went with it: ytool used the
+  author's packJPG fork (LGPL v3, last pinned at `v5.0f`, a security bump after `v5.0d`
+  hung on 30 of 180 corrupt inputs). `PJGLock` kept each `init_streams` + convert
+  pair atomic with respect to ytool's own buffers and output callback. On Windows the DLL was built with
+  MinGW's win32 thread model, which faulted with `EAccessViolation` (`0xC0000005`) at
+  process exit after a successful conversion; the posix model deadlocked instead (6 of
+  6 times on Windows 10 19044), even with every call serialized. PJA's API is
+  thread-safe and `pja.dll` imports only system DLLs.
 - Verified ✅ Linux, ✅ Windows.
 
 ## JPEG (alternative) — brunsli (`brunsli`)
 
 - **Library**: [google/brunsli](https://github.com/google/brunsli) (+ brotli, vendored
-  as a build dependency).
+  as a build dependency), master `c18b962` (2026-09-10) since 0.9.9a, was `24bbf68`.
+  Measured on 78 real JPEGs: both versions accept the same 30, 26 of them give identical
+  bytes, the other 4 are 4 bytes larger with the new one, and every one decodes with the
+  other version in both directions.
 - **Linux**: `libbrunsli.so`. **Windows**: `brunsli.dll` (cmake+mingw-w64, linking only
   the library targets — the upstream test suite uses gtest and can't run cross-host,
   so it's excluded from the build entirely, not just skipped).
@@ -201,7 +207,9 @@ passed once."
   longer be decoded. Accepted given ytool is pre-1.0 (same call as the
   [omega-srep migration](Known-Issues-and-Limitations)).
 - **Linux**: `libpackmp3.so`. **Windows**: `packmp3_dll.dll`.
-- **Gotcha**: same FPU-exception-masking fix as packJPG (`imports/PackMP3DLL.pas`).
+- **Gotcha**: FPC unmasks FPU exceptions by default and packMP3's IMDCT math assumes
+  the masked mode C programs get; fixed via `SetExceptionMask(...)` right after the
+  library loads (`imports/PackMP3DLL.pas`).
   Also: on Windows, the actual `pmplib_*` function bodies are compiled out entirely
   unless `-DBUILD_LIB` is passed (they live inside `#if defined(BUILD_LIB)` in the
   `.cpp`, not just the header) — an easy silent-failure trap if you're compiling by
@@ -235,13 +243,27 @@ passed once."
 
 ## Raw LZMA1 (`-mlzma`)
 
-- **Library**: LZMA SDK (Igor Pavlov, public domain), 19.00 — statically linked
-  (`contrib/LZMADelphi`, same amalgamation pattern as LZ4/ZSTD), not a plugin.
-  `contrib/build-native-linux.sh` downloads it from the official 7-zip.org
-  distribution and extracts it with `7z`/`7za` (needs p7zip installed). Pinned
-  to 19.00: from 20.xx onward `LzmaEnc.c` references `MatchFinderMt_*` symbols
-  unconditionally, breaking the single-threaded (`_7ZIP_ST`) build this codec
-  uses; 19.00 still guards them behind `#ifndef _7ZIP_ST`.
+- **Library**: LZMA SDK (Igor Pavlov, public domain), **26.06** since 0.9.9a (was
+  19.00) — statically linked (`contrib/LZMADelphi/lzmadelphi.c`, same amalgamation
+  pattern as LZ4/ZSTD), not a plugin. Fetched by `contrib/fetch-lzma-sdk.sh`, which the
+  `build-native-*.sh` scripts source: one directory per version, the `.7z` archive checked
+  against its SHA-256, extracted with `7z`/`7za` (needs p7zip), and the version read back
+  from `7zVersion.h`. The old check was `[ -d lzma-sdk-ref ]`, which never updated an
+  existing directory.
+- **Output vs. 19.00**, measured with ytool's own parameter grid: normal mode (levels
+  5–9, every lc/lp/pb/fb/dictionary tried) gives the same bytes as 19.00; fast mode
+  (levels 0–4) differs in 30 of 213 cases. So fast-mode raw LZMA written by 7-Zip 19 or
+  older no longer reproduces (it is stored literally, still lossless), and fast-mode
+  streams from current 7-Zip do.
+- **Amalgamation**: defines `Z7_ST` (single-threaded; with it `LzmaEnc.c` no longer
+  references the multithreaded match finder, so `LzFindMt.c`/`Threads.c` stay out) and
+  includes `LzFindOpt.c`. `CpuArch.c` is left out: on Windows it imports
+  `GetModuleHandleA`/`GetProcAddress`/`IsProcessorFeaturePresent`, which a `{$L}`-linked
+  object cannot resolve. `CPU_IsSupported_SSE41`/`AVX2`/`NEON` are stubbed to return
+  False, which keeps the scalar hash-table normalization; the bytes are the same — the
+  amalgamation matched the real SDK 26.06 in 213 of 213 cases. The earlier reason for
+  staying on 19.00 (20+ needing `LzFindMt`/`Threads` even single-threaded) no longer
+  applies.
 - Detects the classic 13-byte raw-LZMA1 header (5-byte props + 8-byte
   little-endian uncompressed size) embedded anywhere in a file — this is a
   genuinely new codec, not a recreation of an xtool feature; xtool never had
@@ -269,7 +291,9 @@ passed once."
   resolve at link time. Fixed by redirecting them to `malloc`/`free` via
   preprocessor macros in `lzmadelphi.c` (defined after its own
   `#include <windows.h>`, so the real prototypes aren't clobbered) rather
-  than patching the vendored SDK file.
+  than patching the vendored SDK file. Since 26.06 `Alloc.c`'s `SetLargePageSize`
+  also calls `GetModuleHandle`/`GetProcAddress`; both are macro-redirected the same
+  way. On x86, `WinLibcShim` gained `_realloc` for the newer SDK.
 
 ## fast-lzma2 (final-stage compressor, `-l#`)
 
@@ -419,10 +443,10 @@ passed once."
   is nothing to re-encode with, TAK cannot be supported in an open build at all,
   period — not even in a dormant/loader-ready state like Oodle.
 
-### `jojpeg`
+### `jojpeg` (removed)
 
-- Registered as a codec name in `precompressor/PrecompMedia.pas`'s `MediaCodecs` array,
-  but no known public source exists for the actual `jojpeg_dll`/`jojpeg_dll.dll`
-  library it would load — same situation as Oodle (dormant, no library ships), except
-  there's no legal path for a user to supply one either, since it isn't clear the
-  library is legitimately obtainable at all.
+- Removed in 0.9.9a. It was registered as a codec name in `PrecompMedia`, but no source
+  or binary for the `jojpeg_dll` library it would load exists anywhere, so it never
+  loaded. Its codec number (slot 3 in `PrecompMedia`) stays reserved, `imports/JoJpegDLL.pas`
+  is deleted, and `-mjojpeg` now exits 1 with `Method 'jojpeg' not found`; before, it was
+  accepted and did nothing.
