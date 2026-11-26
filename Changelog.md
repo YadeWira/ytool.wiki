@@ -140,6 +140,23 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
+## November 2026 — toward 0.9.9b: srep
+
+- **srep's exit code is read.** A failed srep left a broken `.ytp` and exit 0; precomp now
+  fails with srep's message (`srep failed while compressing (exit 4): ERROR! ...`), and a
+  decode that srep stops prints srep's line (for example its checksum error) after the read
+  error. Both encode paths and decode.
+- **srep runs in its own temporary directory**, one per run under the system temp dir, removed
+  at exit. Its fixed-name scratch files (`srep-data.tmp`, `srep-virtual-memory.tmp`) used to go
+  to the user's directory, shared between runs, and `-temp=` next to the executable, which may
+  not be writable.
+- **Older srep warned about**: SREP 3.93a can write `-m3f`..`-m5f` archives that do not
+  decompress (a block written with another block's checksum, exit 0), fixed in
+  [srep-builds](https://github.com/YadeWira/srep-builds) 3.94. With an older srep, `-dd<N>`
+  prints a warning.
+- Checked on Linux and on real Windows 10 (a directory with spaces), with srep 3.95; the suite
+  has a fake srep that fails and must make precomp fail.
+
 ## November 2026 — 0.9.9a, a new baseline for libraries
 
 0.9.9a does not promise to decode `.pmp` files from the earlier pre-releases. Each change
