@@ -164,7 +164,7 @@ the three, each decoding the others'.
 
 Also in 0.9.9a:
 
-- **A new command line face** (options unchanged). The header reads `ytool 0.9.9 -
+- **A new command line face** (options unchanged). The header reads `ytool 0.9.9a -
   open-source recreation of xtool, by YadeWira`. `ytool` alone lists the commands with what
   each does; `ytool help <command>`, `-h` and `--help` work. precomp's help is grouped
   (scanning, speed, dedup, output, verification, tuning), with examples and the `-m` codecs,

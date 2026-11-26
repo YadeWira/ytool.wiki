@@ -2,55 +2,33 @@
 
 All releases are on the [GitHub Releases page](https://github.com/YadeWira/ytool/releases).
 
-## Current release: `v0.9.8` (pre-release)
+## Current release: `v0.9.9a`
 
-> **The source has moved past the release.** `v0.9.8`'s binaries were built from commit
-> `02fbc91`. Work merged since then — the `XTP1` container with per-stream integrity
-> checks, the `-mzstd` and `-mlz4f` fixes, `-pa`, repeatable `-lz4`/`-zstd` — is in the
-> source but **not** in any published binary yet. Note that `XTP1` is not
-> backward-compatible: a build from current source cannot read `.ytp` files written by
-> `v0.9.8`, and `v0.9.8` cannot read its files. See
-> [Precomp File Format](Precomp-File-Format).
+Published 2026-11-26 as a regular release (`v0.9.7` and `v0.9.8` were pre-releases), from
+commit `7553e02`. The first release measured against xtool 0.9.9; what it brings:
+[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9a) and the
+[Changelog](Changelog).
 
+- **`ytool-linux-x64.tar.gz`**: `ytool` and the codec libraries it loads (`libpja.so`,
+  `libbrunsli.so`, `libpreflate.so`, `liblz4.so` 1.11.1, `libzstd.so` 1.6.0,
+  `libfast-lzma2.so`). zlib, LZO, FLAC and WavPack come from the system.
+- **`ytool-windows-x64.zip`** and **`ytool-windows-x86.zip`**: `ytool.exe` and every codec
+  DLL (zlib 1.4, LZO, PJA, brunsli, preflate, lz4, zstd, FLAC, WavPack, fast-lzma2). Windows
+  7 or later. The DLLs import only system DLLs (checked by `contrib/package-release.sh`).
+- **Not included**: srep (`-dd1`..`-dd5` use it if it is next to ytool; builds at
+  [srep-builds](https://github.com/YadeWira/srep-builds)) and Oodle (proprietary).
 
-Three assets (linux-x64/windows-x64 last rebuilt after the `CPU64BITS`→`CPU64`
-fix, windows-x86 added once the full 32-bit plugin set was built and verified
-— see
-[Changelog](Changelog#cpu64bits--cpu64-a-latent-bug-on-every-64-bit-build-found-while-porting-to-i386)):
+**Not compatible with earlier releases' files**: a `.ytp` (formerly `.pmp`) made by
+`v0.9.7` or `v0.9.8` is not promised to decode with `v0.9.9a`. See
+[Precomp File Format](Precomp-File-Format).
 
-- **`ytool-linux-x64.tar.gz`** — the `ytool` binary + every buildable plugin `.so`
-  (including `libpackpng.so`, `liblz4.so`, `libzstd.so`). No srep: see
-  [srep-builds](https://github.com/YadeWira/srep-builds).
-- **`ytool-windows-x64.zip`** — `ytool.exe` + every buildable plugin `.dll` (including
-  `packpng.dll`, `liblz4.dll`, `libzstd.dll`) + `zlib1.dll`. No srep.
-- **`ytool-windows-x86.zip`** — 32-bit (i386-win32) equivalent of the above, same
-  contents, targets Windows 7 SP1 x86 and later (also runs under WOW64 on any
-  64-bit Windows). `libFLAC_dynamic.dll` was rebuilt with `-static-libgcc`
-  after the original asset shipped with a version that failed to load at all
-  (missing `libgcc_s_dw2-1.dll` dependency) — see
-  [Fixed since this page was first written](Known-Issues-and-Limitations#fixed-since-this-page-was-first-written).
-  Every codec is now verified bit-exact against the 64-bit build (genuinely
-  compressing, not falling back), including `-mzlib -dd1` (external dedup),
-  after migrating the underlying tool from `Intensity/srep` to
-  [omega-srep](https://github.com/YadeWira/omega-srep) and, during that
-  migration, finding and fixing a real cross-architecture decode bug upstream
-  (a GCC strict-aliasing miscompile in VMAC's 32-bit fallback); see
-  [Known Issues & Limitations](Known-Issues-and-Limitations#fixed-since-this-page-was-first-written).
-  **Note**: `.ytp` files made with `-dd1` before this migration cannot be
-  decoded by the updated binaries (omega-srep's on-disk format is a
-  deliberate clean break from upstream srep).
-
-**Windows x86 antivirus false positives**: upstream xtool's own author reported
-recurring false-positive malware flags from AV scanners (and Patreon's own
-attachment scanning) specifically targeting 32-bit Windows binaries — same
-pattern for xtool's `.cls` files — with no known functional issue behind it.
-No confirmed report of this against `ytool-windows-x86.zip` specifically, but
-given the shared toolchain lineage, treat it as a real possibility: prefer the
-x64 build where a target machine supports it, and don't be alarmed by an x86
-AV flag without other corroborating evidence.
-
-None include Oodle (never shipped, proprietary) or `jojpeg` (no known source) —
-see [Known Issues & Limitations](Known-Issues-and-Limitations#unavailable-codecs).
+How it was checked before publishing: the full regression suite in strict mode (501/501,
+every codec required to process streams), a smoke test of the extracted Linux package that
+compares each codec's output with a literal store, and on real Windows 10 and Windows 7 (x64
+and x86) the same files gave the same `Streams:` counts and byte-identical `.ytp` files as
+Linux, each decoding the others'. The one exception is documented: on x86, an lz4 fast-mode
+frame written by a 64-bit lz4 is stored as it is, and a 64-bit `.ytp` holding one does not
+decode there (exit 1, never wrong data).
 
 ### Verification
 
@@ -85,7 +63,8 @@ see [Installation and Building](Installation-and-Building).
 ## Version numbering
 
 Version numbers track xtool's own (closed-source) releases: `v0.9.7` and `v0.9.8` match
-the xtool versions this recreation had caught up to. That is now a decision, not an open
+the xtool versions this recreation had caught up to. From 0.9.9 on, a letter counts ytool's
+own releases against the same xtool version: `v0.9.9a`, then `v0.9.9b`. That is now a decision, not an open
 question: `ytool` follows xtool's published changes as closely as an open build allows,
 currently working through `0.9.9` — see [Changelog](Changelog) for what is recreated,
 what is pending, and what is out of scope by design.

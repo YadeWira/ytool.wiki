@@ -7,7 +7,7 @@ stdout.
 
 ```
 $ ytool
-ytool 0.9.9 - open-source recreation of xtool, by YadeWira
+ytool 0.9.9a - open-source recreation of xtool, by YadeWira
 
 Usage: ytool <command> [options] <files>
 
@@ -104,7 +104,7 @@ whichever of the two (combined vs. best single) actually produced the smaller ou
 ## `precomp`
 
 ```
-ytool 0.9.9 - open-source recreation of xtool, by YadeWira
+ytool 0.9.9a - open-source recreation of xtool, by YadeWira
 
 precomp - find compressed streams and unpack them
 
@@ -283,7 +283,7 @@ of fast-lzma2; `-X` is like `-x` but writes only the streams that could not be p
 ## `decode`
 
 ```
-ytool 0.9.9 - open-source recreation of xtool, by YadeWira
+ytool 0.9.9a - open-source recreation of xtool, by YadeWira
 
 decode - rebuild the original from a .ytp file
 
@@ -316,7 +316,7 @@ logic.
 ## `generate`
 
 ```
-ytool 0.9.9 - open-source recreation of xtool, by YadeWira
+ytool 0.9.9a - open-source recreation of xtool, by YadeWira
 
 generate - database generator
 
@@ -337,7 +337,7 @@ codebase was never conclusively identified.
 ## `find`
 
 ```
-ytool 0.9.9 - open-source recreation of xtool, by YadeWira
+ytool 0.9.9a - open-source recreation of xtool, by YadeWira
 
 find - search for sectors within files
 
@@ -356,7 +356,7 @@ Verified: `find` → `extract` is a real, working, bit-exact chain. See
 ## `erase`
 
 ```
-ytool 0.9.9 - open-source recreation of xtool, by YadeWira
+ytool 0.9.9a - open-source recreation of xtool, by YadeWira
 
 erase - blank out sectors within files
 
@@ -375,7 +375,7 @@ wasn't independently verified. See [Legacy Toolkit](Legacy-Toolkit).
 ## `replace`
 
 ```
-ytool 0.9.9 - open-source recreation of xtool, by YadeWira
+ytool 0.9.9a - open-source recreation of xtool, by YadeWira
 
 replace - replace sectors with another within files
 
@@ -395,7 +395,7 @@ this command for anything.
 ## `extract`
 
 ```
-ytool 0.9.9 - open-source recreation of xtool, by YadeWira
+ytool 0.9.9a - open-source recreation of xtool, by YadeWira
 
 extract - extract sectors from files
 
@@ -409,7 +409,7 @@ No `Parameters:` section — purely positional. Consumes the `decode_data` file 
 ## `execute`
 
 ```
-ytool 0.9.9 - open-source recreation of xtool, by YadeWira
+ytool 0.9.9a - open-source recreation of xtool, by YadeWira
 
 execute - parallel program execution
 
