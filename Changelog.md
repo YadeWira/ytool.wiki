@@ -238,6 +238,57 @@ Also in 0.9.9a:
 - **Delphi project leftovers deleted**: `*.dpk`, `*.dproj`, `*.identcache`, `*.groupproj`,
   package `.res` files and `ytool.dproj`. `ytool.res` stays (`ytool.dpr` uses `{$R *.res}`).
 
+## November 2026 — reassign, plugins, execute, find/erase/replace checked against 0.9.9
+
+Each area was run side by side with xtool 0.9.9_hotfix5 (Windows 10 for anything that starts
+a process; Wine does not run them) and with ytool on Linux and Windows. None had a test
+before; `tests/regression.sh` now has 17 checks for them (`tests/helpers/rle.c`,
+`xorer.c`), which fail 10 times against the code before these fixes.
+
+- **`-rA=B` (reassign).** 0.9.9 processes the streams A detects with B instead of A:
+  `-mzlib -rzlib=preflate` gives "preflate = 6", `-rzlib=lzo1x` gives 0 / 6. ytool only
+  ever had the 0.7.9 form, one codec to retry failed streams with, and ignored `A=B`. Now
+  it splits `-r` on `;` and maps `A=B` as 0.9.9 does. Kept as ytool's own: a `-r<codec>`
+  without `=` still retries failed streams (0.9.9 ignores it), and reassigning to `zlib`
+  searches levels (0.9.9 loses every such stream: `-rzlib=zlib` gives 0 / 6).
+- **INI plugins** (a `[Stream1]` format plus an external codec in `ytool.ini`), four bugs:
+  - at `-t1` every stream a plugin found was lost: `IntArray[1]` was set from a `for`
+    variable after its loop (undefined, 0), and `(Position div ChunkSize) mod
+    IntArray[1]` divided by zero ("Scan1 codec … failed: Division by zero");
+  - `<stdin>`/`<stdout>` codecs on Linux: the reader thread got its arguments swapped
+    and read from an address made of the worker number (access violation, nothing
+    processed);
+  - the same codecs on Windows: the reader was given `@Output`, the procedure, instead
+    of `@@Output`, the variable holding it, so they produced nothing; `PrecompUtils`'s
+    `PrecompExecStdioSync` (offered to library plugins) had the same mistake;
+  - at `-t4` they hung: every child process inherited the parent's ends of the other
+    children's pipes, so none saw the end of its input. Every process start on Unix now
+    goes through `Utils.StartProcess`, one at a time, with the parent's ends marked
+    close-on-exec.
+  Now `<stdin>`/`<stdout>`, `[filein]`/`[fileout]` and `<library>` all process 5 of 5 toy
+  streams at `-t1` and `-t4`, with the same `.pmp` on Linux and Windows x64. 0.9.9 takes
+  the stdin/stdout and library forms but not `[filein]`/`[fileout]`.
+- **Decode of a container that names an unused plugin method** stopped with "Method not
+  found" and wrote nothing. Now it warns and goes on; a stream that does need the
+  method still fails in its own restore (0.8.x: "executable plugins are no longer
+  required when decoding if they were never used").
+- **`execute`**: a program that exits 0 without writing its output (for example
+  `{filein}`, which does not pass the file name, where the program needs `[filein]`) was
+  stored as an empty chunk: exit 0, and decode gave nothing back for it. Such a chunk is
+  now stored as it is. 0.9.9 has the same defect with `[filein]`/`[fileout]` (58-byte
+  output for 18 MB, round-trip fails) and with `{stdin}`/`{stdout}` it stores every
+  chunk as it is.
+- **find / erase / replace** wrote the unused tail of `Filename: String[255]` from the
+  stack, so two identical runs gave different files (0.9.9 does the same). Zeroed. The
+  149 records' names, positions and sizes match 0.9.9's, erase and replace produce the
+  same bytes, and decode restores the original. 0.9.9's `extract` wrote the first stream
+  and left the other 148 empty, with exit 0; ytool's matches `-x` exactly. 0.9.9 also
+  needs directories for these commands and silently does nothing given a file; ytool
+  takes either.
+- **Stats**: the per-codec rows used `IfThen`, which evaluates both branches; with
+  `InSize` still 0 during a `-t1` run the division raised and the stats thread died
+  before its last block. Fixed.
+
 ## Beyond the changelog: ytool's own fixes
 
 None of the following came from an xtool release note — these were found and fixed

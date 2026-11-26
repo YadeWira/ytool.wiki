@@ -140,7 +140,7 @@ Parameters:
 > | `-pf#` | `-p#` | `-pf32mb` is accepted and **silently ignored**: `-p` matches by prefix, the remainder fails the "must start with a digit" guard, and the cache stays 0 MB. Upstream renamed prefetch to `-pf#` in 0.9.9 (see the note further down); renaming here would break every existing `-p` command line, so it is left as a documented divergence. |
 > | `-t#` documented as `-t#`, `-T` as a separate priority flag | `-t#` and `-T#` | Same split, same ranges. |
 > | `brute` subcommand | absent | Not implemented. Its semantics are unknown: `xtool.exe brute` prints nothing with no arguments, with `-h` or with an input file — tried under Wine through a pty, which does show every other command's help (0.9.9 writes through `WriteConsole`, so a plain redirect captures nothing). |
-> | `-r#` with `;` between reassignments | same | Parses the same (`SPrecompSep2` is `;`); semantics differ: `-rzlib=zlib` gives 0 / 149 streams in 0.9.9 and 135 / 149 here. |
+> | `-r#` with `;` between reassignments | same | `-rA=B` maps as in 0.9.9 since 2026-11-25 (A's streams go to B instead of A). `-rzlib=zlib` still differs: 0 / 149 in 0.9.9, 135 / 149 here (ytool searches levels). |
 > | `-x#` / `-X` for failed streams | same | Byte-identical to 0.9.9: `-x` 149 / 149 files on a real 1.5 MB zip, `-X` the same 14 (149 − 135 processed). Until 2026-11-25 `-X` extracted on every failed *level attempt*, so streams that failed at one level and succeeded at another were extracted too (24 files instead of 14); `tests/regression.sh` now checks it. |
 >
 > Flags present here but not in 0.9.9: `-bar` and `-scan` (both diagnostics added by this
@@ -158,9 +158,12 @@ Parameters:
   if it isn't (never a hard failure).
 - **`-l#`** — the *final-stage* compressor (fast-lzma2), applied on top of whatever
   `-m` already precompressed. `-l0` (the default) disables it.
-- **`-r#`** — if a codec fails to precompress a detected stream, reassign it to a
-  different codec instead of storing it literally. See
-  [Reversibility & Fallback Contract](Reversibility-and-Fallback-Contract).
+- **`-r#`** — `-rA=B` (entries separated by `;`, as in 0.9.9: `-rzstd=zstd;ue3=lz4hc`):
+  streams codec A detects are processed with B instead, and A is not tried. A B that
+  cannot use them leaves them as they are (`-mzlib -rzlib=lzo1x`: 0 processed). An entry
+  without `=` is ytool's own: a codec to retry a stream with when its detecting codec
+  fails (`-mzlib -rpreflate` recovers the 14 streams zlib cannot rebuild in a real zip;
+  0.9.9 ignores the form).
 - **`-lz4#` / `-zstd#` / `-oodle#`** — point a codec at a specific library file instead
   of the bundled/system default. `-oodle<path>` is also how you activate the Oodle
   codec at all, since no library ships with `ytool` (see
