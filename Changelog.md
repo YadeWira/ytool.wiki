@@ -164,6 +164,16 @@ the three, each decoding the others'.
 
 Also in 0.9.9a:
 
+- **A new command line face** (options unchanged). The header reads `ytool 0.9.9 -
+  open-source recreation of xtool, by YadeWira`. `ytool` alone lists the commands with what
+  each does; `ytool help <command>`, `-h` and `--help` work. precomp's help is grouped
+  (scanning, speed, dedup, output, verification, tuning), with examples and the `-m` codecs,
+  marking those whose library was not found, and lists `-e`, `-X` and `-seed`, which it
+  used to leave out. On a terminal precomp and decode show one progress line (bar, %, speed,
+  time left, streams, output size) and then a summary; redirected, only the summary, with no
+  escape codes, which also makes the `Streams:` line capturable on Windows. Colours on
+  terminals that take them (not Windows 7), off with `NO_COLOR`. See
+  [CLI Reference](CLI-Reference).
 - **`.ytp` instead of `.pmp`** as the conventional extension (docs, examples, test scripts,
   messages). The format is not xtool's, and `.pmp` was also packMP3's old extension. ytool
   never checked the extension, so nothing else changes: renaming an old file is enough.

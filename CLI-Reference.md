@@ -1,26 +1,45 @@
 # CLI Reference
 
-`ytool` has exactly 9 subcommands. Run `ytool` with no arguments to list them; run
-`ytool <command>` with no further arguments to print that command's own usage.
+`ytool` has exactly 9 subcommands. Run `ytool` with no arguments to list them, and
+`ytool help <command>`, `ytool <command> -h` (or `--help`), or `ytool <command>` with no
+further arguments, for that command's options. `ytool --version` prints the version alone, on
+stdout.
 
 ```
 $ ytool
-ytool - open-source recreation of xtool by Razor12911
+ytool 0.9.9 - open-source recreation of xtool, by YadeWira
 
-Available commands:
+Usage: ytool <command> [options] <files>
 
-  analyze
-  decode
-  erase
-  execute
-  extract
-  find
-  generate
-  precomp
-  replace
+Commands
+  precomp    find compressed streams and unpack them into a .ytp file
+  decode     rebuild the original from a .ytp file, byte for byte
+  analyze    try each codec on a file and recommend a -m combination
+  generate   build a database of streams for a precomp run
+  find       search for sectors within files
+  extract    extract sectors from files
+  erase      blank out sectors within files
+  replace    replace sectors with another within files
+  execute    run a program on chunks of a file, in parallel
 
-Launch program with command to see its usage
+Examples
+  ytool precomp -mzlib+zstd+pja game.pak game.ytp
+  ytool decode game.ytp game.pak
+
+'ytool help <command>' or 'ytool <command> -h' shows its options;
+'ytool --version' prints the version.
 ```
+
+**Output.** Everything but the payload goes to stderr. On a terminal, precomp and decode redraw
+one status line (`[=====>    ] 54%  12.3 MB/s  ETA 0:12  streams 340/512  out 45.2 MB`) and then
+print a summary; with stderr redirected they print only the summary, as plain text, so a log
+holds no escape codes. The summary keeps the lines scripts read: `Streams: X / Y`, one
+`  - codec = n (p%)` line per codec, and `Size: A >> B`. `Patched:` appears only when something
+was patched. Colours (bold headings and totals) appear only on a terminal, not with `NO_COLOR`
+set or `TERM=dumb`, and not on Windows 7, whose console takes no escape sequences. Until
+2026-11-26 the stats were a 6-line block redrawn with cursor-up sequences, which also ended up
+in redirected logs, and on Windows it went straight to the console, so a redirected run on
+Windows had no `Streams:` line at all.
 
 | Command | Purpose |
 |---|---|
@@ -85,49 +104,83 @@ whichever of the two (combined vs. best single) actually produced the smaller ou
 ## `precomp`
 
 ```
-ytool - open-source recreation of xtool by Razor12911
+ytool 0.9.9 - open-source recreation of xtool, by YadeWira
 
-precomp - data precompressor
+precomp - find compressed streams and unpack them
 
-Usage:
-  ytool precomp [parameters] input output
+Usage: ytool precomp [options] input output
 
+  Finds the compressed streams inside input (deflate, JPEG, zstd, lz4...),
+  unpacks them and writes output, which a general compressor packs better.
+  'ytool decode' rebuilds input from it byte for byte. input or output
+  can be - (stdin, stdout).
 
-Parameters:
-  -m#  - codecs to use for precompression (separate with "+" if more than one)
-  -c#  - scanning range of precompressor [16mb]
-  -t#  - number of working threads [50p]
-  -d#  - scan depth [0]
-  -dd  - use stream deduplication
-  -l#  - compression level for fast lzma2 (separate params with ":") [0]
-               d# - dictionary size
-  -lm# - low memory mode (0-3) [0]
-  -s   - skip stream verification
-  -v   - enables verbose mode
-  -bar - emit machine-parseable "PROGRESS done total" lines to stderr,
-               flushed per-line (bytes for precomp, streams for decode)
-  -scan - detect only, no output: prints "SCAN n streams" to stderr
-               and exits. Cheaper than a real precomp pass --
-               skips every codec's actual recompression, just the
-               magic/structural scan that finds candidates. Depth-0 only
-               (streams nested inside another compressed container are
-               not found without doing the real pass).
-               Needs -m<codecs> like a real precomp pass -- without
-               it, nothing is enabled to detect and it reports 0.
-  -df# - set patching threshold to accept streams [5p]
-               l# - patch compression level (1-22) [1]
-  -x#  - extract streams to directory path
-  -dm# - deduplication memory usage limit (#=size) [75p]
-  -db# - decode block size [512mb]
-  -sp# - srep parameters (separate params with ":")
-  -p#  - prefetch cache [0mb]
-  -r#  - reassign streams detected to another codec
-  -f   - full scan (disables early-exit in dedup hash search)
-  -pa  - patch all streams the level search could not reproduce
-  -o   - optimise decode (drop already-verified codec variants)
-  -T#  - process/thread priority (0=idle .. 6=time critical) [3]
+Examples
+  ytool precomp -mzlib+zstd+pja game.pak game.ytp
+  ytool precomp -mpreflate+png -t8 -dd -l9 data.bin data.ytp
+  ytool decode game.ytp game.pak
 
-  -lz4#, -zstd#, -oodle# - specify custom library name
+Codecs (-m, several joined with +)
+  deflate     zlib  preflate  png
+  JPEG        pja  brunsli
+  lz4         lz4  lz4hc  lz4f
+  zstd        zstd
+  lzo         lzo1x  lzo1c  lzo2a
+  lzma        lzma
+  audio       flac  wavpack
+  Oodle       kraken*  mermaid*  selkie*  hydra*  leviathan*  lzna*
+  * library not found next to ytool: that codec does nothing
+  Also plugins (.ini, .dll/.so, programs) from ytool's folder, by name.
+
+Scanning
+  -m<codecs>           codecs to use
+  -d#                  depth: also scan inside unpacked streams [0]
+  -c#                  scanning range (chunk size) [16mb]
+  -r<a>=<b>            process the streams codec a finds with codec b
+  -scan                detect only, write nothing: prints "SCAN n streams"
+
+Speed and memory
+  -t#                  threads (a number, or a share of the CPUs) [50p]
+  -lm#                 low memory mode, 0-3 [0]
+  -p#                  prefetch cache [0mb]
+  -T#                  priority, 0 idle .. 6 time critical [3]
+  -db#                 decode block size [512mb]
+
+Deduplication
+  -dd                  store repeated streams once (in memory)
+  -dd1 .. -dd5         the same with srep, method 1-5 (srep64 next to ytool)
+  -dm#                 deduplication memory limit [75p]
+  -sp<params>          srep parameters, joined with :
+  -f                   full scan: no early exit in the dedup hash search
+
+Output
+  -l#[x][:d#][:o#]     compress the result with fast-lzma2, level 1-10 [0]
+                       x high compression, d dictionary, o overlap
+  -e<program>          compress the result with an external program instead
+  -x<dir>              also write every stream found to dir
+  -X<dir>              write only the streams that could not be processed
+  -o                   optimise decode: drop codec variants already verified
+
+Verification and patching
+  -s                   skip stream verification
+  -df#[:l#]            accept a stream that differs by up to #, as a patch [5p]
+                       l patch compression level 1-22 [1]
+  -pa                  patch every stream the level search could not reproduce
+
+Tuning
+  -cfg<codec>[:key#]   codec settings: zlib st; zstd wl hl cl sl mm;
+                       lz4 x b ac ds af (see the wiki)
+  -b[#][:n#][:s#]      brute: find the lz4/lz4f settings of the streams,
+                       process nothing [5p of the candidates, n5 matches]
+  -lz4<lib>            use that library (also -zstd<lib>, -oodle<lib>)
+  -seed<hex>           srep seed, 64 hex digits, for reproducible -dd1..5
+
+Display
+  -v                   verbose: log each stream
+  -bar                 print "PROGRESS done total" lines on stderr, for programs
+
+Sizes take kb, mb, gb; shares take p (50p = 50%). Colours: set NO_COLOR to
+turn them off. More: https://github.com/YadeWira/ytool/wiki/CLI-Reference
 ```
 
 > **How this differs from xtool 0.9.9's own help.** The `xtool_099_hotifx.7z` binary
@@ -220,30 +273,38 @@ config matching the binary's own filename, rather than from a fixed list in sour
 those names depend entirely on whatever config file (if any) is shipped alongside your
 binary, and can't be enumerated here.
 
-### Undocumented flags (present in source, not printed by `--help`)
+### Flags that were not in the old help
 
-Two flags are parsed by `precomp` but don't appear in its printed usage text:
-
-- **`-e<name>`** — use an external compressor executable (looked up as
-  `<PluginsPath>/<name>`) for the final compression stage instead of the built-in
-  fast-lzma2 (`-l#`). Only activates if the named executable actually exists next to
-  the binary.
-- **`-X<dir>`** — like `-x<dir>` (extract detected streams), but extracts *only*
-  streams that failed to be processed, instead of every detected stream. Recreates
-  xtool's `0.8.5` changelog item — see [Changelog](Changelog).
+The help has listed `-e<program>`, `-X<dir>` and `-seed<hex>` since 2026-11-26. Before, they were
+parsed but not printed: `-e` runs an external compressor (looked up next to the binary) instead
+of fast-lzma2; `-X` is like `-x` but writes only the streams that could not be processed
+(xtool 0.8.5); `-seed` fixes srep's seed so `-dd1`..`-dd5` give the same bytes every run.
 
 ## `decode`
 
 ```
-ytool - open-source recreation of xtool by Razor12911
+ytool 0.9.9 - open-source recreation of xtool, by YadeWira
 
-decode - restores data processed by ytool
+decode - rebuild the original from a .ytp file
 
-Usage:
-  ytool decode input [decode_data] output
+Usage: ytool decode [options] input output
 
-Parameters:
-  t# - number of working threads [Threads/2]
+  Writes back exactly what precomp read. Codecs and settings come from the
+  file: none of precomp's options are needed. input or output can be -.
+
+Examples
+  ytool decode game.ytp game.pak
+  ytool decode -t4 game.ytp - | sha256sum
+
+Options
+  -t#                  threads (a number, or a share of the CPUs) [50p]
+  -T#                  priority, 0 idle .. 6 time critical [3]
+  -dm#                 deduplication memory limit [75p]
+  -p#                  prefetch cache [0mb]
+  -sp<params>          srep parameters, joined with :
+  -e<program>          the external program the file was compressed with
+  -v                   verbose: log each stream
+  -bar                 print "PROGRESS done total" lines on stderr, for programs
 ```
 
 `decode` is **format-polymorphic**: it reads a magic 4-byte value at the start of
@@ -255,7 +316,7 @@ logic.
 ## `generate`
 
 ```
-ytool - open-source recreation of xtool by Razor12911
+ytool 0.9.9 - open-source recreation of xtool, by YadeWira
 
 generate - database generator
 
@@ -276,7 +337,7 @@ codebase was never conclusively identified.
 ## `find`
 
 ```
-ytool - open-source recreation of xtool by Razor12911
+ytool 0.9.9 - open-source recreation of xtool, by YadeWira
 
 find - search for sectors within files
 
@@ -295,7 +356,7 @@ Verified: `find` → `extract` is a real, working, bit-exact chain. See
 ## `erase`
 
 ```
-ytool - open-source recreation of xtool by Razor12911
+ytool 0.9.9 - open-source recreation of xtool, by YadeWira
 
 erase - blank out sectors within files
 
@@ -314,7 +375,7 @@ wasn't independently verified. See [Legacy Toolkit](Legacy-Toolkit).
 ## `replace`
 
 ```
-ytool - open-source recreation of xtool by Razor12911
+ytool 0.9.9 - open-source recreation of xtool, by YadeWira
 
 replace - replace sectors with another within files
 
@@ -334,7 +395,7 @@ this command for anything.
 ## `extract`
 
 ```
-ytool - open-source recreation of xtool by Razor12911
+ytool 0.9.9 - open-source recreation of xtool, by YadeWira
 
 extract - extract sectors from files
 
@@ -348,7 +409,7 @@ No `Parameters:` section — purely positional. Consumes the `decode_data` file 
 ## `execute`
 
 ```
-ytool - open-source recreation of xtool by Razor12911
+ytool 0.9.9 - open-source recreation of xtool, by YadeWira
 
 execute - parallel program execution
 
