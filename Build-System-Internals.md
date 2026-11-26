@@ -20,8 +20,9 @@ one for nothing — so whichever ran first decided the version: the `liblz4.dll`
 in v0.9.8 was built from 1.10.0 while its script said 1.9.4.
 
 Seven dependencies had no pin at all and are now fixed to the commit each was actually
-built from: xxHash, preflate, fast-lzma2, brunsli, packMP2, flac and WavPack. Prefer a SHA
-to a tag — a tag can move.
+built from: xxHash, preflate, fast-lzma2, brunsli, packMP2, flac and WavPack (packMP2, a
+build dependency of packMP3, left the scripts with it in 0.9.9a). Prefer a SHA to a tag —
+a tag can move.
 
 ## Packaging: `contrib/package-release.sh`
 
@@ -143,9 +144,9 @@ one failing doesn't stop the rest. Builds, from real upstream sources cloned int
 `pja` (`libpja.so`: PJA 0.9.14's released library, downloaded rather than built and
 checked against the release's SHA-256, renamed from the release's `pja.so`),
 `preflate` (`libpreflate.so`), `fast-lzma2` (`libfast-lzma2.so`, 1.2.0 from YadeWira/ultra-fast-lzma2), `brunsli`
-(`libbrunsli.so`, needs cmake + vendored brotli static libs), `packmp3`
-(`libpackmp3.so`, patched with `sed` to force C-linkage since upstream only exports
-that for `BUILD_DLL`/Windows builds).
+(`libbrunsli.so`, needs cmake + vendored brotli static libs). Since 0.9.9a it no longer
+builds `libpackmp3.so` (with its packMP2 dependency) or downloads `libpackpng.so`: both
+codecs were removed, and their successors PMPA and PPA join when they are stable.
 
 The documented cross-cutting lesson:
 
@@ -153,7 +154,7 @@ The documented cross-cutting lesson:
 > disparar SIGFPE bajo FPC (que desenmascara las excepciones FPU). El fix vive en el
 > lado Pascal (SetExceptionMask en el \*DLL.pas correspondiente), no aqui."
 
-See [Codec Plugin System](Codec-Plugin-System#gotcha-fpu-exception-masking-pja--packmp3)
+See [Codec Plugin System](Codec-Plugin-System#gotcha-fpu-exception-masking-pja)
 for the actual fix.
 
 ## `build-plugins-windows.sh`
@@ -161,7 +162,7 @@ for the actual fix.
 Cross-compiles the same plugin set to `.dll` via mingw-w64 + cmake. srep is no longer
 built here (see [srep-builds](https://github.com/YadeWira/srep-builds)). PJA is not
 built either: `pja.dll` (`pja-x86.dll` from the x86 script) is PJA 0.9.14's released
-DLL, downloaded and checked against the release's SHA-256, like packPNG. It imports only
+DLL, downloaded and checked against the release's SHA-256. It imports only
 `kernel32`, `oleaut32` and `user32`.
 Sibling of the Linux plugin script — same upstream sources, different toolchain.
 
@@ -177,7 +178,8 @@ upstream source's own export macro is correctly wired for a given `-D` combinati
 a blunt but reliable fix, used everywhere except `fast-lzma2`, which already has its
 own working `-DFL2_DLL_EXPORT=1` macro.
 
-**packMP3-specific trap**: its `pmplib_*` function *bodies* (not just their export
+**packMP3-specific trap** (history: packMP3 was removed in 0.9.9a, and
+`packmp3_dll.dll` is no longer built): its `pmplib_*` function *bodies* (not just their export
 attribute) live inside `#if defined(BUILD_LIB)` in the `.cpp` file itself — without
 `-DBUILD_LIB`, the functions don't compile in at all, silently, with zero warnings.
 `-DBUILD_DLL` alone doesn't fix this either: that branch of the header gives
@@ -187,7 +189,8 @@ the header's `extern "C"` branch.
 
 `jojpeg` and `reflate` were removed in 0.9.9a: no source exists for `jojpeg_dll`, and
 reflate's `RAW2HIF_DLL`/`HIF2RAW_DLL` are closed (see
-[Codec Reference](Codec-Reference#closed--unavailable-codecs)).
+[Codec Reference](Codec-Reference#closed--unavailable-codecs)). `packmp3_dll.dll` and the
+downloaded `packpng.dll` left in the same release, with their codecs.
 
 ### srep Windows port — superseded twice, now back on upstream
 

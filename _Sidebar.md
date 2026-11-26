@@ -23,6 +23,7 @@
 - [Known Issues & Limitations](Known-Issues-and-Limitations)
 - [FAQ](FAQ)
 - [Releases & Downloads](Releases-and-Downloads)
+- [Project Notes](Project-Notes)
 
 **Contributing**
 - [Contributing](Contributing)

@@ -6,7 +6,7 @@ xtool's last open-source snapshot (`0.7.9` / `ES_R54`), migrated from Delphi to 
 Pascal (FPC 3.2.2, `{$mode delphi}`)**, running natively on **Linux and Windows**.
 
 A precompressor scans a file for embedded compressed/encoded streams (zlib, JPEG,
-FLAC/WAV, MP3, LZ4, ...), decompresses them to their raw form, and re-compresses that
+FLAC/WAV, LZ4, ...), decompresses them to their raw form, and re-compresses that
 raw form with a stronger general-purpose compressor. The result is a smaller archive
 than running a plain compressor over the original file, and `decode` reverses the whole
 pipeline back to the exact original bytes.
@@ -22,20 +22,33 @@ pipeline back to the exact original bytes.
 For the quick-start build/usage commands, see the
 [repo README](https://github.com/YadeWira/ytool/blob/fpc-migration/README.md) — this
 wiki goes deeper: full CLI reference, per-codec verification detail, on-disk format
-internals, build-script rationale, and project history.
+internals, build-script rationale, and project history. The longer notes the README
+used to carry (before it was cut short in 0.9.9a) are kept verbatim in
+[Project Notes](Project-Notes).
 
 ## At a glance
 
 | | Linux | Windows |
 |---|---|---|
-| Core codecs (zlib, LZ4, Zstandard, LZO, JPEG, audio, MP3) | ✅ | ✅ |
+| Core codecs (zlib, LZ4, Zstandard, LZO, JPEG/JPEG 2000, WAV) | ✅ | ✅ |
 | Dedup, in-memory (`-dd`) | ✅ | ✅ |
 | Dedup, external (`-dd<N>`, srep) | ✅ | ✅ |
 | Oodle | 🔒 dormant without your own `oo2core`/`oo2ext` | same |
 | TAK | ❌ no open-source encoder exists | same |
 | `jojpeg`, `reflate` | removed in 0.9.9a (no source / closed DLLs) | same |
+| `packpng`, `packmp3` | removed in 0.9.9a (successors PPA / PMPA not stable yet) | same |
 
 Full detail: [Codec Reference](Codec-Reference).
+
+**Coming soon**: [PJA](https://github.com/YadeWira/PJA) (`-mpja`) is the first of a new
+family of recompressors by YadeWira; the others join ytool as each reaches a stable
+release: [PMPA](https://github.com/YadeWira/PMPA) (MPEG audio, successor of
+packMP3/packMP2), [PPA](https://github.com/YadeWira/PPA) (PNG/APNG/MNG/JNG, successor of
+packPNG), [PRA](https://github.com/YadeWira/PRA) (raster: PNM, BMP, TIFF, PSD, HDR;
+successor of packPNM), [PAIA](https://github.com/YadeWira/PAIA) (animated: GIF, WebP,
+FLI/FLC, ANI), [POA](https://github.com/YadeWira/POA) (Ogg: Vorbis, Opus, FLAC, Speex,
+Theora) and [PDA](https://github.com/YadeWira/PDA) (documents: PDF, Office,
+OpenDocument, EPUB, CHM).
 
 ## Wiki map
 
@@ -51,8 +64,9 @@ Full detail: [Codec Reference](Codec-Reference).
   and the [test suite](Testing-and-Regression-Suite).
 - **Project History** — [ytool's relationship to xtool](Relationship-to-xtool), the
   [changelog](Changelog) of what's been recreated, a single
-  [known-issues list](Known-Issues-and-Limitations), an [FAQ](FAQ), and
-  [what's in each release](Releases-and-Downloads).
+  [known-issues list](Known-Issues-and-Limitations), an [FAQ](FAQ),
+  [what's in each release](Releases-and-Downloads), and the old README's
+  [Project Notes](Project-Notes) (archived as it was).
 - **Contributing** — [how to build and test a change](Contributing), and the
   [third-party license table](Licensing-and-Third-Party-Attribution) for every vendored
   dependency.

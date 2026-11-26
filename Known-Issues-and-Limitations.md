@@ -11,6 +11,8 @@ inconsistently.
 | TAK | ❌ Impossible | No open-source **encoder** exists anywhere, only a reverse-engineered decoder (FFmpeg). `decode(precomp(x))==x` requires re-encoding to verify — with nothing to re-encode with, there's no path forward at all, not even a dormant/loader-ready one. |
 | `jojpeg` | Removed in 0.9.9a | No source or binary for the library it would load exists anywhere, so it never loaded. `-mjojpeg` now exits 1 with `Method 'jojpeg' not found`; before, it was accepted and did nothing. Its codec number stays reserved. |
 | `reflate` | Removed in 0.9.9a | Needed `RAW2HIF_DLL.DLL` and `HIF2RAW_DLL.DLL`, which nothing in this repo builds and which have no known public source (xtool 0.9.9 bundles them; they are not redistributable here), so it was always disabled and reported `0 / 0` on streams where `zlib` and `preflate` report `6 / 6`. `-mreflate` now exits 1 with `Method 'reflate' not found`. Its codec number stays reserved. |
+| `packpng` | Removed in 0.9.9a | Successor [PPA](https://github.com/YadeWira/PPA) is not stable yet; it joins when it is. Its module's slot is held by `PrecompReserved`, which does nothing. `-mpackpng` exits 1 (`Method not found`). `-mpng` (zlib + preflate) is unaffected. |
+| `packmp3` | Removed in 0.9.9a | Successor [PMPA](https://github.com/YadeWira/PMPA) (MPEG audio, also replacing packMP2) is not stable yet. ytool has no MP3 codec until then. `-mpackmp3` exits 1. Its codec number stays reserved. |
 
 See [Codec Reference](Codec-Reference#closed--unavailable-codecs) for detail.
 
@@ -97,8 +99,11 @@ Safe in every case (the stream is stored literally, still bit-exact), but worth 
 
 - **`.pmp` files with packJPG streams** (`-mpackjpg`, earlier pre-releases) do not restore:
   packJPG is gone and its codec number is reserved, not mapped to PJA.
-- **PJA gets JPEG only.** PJA also takes JPEG-LS and JPEG 2000, but the scanner does not
-  find those streams yet.
+- **`.pmp` files with packPNG or packMP3 streams** (`-mpackpng`, `-mpackmp3`) do not
+  restore: both codecs are gone and their slots are reserved.
+- **JPEG 2000 codestreams whose last tile-part has `Psot = 0`** are not found by the PJA
+  scanner (no length to follow), unless they sit in a `jp2c` box that gives their size.
+  They stay raw.
 - **Raw LZMA (`-mlzma`) in fast mode from 7-Zip 19 or older** no longer reproduces: the
   LZMA SDK is 26.06, whose fast mode (levels 0–4) differs from 19.00 (30 of 213 cases in
   ytool's parameter grid). Normal mode (levels 5–9) is unchanged.
@@ -160,7 +165,7 @@ export-table parsing) only globs `*.dll` and only understands the PE format — 
 already-compiled `.so` wouldn't be found, and finding it would need a from-scratch ELF
 `.dynsym` parser. This is a separate, narrower mechanism from the two above (a
 convenience auto-loader, not the primary codec-loading path used by
-packpng/wavpack/etc.), with no existing plugin in this repo to test against. Left as a
+pja/wavpack/etc.), with no existing plugin in this repo to test against. Left as a
 permanent limitation pending real demand.
 
 ## Legacy toolkit reliability
@@ -437,8 +442,8 @@ the release notes' 2026-07-18 correction entry.
 `.github/workflows/ci.yml` runs `tests/regression.sh` on every push/PR, on both
 `ubuntu-latest` and `windows-latest`. Windows CI builds `ytool.exe` with FPC only
 (via Lazarus, `choco install lazarus`) — no mingw-w64 cross-compiled plugin DLLs,
-so codecs that need one (pja, brunsli, packmp3, WavPack, FLAC, preflate,
-fast-lzma2, lzo2, packpng) run over 0 streams in that job (trivially reversible,
+so codecs that need one (pja, brunsli, WavPack, FLAC, preflate,
+fast-lzma2, lzo2) run over 0 streams in that job (trivially reversible,
 same graceful-degradation `regression.sh` already accepts when an optional tool
 is missing locally) — real coverage of those needs the manual Windows-VM flow
 (`contrib/build-plugins-windows.sh` + `tests/regression-windows.ps1`). Every

@@ -34,27 +34,20 @@ passed once."
   built into the binary + `preflate_dll.dll`.
 - Verified ✅ Linux, ✅ Windows.
 
-## PNG family (alternative) — packPNG (`packpng`)
+## PNG family (alternative) — packPNG (`packpng`, removed)
 
-- **Library**: [packPNG](https://github.com/YadeWira/packPNG) (same author as `ytool`,
-  sibling project) — preflate + WebP-lossless (`TCIP` backend), a real 2-D image codec
-  applied to the un-filtered pixels, not just deflate re-encoding of the raw `IDAT`
-  bytes the way the classic `-mpng` above does.
-- **Linux**: `libpackpng.so`. **Windows**: `packpng.dll`.
-- Covers PNG, APNG, JNG, and MNG — detected by walking `[length+type+data+crc]`
-  chunks with CRC32 validation to find the exact size of an embedded container inside
-  a larger arbitrary file. PNG/APNG/JNG terminate at `IEND`; MNG terminates at `MEND`
-  instead — MNG's own embedded PNG/JNG sub-images *do* each end in their own `IEND`,
-  but since MNG's chunk layout is flat (no real nesting), the walker just ignores
-  `IEND` entirely in MNG mode and only stops at the container's true `MEND`.
-- **Ratio**: ~45.7% on real-world PNGs vs. the classic `-mpng`'s ~100% (i.e. almost no
-  gain) on the same corpus — the classic codec only re-encodes the already-optimally
-  -compressed deflate stream, while `packpng` models the actual pixels. MNG/JNG/APNG
-  gains vary by content (real-world MNG sample set: ~67-92% of original).
-- Verified ✅ Linux — 16/16 real-world PNGs (packPNG's own benchmark set), 10/10
-  real-world MNG, 13/13 real-world JNG, and 2/2 real-world APNG (animated) from a local
-  file-format sample collection, all bit-exact. ✅ Windows (VM round-trip on a real
-  PNG, bit-exact).
+- **Removed in 0.9.9a.** [packPNG](https://github.com/YadeWira/packPNG) (preflate +
+  WebP-lossless on the un-filtered pixels, for PNG, APNG, JNG and MNG) is no longer part
+  of ytool. Its successor, [PPA](https://github.com/YadeWira/PPA), is not stable yet; it
+  joins ytool when it is.
+- packPNG was a whole codec module (`PrecompPackPNG.pas`), and a module's position in
+  the `Codecs` array is stored in every stream header. So the module was replaced by
+  `precompressor/PrecompReserved.pas`, a module that does nothing (no names, `Init`
+  returns `False`) and only holds the slot, so no later module is renumbered.
+- `imports/PackPNGDLL.pas` is deleted; `packpng.dll` / `libpackpng.so` are no longer
+  downloaded or shipped. `-mpackpng` is now an unknown method (`Method not found`,
+  exit 1). `.pmp` files made with `-mpackpng` do not restore with this build.
+- The classic `-mpng` above (zlib + preflate on a PNG's `IDAT` stream) is unaffected.
 
 ## LZ4 (`lz4`, `lz4hc`, `lz4f`)
 
@@ -149,8 +142,7 @@ passed once."
 - **Library**: [PJA](https://github.com/YadeWira/PJA) (MIT), packJPG's successor by the
   same author. Replaces packJPG since 0.9.9a. ytool uses PJA **0.9.14**'s released
   `libpja` binary, not a local build: `contrib/build-plugins-*.sh` download it from the
-  GitHub release and check it against the SHA-256 in that release's `SHA256SUMS`, as
-  for packPNG.
+  GitHub release and check it against the SHA-256 in that release's `SHA256SUMS`.
 - **Linux**: `libpja.so` (the release's `pja.so`, renamed like the other plugins).
   **Windows**: `pja.dll`, which imports only `kernel32`, `oleaut32` and `user32`.
 - **C API** (`imports/PJADLL.pas`): `pja_compress` / `pja_decompress` / `pja_free`.
@@ -161,13 +153,34 @@ passed once."
 - **Codec number**: `pja` has a new slot (6 in `PrecompMedia`). packJPG's slot (1) is
   kept reserved and empty, so a packJPG stream from an earlier pre-release can never
   reach PJA's decoder. Such `.pmp` files do not restore with this build.
-- **What it takes**: PJA handles JPEG, JPEG-LS and JPEG 2000, but the scanner hands it
-  only JPEG files today (the same JPEG detection packJPG used). JPEG-LS and JPEG 2000
-  streams are not found by the scanner yet.
-- **Measured inside ytool** on 78 real JPEGs (15.5 MB): PJA takes 61 streams and writes
-  76.54% of the input; packJPG 5.0f took 50 and wrote 80.81%; brunsli takes 47 and
-  writes 79.71%. Every round-trip bit-exact.
-- The FPU exception mask is set after the library loads, as for packMP3 — see
+- **What the scanner hands it** (`PjaCandidateSize` in `PrecompMedia`, since 0.9.9a):
+  - **JPEG family** (`PjaJPEGSize`): JPEG, JPEG-LS (`SOF55`), lossless and 12-bit JPEG.
+    It walks the markers by their lengths and, after each `SOS`, the entropy-coded data
+    (JPEG: `FF 00` and the `RST`s are data; JPEG-LS: `FF` followed by a byte under `80`
+    is data), up to the `EOI`. This is the same walk PJA's own filter does. Unlike the
+    old detector it needs no quantization table (JPEG-LS and lossless JPEG have none)
+    and does not stop at the first `FF D9` after the first scan.
+  - **Raw JPEG 2000 codestreams** (`PjaJ2KSize`): `SOC` + `SIZ`, the main header's
+    segments, then one tile-part after another by its `Psot`, up to the `EOC`. A
+    codestream whose last tile-part has `Psot = 0` (runs to the `EOC`) gives no length
+    to follow and is skipped, unless a `jp2c` box gives its size.
+  - **JP2 / JPX / MJ2 / JPM box files** (`PjaJP2Size`): the signature box, then boxes by
+    their length as long as they look like boxes; an `ftyp` box is required. A `jp2c`
+    box with length 0 is measured through its codestream.
+  - Candidates are capped at 256 MiB, PJA's own limit for one file.
+  - A candidate only has to be a plausible cut: `pja_compress` refuses what it does not
+    take and verifies what it does, so a wrong cut only leaves a stream raw.
+  - When `-mpja` is enabled it is tried before brunsli.
+- **Measured inside ytool**:
+  - 76 real JPEG-LS / JPEG 2000 samples (`jls`, `j2k`, `j2c`, `jp2`, `jpx`, `jph`, `jhc`,
+    `mj2`): the scanner finds all 75 that PJA takes; 64 are processed and 11 are left raw
+    because PJA's output is larger than the input (small files). Every round-trip
+    bit-exact. All 76 concatenated with noise: 78 candidates, 66 processed, round-trip
+    bit-exact, identical `.pmp` at `-t1` and `-t4`.
+  - 78 real JPEGs (80 files): PJA takes 69 streams and writes 72.66% of the
+    input (61 and 76.54% with the old JPEG-only detector); packJPG 5.0f took 50 and
+    wrote 80.81%; brunsli takes 47 and writes 79.71%. Every round-trip bit-exact.
+- The FPU exception mask is set after the library loads — see
   [Codec Plugin System](Codec-Plugin-System).
 - **packJPG is gone.** `packjpg_dll.dll` / `libpackjpg.so` are no longer built or
   shipped, `imports/PackJPGDLL.pas` is deleted, and `-mpackjpg` is an unknown method.
@@ -193,35 +206,21 @@ passed once."
   so it's excluded from the build entirely, not just skipped).
 - Verified ✅ Linux, ✅ Windows.
 
-## MP3 (`packmp3`)
+## MP3 (`packmp3`, removed)
 
-- **Library**: [YadeWira/packMP3](https://github.com/YadeWira/packMP3) v2.0a — a
-  successor fork of the original `packjpg/packMP3` v1.0g (same author as packJPG/
-  packPNG). Adds full MP3 family support (was MPEG-1 Layer III only — now MPEG-1/2/
-  2.5, all channel modes, CBR/VBR), intra-file (`-k`) and batch (`-th`) threading,
-  retuned entropy models. Same 4 source files and `pmplib_*` function set the
-  Pascal binding already expects — no API changes.
-- **BREAKING**: the retuned entropy models mean the compressed bitstream itself is
-  not compatible across major versions (upstream's own release notes say so
-  explicitly) — any `.pmp` made with `-mpackmp3` before this migration can no
-  longer be decoded. Accepted given ytool is pre-1.0 (same call as the
-  [omega-srep migration](Known-Issues-and-Limitations)).
-- **Linux**: `libpackmp3.so`. **Windows**: `packmp3_dll.dll`.
-- **Gotcha**: FPC unmasks FPU exceptions by default and packMP3's IMDCT math assumes
-  the masked mode C programs get; fixed via `SetExceptionMask(...)` right after the
-  library loads (`imports/PackMP3DLL.pas`).
-  Also: on Windows, the actual `pmplib_*` function bodies are compiled out entirely
-  unless `-DBUILD_LIB` is passed (they live inside `#if defined(BUILD_LIB)` in the
-  `.cpp`, not just the header) — an easy silent-failure trap if you're compiling by
-  hand instead of using `build-plugins-windows.sh`.
-- **v2.0 vs v2.0a**: the initial `v2.0` tag failed to build (`std::atomic`/
-  `std::thread` used without `#include <atomic>`/`<thread>` anywhere in the tree —
-  a real upstream bug, reproduced with both clang++ and g++14). Already fixed on
-  their `master`; `v2.0a` is that fix, cut as a new tag at our request so this pins
-  to something reproducible instead of a moving branch. The old Linux `sed`
-  C-linkage patch is no longer needed as of `v2.0a` (headers now declare
-  `extern "C"` natively).
-- Verified ✅ Linux, ✅ Windows.
+- **Removed in 0.9.9a.** ytool has no MP3 codec right now. The successor of packMP3 and
+  packMP2, [PMPA](https://github.com/YadeWira/PMPA) (MPEG audio: MP1, MP2, MP3), is not
+  stable yet; it joins ytool when it is.
+- Its codec number (slot 4 in `PrecompMedia`) stays reserved and empty, so no number
+  stored in a container ever means something else. `imports/PackMP3DLL.pas` is deleted;
+  `packmp3_dll.dll` / `libpackmp3.so` and the packMP2 build dependency are gone from the
+  build scripts and the packages. `-mpackmp3` is an unknown method (exit 1), and `.pmp`
+  files made with it do not restore with this build.
+- History: ytool last used [YadeWira/packMP3](https://github.com/YadeWira/packMP3)
+  (pinned at `v3.0f` when it was removed, built with packMP2's header), a successor fork
+  of `packjpg/packMP3` v1.0g (MPEG-1/2/2.5 Layer III, all channel modes, CBR/VBR). Its
+  IMDCT math needed the FPU exception mask set after loading, and on Windows its
+  `pmplib_*` bodies were compiled out unless `-DBUILD_LIB` was passed.
 
 ## FLAC / WAV (`flac`)
 

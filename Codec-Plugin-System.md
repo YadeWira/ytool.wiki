@@ -66,15 +66,15 @@ own), drop it next to the binary under one of the default names, or point
 `-oodle<path>` at it directly, and the codec activates immediately with no rebuild
 required.
 
-## Gotcha: FPU exception masking (PJA / packMP3)
+## Gotcha: FPU exception masking (PJA)
 
 FPC unmasks FPU exceptions by default (unlike a typical C runtime, which masks them).
 packJPG's DCT math and packMP3's IMDCT math both assumed the C-runtime-masked mode —
 without a fix, a completely normal floating-point operation inside either library
-raised `SIGFPE` and crashed the whole process the moment that codec ran. The fix is
-one line, applied right after each library successfully loads
-(`imports/PackMP3DLL.pas`, and `imports/PJADLL.pas` for PJA, which replaced packJPG in
-0.9.9a and whose C core makes the same assumption):
+raised `SIGFPE` and crashed the whole process the moment that codec ran. Both are gone
+since 0.9.9a; PJA, which replaced packJPG, makes the same assumption in its C core. The
+fix is one line, applied right after the library successfully loads
+(`imports/PJADLL.pas`; it was also in the deleted `imports/PackMP3DLL.pas`):
 
 ```pascal
 if DLLLoaded then
@@ -85,3 +85,20 @@ if DLLLoaded then
 This is the single most important gotcha for anyone wiring a new floating-point-heavy
 C/C++ library into `ytool` — see
 [Build System Internals](Build-System-Internals) for where else this pattern applies.
+
+## Removing a codec: the slot stays
+
+Every stream header stores positions, not names: which module in the `Codecs` array
+(`TStreamHeader.Codec`) and, in the stream's option bits, which of that module's
+methods. Taking
+an entry out would renumber everything after it, so an old `.pmp` would hand its streams
+to the wrong codec. Removed codecs therefore keep their place:
+
+- **A method inside a module** keeps an empty entry in that module's name list:
+  `PrecompMedia` keeps slots 1 (`packjpg`), 3 (`jojpeg`) and 4 (`packmp3`) empty, and
+  `PrecompZLib` keeps slot 1 (`reflate`).
+- **A whole module** is replaced by `precompressor/PrecompReserved.pas`, a module that
+  does nothing: no names, so no `-m` method reaches it, and `Init` returns `False`, so
+  nothing scans with it. It holds the place of `PrecompPackPNG`, removed in 0.9.9a.
+
+A removed method's name is then an unknown method (`Method '...' not found`, exit 1).

@@ -12,7 +12,8 @@ checks *engagement* — see [below](#engagement-assertions).
 ## Synthetic corpus: `gen_corpus.py`
 
 Deterministic (fixed seed, xorshift64 PRNG — same corpus every run) generator
-producing 16 files, each targeting a specific code path:
+producing 15 files always and up to 9 more when an optional tool is present, each
+targeting a specific code path:
 
 | File | Targets |
 |---|---|
@@ -25,14 +26,16 @@ producing 16 files, each targeting a specific code path:
 | `21_zlib_many.bin` | 200 small zlib streams — stresses the scanner/counter |
 | `22_raw_deflate.bin` | Raw deflate (no zlib header) interleaved with noise |
 | `23_dup_streams.bin` | 30 distinct zlib streams × 3 identical copies each — exercises `-dd` deduplication |
+| `24_zlib_mixed.bin` | Eight zlib streams at mixed levels, window sizes and strategies — some reproduce and some do not, which tells `-X` (final failures only) apart from "any failed attempt" |
 | `30_over_chunk_20m.bin` | ~20MB of zlib streams, deliberately crosses the 16MB chunk boundary |
 | `60_wav_pcm.bin` | Synthetic RIFF/WAV PCM — exercises the FLAC/WavPack lossless audio codecs |
 | `61_png_min.bin` | PNG container, pixel data is pure noise — exercises the classic `-mpng` (deflate re-encode, doesn't care about pixel structure) |
-| `62_png_photo.bin` | PNG container with a real gradient (spatial correlation) — exercises `-mpackpng` (WebP-lossless) for real; noise like `61_png_min.bin` would always lose to literal and give hollow coverage |
+| `62_png_photo.bin` | PNG container with a real gradient (spatial correlation) — written for packPNG (WebP-lossless), removed in 0.9.9a; still covered by `-mpng` |
 | `63_lzma_alone.bin` | Raw LZMA1 in the unknown-size / end-marker form `xz --format=lzma` actually writes |
+| `64_jpeg2000.bin` *(optional)* | A lossless JP2 file and a lossy raw J2K codestream between noise — exercises `-mpja`'s JPEG 2000 detection (the JP2 box walk and the J2K tile-part walk); needs Pillow built with OpenJPEG |
 | `70_lz4f.bin` *(optional)* | Real LZ4 frame, no checksum — needs the python `lz4` module |
 | `71_jpeg_min.bin` *(optional)* | Real baseline JPEG — needs Pillow |
-| `72_mp3_min.bin` *(optional)* | Real CBR MP3 with LAME tag — needs the `lame` CLI |
+| `72_mp3_min.bin` *(optional)* | Real CBR MP3 with LAME tag — needs the `lame` CLI. Kept in the corpus, but with no codec expectation since packMP3 was removed in 0.9.9a (ytool has no MP3 codec until PMPA is stable) |
 | `73_lz4f_crc.bin` *(optional)* | LZ4 frame **with** a content checksum, 4 MB blocks — what the `lz4` CLI writes |
 | `74_lz4f_64k.bin` *(optional)* | Checksummed frame with **64 KB** blocks at level 9 — the case the destination bound was 4 bytes short for |
 | `75_lz4f_fast.bin` *(optional)* | Frame at the CLI's default **fast** level — unreachable while the level search started at 2 |
@@ -68,14 +71,14 @@ regression run.
 
 ## `regression.sh`
 
-**`METHODS`** — 20 method strings tested against **every** corpus file:
+**`METHODS`** — 19 method strings tested against **every** corpus file:
 
 ```
 ""  "-mzlib"  "-mzlib+zstd"  "-mzlib -dd"  "-mzlib -dd1"
 "-mzlib -r zstd"  "-mzlib -r xor"  "-mzlib -r aes"  "-mzlib -r rc4"
 "-mlzo1x"  "-mwavpack"  "-mflac"
-"-mpng"  "-mpackpng"  "-mpreflate"
-"-mlz4f"  "-mzstd"  "-mpja"  "-mbrunsli"  "-mpackmp3"  "-mlzma"
+"-mpng"  "-mpreflate"
+"-mlz4f"  "-mzstd"  "-mpja"  "-mbrunsli"  "-mlzma"
 ```
 
 `-mzstd` was absent until recently — the codec existed and the suite never named it, so
@@ -83,7 +86,8 @@ nothing noticed it stop working. `-mreflate` was taken out of the list first (it
 closed DLLs that are not built here, so it reported `0 / 0` everywhere and added cases that
 exercised nothing), and the codec itself was removed in 0.9.9a (see
 [Codec Reference](Codec-Reference)). `-mpja` replaced `-mpackjpg` in 0.9.9a, when PJA
-replaced packJPG.
+replaced packJPG; `-mpackpng` and `-mpackmp3` left the list in the same release, with
+their codecs.
 
 (`-dd` exercises in-memory dedup; `-dd1` exercises an external `srep64`
 (not included) — falls back silently to in-memory dedup if the binary isn't present,
@@ -91,14 +95,15 @@ still reversible either way; `-r zstd`/`-r xor`/`-r aes`/`-r rc4` exercise the
 reassign mechanism — the only way to exercise `PrecompCrypto.pas` at all, since its
 own `Scan1` is a no-op.)
 
-**Baseline combination count**: 16 corpus files × 20 methods = **320 round-trips**.
+**Baseline combination count**: the 15 always-generated corpus files × 19 methods =
+**285 round-trips**; each optional file that gets generated adds 19 more (all 9: 456).
 
 If `gcc` + `liblzo2` are available, the script additionally compiles `tests/lzo_gen.c`
-on the fly to synthesize a 17th corpus file, `50_lzo1x.bin` — a real, detectable
+on the fly to synthesize one more corpus file, `50_lzo1x.bin` — a real, detectable
 `lzo1x` stream (the codec had no dedicated test coverage before this was added) — for
-**+20 more (340 total)**. Under `FULL=1`, an 18th file — a 300MB slice of
+**+19 more**. Under `FULL=1`, one more file — a 300MB slice of
 `test-files2.tar` (a large, gitignored real-world sample tarball, not committed) — adds
-**+20 more (360 total)**.
+**+19 more**.
 
 ## Engagement assertions
 
@@ -108,7 +113,9 @@ procesados) ***` and fails. They are minimums, not equalities: a codec bump can
 legitimately change how many streams are detected, and an exact threshold would break on
 an improvement instead of a regression. **`STAGE_EXPECT`** does the same for pipeline
 stages (`-mzlib -dd1` must show three `>>` stages, not collapse to one). The JPEG entries
-are `71_jpeg_min.bin|-mpja|1` and `71_jpeg_min.bin|-mbrunsli|1`.
+are `71_jpeg_min.bin|-mpja|1`, `71_jpeg_min.bin|-mbrunsli|1` and, for JPEG 2000,
+`64_jpeg2000.bin|-mpja|2`. The `62_png_photo.bin|-mpackpng|1` and
+`72_mp3_min.bin|-mpackmp3|1` entries went with their codecs in 0.9.9a.
 
 `ALLOW_MISSING_CODECS=1` disables the codec assertion and prints a warning saying so. CI
 sets it, because CI does not build the plugin libraries; the release script does not,
@@ -136,7 +143,8 @@ deserves suspicion, because that is exactly what a broken codec looks like.
   not executable.
 - **`FULL=1`** — additionally include the 300MB real-world slice described above.
 - **Default** (neither set) — rebuilds native objects + the FPC binary, then runs only
-  the synthetic corpus (320–340 combinations depending on `lzo_gen.c` availability).
+  the synthetic corpus (285 combinations plus 19 per optional file and for
+  `50_lzo1x.bin`, depending on which tools the machine has).
 
 ## Running it
 

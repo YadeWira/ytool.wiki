@@ -181,6 +181,40 @@ Also in 0.9.9a:
   1, `PrecompMedia` 3). `-mreflate`/`-mjojpeg` now exit 1 with `Method '...' not found`
   instead of silently doing nothing. `imports/ReflateDLL.pas` and `imports/JoJpegDLL.pas`
   deleted.
+- **packPNG (`-mpackpng`) removed.** Its successor [PPA](https://github.com/YadeWira/PPA)
+  is not stable yet; it joins when it is. packPNG was a whole codec module
+  (`PrecompPackPNG.pas`), and a module's position in the `Codecs` array is stored in every
+  stream header, so it was replaced by `precompressor/PrecompReserved.pas`, a module that
+  does nothing (no names, `Init` returns False) and holds the slot so no later module is
+  renumbered. `imports/PackPNGDLL.pas` deleted; `packpng.dll` / `libpackpng.so` are no
+  longer downloaded or shipped. `-mpackpng` is an unknown method (exit 1). `-mpng`
+  (zlib + preflate on PNG) is unaffected.
+- **packMP3 (`-mpackmp3`) removed.** Its successor [PMPA](https://github.com/YadeWira/PMPA)
+  (MPEG audio, also replacing packMP2) is not stable yet; ytool has no MP3 codec until
+  then. Slot 4 in `PrecompMedia` stays reserved and empty. `imports/PackMP3DLL.pas`
+  deleted; `packmp3_dll.dll` / `libpackmp3.so` and the packMP2 build dependency are gone
+  from the build scripts and the packages. `72_mp3_min.bin` stays in the regression
+  corpus with no codec expectation.
+- **PJA detection widened** (`PjaCandidateSize` / `PjaJPEGSize` / `PjaJ2KSize` /
+  `PjaJP2Size` in `PrecompMedia`). The scanner now hands PJA the JPEG family including
+  JPEG-LS (`SOF55`) and lossless/12-bit JPEG (markers and entropy-coded data walked up to
+  the `EOI`, the same walk PJA's own filter does; no `DQT` required, no stop at the first
+  `FF D9` after the first scan); raw JPEG 2000 codestreams (`SOC`+`SIZ`, main header,
+  tile-parts by `Psot` up to `EOC`; a last tile-part with `Psot` = 0 is skipped unless a
+  `jp2c` box gives the size); and JP2/JPX/MJ2/JPM box files (signature box, boxes by
+  length, `ftyp` required, a 0-length `jp2c` measured through its codestream).
+  Candidates are capped at 256 MiB, PJA's limit; `pja_compress` verifies, so a wrong cut
+  only leaves a stream raw. With `-mpja` enabled it is tried before brunsli. On 76 real
+  JPEG-LS / JPEG 2000 samples (`jls`, `j2k`, `j2c`, `jp2`, `jpx`, `jph`, `jhc`, `mj2`) the
+  scanner finds all 75 that PJA takes: 64 processed, 11 left raw because PJA's output is
+  larger (small files), all bit-exact. All 76 concatenated with noise: 78 candidates, 66
+  processed, bit-exact, identical `.pmp` at `-t1` and `-t4`. On the 78 real JPEGs (80
+  files) PJA now takes 69 streams and writes 72.66% of the input (was 61 and 76.54%). New
+  regression case `64_jpeg2000.bin` (a lossless JP2 and a lossy J2K between noise, made
+  with Pillow + OpenJPEG; optional), expected `64_jpeg2000.bin|-mpja|2`.
+- **README cut from 495 to 114 lines.** The old README is archived verbatim as the wiki
+  page [Project Notes](Project-Notes). The release-note READMEs inside the packages
+  (`contrib/release-notes/*.txt`) were rewritten short as well.
 - **`-mlz4` / `-mlz4hc` were not broken**: they need the block size, as in xtool
   (`-mlz4:s64kb`); without `s` they report `0 / 0`. On six 64 KB raw blocks with `s64kb`:
   4 found, `-mlz4` processes 3, `-mlz4hc` 1, all bit-exact.

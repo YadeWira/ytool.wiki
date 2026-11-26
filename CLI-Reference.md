@@ -39,7 +39,7 @@ Launch program with command to see its usage
 `analyze [-full] input` — **exclusive to `ytool`, no equivalent in xtool.** Tries
 every codec with its own independent stream detection (`zlib`, `preflate`,
 `lz4`, `lz4hc`, `lz4f`, `lzo1x`, `lzo2a`, `lzo1c`, `zstd`, `flac`, `wavpack`,
-`pja`, `brunsli`, `packmp3`, `packpng`, `png`) against the input file with a
+`pja`, `brunsli`, `png`) against the input file with a
 **real compression pass each** (not just signature detection), reports the resulting
 size and ratio per codec, and recommends a `-m` combination for `precomp`. Excludes
 codecs that only activate via `-r` reassign (`xor`/`aes`/`rc4`, since `PrecompCrypto`'s
@@ -197,15 +197,19 @@ Parameters:
 ### Full static `-m` codec/method name list
 
 ```
-zlib, preflate, png, packpng,
+zlib, preflate, png,
 lz4, lz4hc, lz4f,
 lzo1x, lzo2a, lzo1c,
 zstd, lzma,
-flac, pja, brunsli, packmp3, wavpack,
+flac, pja, brunsli, wavpack,
 lzna, kraken, mermaid, selkie, hydra, leviathan,
 xor, aes, rc4,
 none
 ```
+
+Removed in 0.9.9a, and now unknown methods (`Method '...' not found`, exit 1):
+`reflate`, `packjpg` (replaced by `pja`), `jojpeg`, `packpng` and `packmp3`. See
+[Codec Reference](Codec-Reference).
 
 A few codec units (`PrecompINI`, `PrecompINIEx`, `PrecompSearch`, `PrecompDLL`,
 `PrecompEXE`) register their names **dynamically at runtime** from an external `.ini`
