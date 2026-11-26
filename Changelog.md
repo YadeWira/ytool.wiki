@@ -140,7 +140,7 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
-## November 2026 — toward 0.9.9b
+## November 2026 — 0.9.9b
 
 - **On Linux ytool ran on one thread unless given `-t`.** FPC 3.2.2's `CPUCount` returns 1 on
   Linux (it is not implemented there), so the default `-t50p` was one thread on any machine.
@@ -191,6 +191,50 @@ follows was found by asserting engagement instead.
   prints a warning.
 - Checked on Linux and on real Windows 10 (a directory with spaces), with srep 3.95; the suite
   has a fake srep that fails and must make precomp fail.
+
+### Linux x86, and 32-bit equal to 64-bit
+
+- **Linux x86 (i386) build and package**: `contrib/build-linux-x86.sh`, with the official FPC
+  3.2.2 for i386-linux (distributions ship only their native compiler) and `gcc -m32`. FPC
+  3.2.2's i386 startup code still names `__libc_csu_init`/`__libc_csu_fini`, which glibc 2.34
+  removed; empty ones are linked in (glibc ignores them). `ARCH=x86` in
+  `build-native-linux.sh` and `build-plugins-linux.sh`; `package-release.sh --x86`.
+- **XXH3's state is 64-byte aligned** now. The decode-side stream check kept it in a dynamic
+  array; FPC's heap aligns 16 on x86-64 but 8 on i386, and `XXH3_128bits_reset` crashed there.
+- **lz4 fast mode: 32-bit writes what 64-bit writes.** `lz4.c` picks its match finder's hash
+  by register size (`LZ4_hash5` on 64-bit, `LZ4_hash4` on 32-bit), so a `.ytp` made on x64
+  with a fast-mode lz4 stream did not decode on x86. The 32-bit `liblz4` (`.so` and `.dll`)
+  is built from a copy with a 64-bit `reg_t`, as lz4 does for x32 (`lz4_lib32` in
+  `contrib/pin-repo.sh`). Measured equal to x86-64 on 39 settings × 8 inputs; every
+  CODEC_EXPECT pair decodes x64 → x86 and x86 → x64, on Linux and on Windows. A 0.9.9a `.ytp`
+  made on x86 holding such a stream does not decode with 0.9.9b (it held the 32-bit bytes).
+- **`-mlzma` on Linux i386**: the LZMA SDK bindings said `cdecl` only for Win32, and FPC's
+  default on Linux i386 is its own register convention; Scan1 crashed.
+- Other i386 details: the 64-bit compare-and-swap is `lock cmpxchg8b` off Windows (there is no
+  kernel32), `sources/lz4.pas` counts matches without Win32 asm, mORMot's SHA512 is the Pascal
+  one.
+
+### Two runs in one folder
+
+Every temporary file in the current folder had a fixed name: `ytool-dd.tmp` (`-dd`'s copy of
+the output), `ytool-vm.tmp` (decode's dedup cache, which also deleted an existing one first)
+and `datastore.tmp` (find/erase/replace/generate). Two precomps with `-dd` in one folder wrote
+into each other's file and the `.ytp` did not decode; it showed up running two suites at once,
+and XTP2's literal check is what caught it. Each name now carries the process ID; the suite
+runs two precomp/decode `-dd` at once in one folder.
+
+### Command line
+
+- `-dd<n>` is validated before looking for srep: without srep, `-dd9` was accepted and fell
+  back to `-dd`, and `-dd12` was read as `-dd1` (only the first digit was read). Its warnings
+  are in English.
+- `-x<dir>`/`-X<dir>` did nothing, silently, when the folder did not exist, and `extract`
+  wrote into the parent folder; both create the folder now.
+- The help of `generate`, `find`, `extract`, `erase`, `replace` and `execute` in the new
+  format, with examples that were run (`generate`'s database, saved as `<name>.xtl` next to
+  ytool, becomes `-m<name>`).
+- `tests/smoke-windows.cmd`: the suite's CODEC_EXPECT check for Windows (batch, so it runs on
+  Windows 7): 21 of 21 on Windows 10 and 7, x64 and x86.
 
 ## November 2026 — 0.9.9a, a new baseline for libraries
 

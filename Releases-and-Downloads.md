@@ -2,33 +2,41 @@
 
 All releases are on the [GitHub Releases page](https://github.com/YadeWira/ytool/releases).
 
-## Current release: `v0.9.9a`
+## Current release: `v0.9.9b`
 
-Published 2026-11-26 as a regular release (`v0.9.7` and `v0.9.8` were pre-releases), from
-commit `7553e02`. The first release measured against xtool 0.9.9; what it brings:
-[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9a) and the
+Published 2026-11-26 from commit `797d081` (the binaries were built from `aa32bd3`; the commit
+after it changes only a test and a release script). What it brings:
+[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9b) and the
 [Changelog](Changelog).
 
-- **`ytool-linux-x64.tar.gz`**: `ytool` and the codec libraries it loads (`libpja.so`,
-  `libbrunsli.so`, `libpreflate.so`, `liblz4.so` 1.11.1, `libzstd.so` 1.6.0,
-  `libfast-lzma2.so`). zlib, LZO, FLAC and WavPack come from the system.
+- **`ytool-linux-x64.tar.gz`** and, new, **`ytool-linux-x86.tar.gz`**: `ytool` and the codec
+  libraries it loads (`libpja.so`, `libbrunsli.so`, `libpreflate.so`, `liblz4.so` 1.11.1,
+  `libzstd.so` 1.6.0, `libfast-lzma2.so`). zlib (needed to start), LZO, FLAC and WavPack come
+  from the system; on x86 they must be the 32-bit ones (`lib32z1` on a 64-bit Debian/Ubuntu).
 - **`ytool-windows-x64.zip`** and **`ytool-windows-x86.zip`**: `ytool.exe` and every codec
   DLL (zlib 1.4, LZO, PJA, brunsli, preflate, lz4, zstd, FLAC, WavPack, fast-lzma2). Windows
   7 or later. The DLLs import only system DLLs (checked by `contrib/package-release.sh`).
-- **Not included**: srep (`-dd1`..`-dd5` use it if it is next to ytool; builds at
-  [srep-builds](https://github.com/YadeWira/srep-builds)) and Oodle (proprietary).
+- **Not included**: srep (`-dd1`..`-dd5`; builds at
+  [srep-builds](https://github.com/YadeWira/srep-builds)), OSREP (`-ddo`, preview; releases at
+  [omega-srep](https://github.com/YadeWira/omega-srep/releases)) and Oodle (proprietary).
 
-**Not compatible with earlier releases' files**: a `.ytp` (formerly `.pmp`) made by
-`v0.9.7` or `v0.9.8` is not promised to decode with `v0.9.9a`. See
+**Files**: 0.9.9b writes `XTP2` (literal data checked) and reads 0.9.9a's `XTP1`. One
+exception: a 0.9.9a `.ytp` made on x86 holding an lz4 fast-mode stream (x86 lz4 now writes
+the 64-bit bytes). Files from `v0.9.7`/`v0.9.8` are not promised to decode. See
 [Precomp File Format](Precomp-File-Format).
 
-How it was checked before publishing: the full regression suite in strict mode (501/501,
-every codec required to process streams), a smoke test of the extracted Linux package that
-compares each codec's output with a literal store, and on real Windows 10 and Windows 7 (x64
-and x86) the same files gave the same `Streams:` counts and byte-identical `.ytp` files as
-Linux, each decoding the others'. The one exception is documented: on x86, an lz4 fast-mode
-frame written by a 64-bit lz4 is stored as it is, and a 64-bit `.ytp` holding one does not
-decode there (exit 1, never wrong data).
+How it was checked before publishing: the full regression suite in strict mode on Linux x64
+(508/508, every codec required to process streams) and on Linux x86 (507/507, every codec
+processing streams); every codec's `.ytp` decoding across arches (x64 → x86 and x86 → x64);
+a smoke test of each extracted Linux package comparing each codec's output with a literal
+store; and `tests/smoke-windows.cmd` on real Windows 10 and Windows 7, x64 and x86: 21 of 21
+on each, with the same cross-arch decode on Windows 10.
+
+### Previous: `v0.9.9a`
+
+Published 2026-11-26 from commit `7553e02`, the first release measured against xtool 0.9.9:
+[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9a). Its one documented
+exception, an lz4 fast-mode frame from a 64-bit lz4 not reproduced on x86, is fixed in 0.9.9b.
 
 ### Verification
 
