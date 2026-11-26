@@ -169,6 +169,12 @@ follows was found by asserting engagement instead.
   task freed waited the full 100 ms, one after another: `-t32` on a 6 KB file took 3.6 s, now
   0.3 s. `TTask.Destroy` now waits for the thread to finish before freeing it.
 
+- **`-ddo` / `-osp` (preview)**: OSREP (omega-srep, MIT) as the external deduplicator, its
+  `-m6` by default (frozen format v7). Same handling as srep: exit code read, its message
+  shown, own temporary directory, recorded in the container. With osrep 0.0.17 or later
+  ytool passes `--temp=`, so streams through a pipe spill to a file instead of memory; with
+  0.0.16 it warns. See [CLI Reference](CLI-Reference).
+
 ### srep
 
 - **srep's exit code is read.** A failed srep left a broken `.ytp` and exit 0; precomp now

@@ -209,6 +209,28 @@ turn them off. More: https://github.com/YadeWira/ytool/wiki/CLI-Reference
   platforms). `-dd<N>` (e.g. `-dd1`) instead uses an external `srep64`/`srep.exe`
   (not included; see [srep-builds](https://github.com/YadeWira/srep-builds)) if present next to the binary — falls back silently to in-memory dedup
   if it isn't (never a hard failure).
+- **`-ddo`, `-osp<params>`** (0.9.9b, preview) — [OSREP](https://github.com/YadeWira/omega-srep)
+  (omega-srep, MIT) as the external deduplicator instead of srep. ytool runs
+  `osrep [-osp params] [--seed=0x…] -t<N> <file> -` to encode and `osrep -d - -` to decode,
+  in the same per-run temporary directory as srep, and fails with osrep's `OSREP: …` line when
+  it exits non-zero (2 command line, 3 I/O, 4 bad data). The container records `-ddo`
+  (`StoreDD` = 16), so decode needs no option, and asks for `osrep` by name when it is
+  missing. Without `-osp` osrep uses its default `-m6` (format v7, `-l512 --align=16`), which
+  its author recommends in front of lzma2/zstd and which is frozen since 0.0.15: later
+  versions, 1.0 included, read it. `-osp` passes each `:`-separated value with a `-` in
+  front (`-ospm3:l64` → `-m3 -l64`, `-osp-align=1` → `--align=1`). `-seed<hex>` becomes
+  `--seed=0x<first 16 hex digits>`.
+  Binary: the release asset renamed `osrep` / `osrep.exe`, next to ytool: **0.0.17 or later**
+  (`OSREP 0.0.17 (2026-11-26)`; sha256 of linux-x86_64 `d3c72db5…78b7`, linux-x86
+  `fded491b…1c82`, windows-x86_64 `21c29b09…db2f`, windows-x86 `b7311dc3…6074`; the full
+  list is in the release's `SHA256SUMS`). ytool reads `osrep --version` once: from 0.0.17 it
+  passes `--temp=<its per-run directory>`, and osrep keeps at most 32 MiB of what comes
+  through a pipe in memory and the rest in a file it deletes (also when killed). With 0.0.16
+  ytool warns: it holds the whole stream in memory (decode: the size of the deduplicated
+  stream plus 12–62 MB; on 32-bit Windows more than ~1.5 GB fails). Both write the same
+  bytes.
+  Measured on 48 MB with duplicates: `-m6` 9.08 MB in 0.47 s and 92 MB of memory, against
+  srep 3.95 `-m3f` 9.25 MB, 0.39 s and 545 MB; osrep decodes with 29 MB.
 - **`-l#`** — the *final-stage* compressor (fast-lzma2), applied on top of whatever
   `-m` already precompressed. `-l0` (the default) disables it.
 - **`-r#`** — `-rA=B` (entries separated by `;`, as in 0.9.9: `-rzstd=zstd;ue3=lz4hc`):
