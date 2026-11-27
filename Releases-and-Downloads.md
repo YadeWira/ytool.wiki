@@ -2,7 +2,15 @@
 
 All releases are on the [GitHub Releases page](https://github.com/YadeWira/ytool/releases).
 
-## Current release: `v0.9.9e`
+## Current release: `v0.9.9f`
+
+Published 2026-11-27 from commit `21d0660`:
+[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9f), [Changelog](Changelog).
+
+zlib, lz4, libdeflate, lzlib and OSREP built into ytool; no system codec library on Linux (LZO, FLAC
+and WavPack pinned and shipped); safer folder decoding. Files from 0.9.9a-e decode.
+
+### `v0.9.9e`
 
 Published 2026-11-27 from commit `423285e`:
 [release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9e), [Changelog](Changelog).

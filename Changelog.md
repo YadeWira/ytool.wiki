@@ -140,6 +140,30 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
+## November 2026 — 0.9.9f
+
+Same `.ytp` format. First step of 1.0.0's "decode with only the binary" (`docs/ROADMAP-1.0.0.md`).
+
+### Libraries
+- **Built in** (`contrib/StaticLibs/`, `contrib/build-native-*.sh`): zlib 1.4 (deflate and inflate; FPC's
+  `ZLib` unit, a binding to the system libz, is gone, and with it the libz.so.1 / zlib1.dll start-up
+  dependency), lz4 1.11.1 (the objects ytool already linked), libdeflate 1.26, lzlib 1.16. Same
+  versions as the libraries they replace; `.ytp` bytes identical to 0.9.9e's and across platforms.
+- **OSREP 0.0.19 built in**: its embeddable Pascal unit (`contrib/osrep/`, `contrib/fetch-osrep-unit.sh`)
+  registered as the in-process `osrep` (`imports/OsrepLib.pas`); `-ddo` needs no program.
+- **Linux no longer uses system codec libraries**: LZO 2.10, FLAC and WavPack are built from pinned
+  sources (LZO's tarball now SHA-256 checked) and shipped. LZO stays a separate library: GPL-2.0.
+- Windows/FPC lessons: FPC's internal linker misreads COFF objects merged with `ld -r` (they are linked
+  one by one); x64 objects need `-mcmodel=small` (no `.rdata$.refptr`); untyped externals need `cdecl`
+  for i386-win32's underscore; the 32-bit lz4 needs `___ctzdi2` (WinLibcShim).
+- `decode` names a missing codec library before it starts, and in the error.
+
+### Fixes
+- x86: the built-in lz4 lacked 0.9.9b's 64-bit-reg_t patch (fast mode); applied, and a fast-mode
+  reference file from every release guards it.
+- Folders: `\` separators accepted (Windows-made folders rebuild on Linux); absolute and `..` names
+  refused; damaged folder data fails with a message (an access violation before); empty input folder.
+
 ## November 2026 — 0.9.9e
 
 Same `.ytp` format.
