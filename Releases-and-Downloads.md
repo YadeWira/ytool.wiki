@@ -2,13 +2,18 @@
 
 All releases are on the [GitHub Releases page](https://github.com/YadeWira/ytool/releases).
 
-## Current release: `v0.9.9d`
+## Current release: `v0.9.9e`
 
-Published 2026-11-27 from commit `6573ef2`:
-[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9d), [Changelog](Changelog).
+Published 2026-11-27 from commit `423285e`:
+[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9e), [Changelog](Changelog).
 
-A bug-fix release: damaged `.ytp` files now always fail with a message (found by fuzzing the
-decoder). Four packages as in 0.9.9c (Linux x64/x86, Windows x64/x86, Windows 7 or later) with
+The command line says what is wrong (unknown commands, missing files, misplaced or unknown
+options), and 84 reference `.ytp` files from the published 0.9.9a–d are decoded by every build.
+
+### `v0.9.9d`
+
+Published 2026-11-27 from commit `6573ef2`: damaged `.ytp` files always fail with a message (found
+by fuzzing the decoder). [Release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9d). Four packages as in 0.9.9c (Linux x64/x86, Windows x64/x86, Windows 7 or later) with
 `libdeflate` 1.26, `lzlib` 1.16 and **OSREP 0.0.18**. Not included: srep (program or library,
 `libsrep.so`/`srep.dll`, from [srep-builds](https://github.com/YadeWira/srep-builds) 3.98; the
 library is used first) and Oodle. Files from 0.9.9b and 0.9.9c decode.

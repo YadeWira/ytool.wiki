@@ -118,15 +118,12 @@ Safe in every case (the stream is stored literally, still bit-exact), but worth 
 - **lz4 1.10 output at `-1` and `-12`** no longer reproduces (lz4 is 1.11.1); see
   [Codec Reference](Codec-Reference#lz4-lz4-lz4hc-lz4f).
 
-## Windows x86 cannot decode some 64-bit `.ytp` files (lz4 fast mode)
+## ~~Windows x86 cannot decode some 64-bit `.ytp` files (lz4 fast mode)~~ Fixed in 0.9.9b
 
-lz4 picks its fast-mode hash by word size (`lz4.c`, `sizeof(reg_t)==8`), so a fast-mode
-frame with linked blocks written by a 64-bit lz4 cannot be reproduced on 32-bit. Encoding
-on x86 stores such a stream literally (bit-exact, just bigger). Decoding on x86 a `.ytp`
-made on 64-bit (Linux or Windows x64) that holds such a stream fails: `Error in the method
-'lz4f'`, exit 1, nothing written; it never produces wrong data. Measured on real Windows
-10 x86 with `75_lz4f_fast.bin` (2026-11-25). Use x64 on both sides to move archives
-between machines.
+lz4 picked its fast-mode hash by word size, so 32-bit could not reproduce a 64-bit fast-mode frame.
+Since 0.9.9b the 32-bit builds use the 64-bit hash (commit `aa32bd3`): x86 and x64 write and
+restore the same bytes. Checked again in 0.9.9e: the 84 reference files (made on Linux x64)
+decode on Linux x86 and Windows x86.
 
 ## gdeflate removed
 

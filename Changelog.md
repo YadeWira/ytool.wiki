@@ -140,6 +140,37 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
+## November 2026 — 0.9.9e
+
+Same `.ytp` format.
+
+### Command line
+Found after `ytool analyce file` (a typo) printed the banner and exited 0:
+- Unknown command: `Unknown command: X (did you mean Y?)` (edit distance up to 2), the command list,
+  exit 1.
+- Arguments were classified by "does the file exist": a missing input became an option, so
+  `precomp nofile.bin out` read stdin and exited 0. An option now starts with `-`; a missing
+  input is `input not found` (`GetInStream` no longer opens it as an empty folder listing).
+- Options after the files were dropped; read anywhere now except for `decode`/`execute`
+  (trailing arguments can be an external program's; `decode` reports extra ones).
+- `-r zstd` (value apart) dropped the value: an error naming `-rzstd`. The suite's
+  `-r zstd/xor/aes/rc4` cases had never reassigned anything; fixed to `-rzstd` etc.
+- Unknown options warn (first letter after the dash, as the prefix parser matches);
+  `analyze -m` with an unknown codec fails.
+- No output: a note that the result is discarded. `-v`/`-V`/`version` = `--version`.
+- `-mzzz` took 3.3 s to fail on 32 cores: `TTask.Destroy` of a task never started fell into
+  FPC's `TThread.WaitFor`, which polls `CheckSynchronize(100)`; such tasks are now started with
+  the status already terminated. `Encode` no longer flushes an unset `LOutput` when `EncInit` fails.
+
+### Reference files
+`tests/golden/<version>/`: `.ytp` made by the published 0.9.9a–d binaries (`tests/golden/make.sh`),
+with their originals; `tests/regression.sh` decodes all 84 on every build. Same on Windows.
+
+### Plan
+`docs/ROADMAP-1.0.0.md`: 1.0.0 freezes a new format that keeps reading 0.9.9x files, with
+zpaq-std, folders, a decoder with every library built in, OSREP built in, and plugin identity
+recorded in the file.
+
 ## November 2026 — 0.9.9d
 
 A bug-fix release. Same `.ytp` format.
