@@ -140,6 +140,35 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
+## November 2026 — 0.9.9d
+
+A bug-fix release. Same `.ytp` format.
+
+### Decoder: damaged files fail cleanly
+Fuzzed with mutated `.ytp` files of every codec (`-dd`, `-dd3`, `-ddo`, `-l3`, several blocks),
+decoded at `-t2`. A damaged file must give exit 1 and a message. Found and fixed:
+- **Silent wrong output**: an `OldSize` damaged in a stream header, multithreaded path. Each
+  stream's restored bytes are counted (`RestoredBytes`) and checked against its header; an XTP2
+  stream without a checksum is damage.
+- **Access violations**: a stream flagged nested deeper than the header's depth (`ComVars2` has
+  `Options^.Depth` entries); a non-extended stream inheriting the previous `ExtSize` and a codec
+  reading a patch through nil (`PrecompDecodePatch(Ex)` refuse an empty patch); the nested path
+  read its extended data from `MemOutput2[Index1]` instead of `[Index2]`; codec index out of
+  range; `DecFree` after a half-done `DecInit`; `DecodePNG` unbounded; a `Compressed` byte above 2
+  freeing `Input` twice; the statistics thread outliving the decoder; `IfThen` evaluating
+  `Names[Y]` on an empty array.
+- **Hangs**: `TLZMADecompressStream.Read` looped when fast-lzma2 moved no byte (data after the
+  frame).
+- Limits on depth, resources, duplicates, stream count, block size; data after the end at depth 0
+  is damage; SIGPIPE ignored (a closed pipe was exit 141).
+After the fixes: 10,000 damaged files and 3,000 encoder round-trips, nothing found.
+
+### Other
+- Debug builds compile again (two nested `TState` types renamed).
+- `replace`'s random exit codes: not reproduced in 300 runs ([Legacy Toolkit](Legacy-Toolkit)).
+- srep-builds 3.98 (library frees each call's memory; option combinations that wrote undecodable
+  archives fixed) is the one to put next to ytool.
+
 ## November 2026 — 0.9.9c
 
 ### New codecs

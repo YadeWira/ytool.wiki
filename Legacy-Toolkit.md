@@ -60,7 +60,7 @@ unconfirmed: nothing in this repo renames/moves the `database_output` file to `.
 in the plugins folder automatically — that packaging step looks like it was manual (or
 handled by a build tool from the original xtool) rather than part of `generate` itself.
 
-## `replace` (unreliable — narrowed, not fully fixed)
+## `replace` (not reproduced since 0.9.9d — see the update at the end of this section)
 
 `replace [parameters] old_streams new_streams original_data [decode_data]` is the one
 command in this toolkit with an actual **confirmed bug symptom**: running it multiple
@@ -91,6 +91,12 @@ Investigation narrowed this without fully confirming the root cause:
 **Recommendation**: do not build automation around `replace` without first
 independently reproducing and diagnosing this — but if it does happen again, check the
 output for a `replace: worker #N failed: ...` line first.
+
+**Update 2026-11-27 (0.9.9d)**: 300 runs with byte-identical arguments (`-t1` to `-t4`,
+the regression suite's `24_zlib_mixed.bin` streams reversed as the new data): every run
+exit 0, every file restored bit-exact by `decode`. Not reproduced. Note that a binary
+replaced on disk while it runs gives exactly this kind of noise (exit 126, "permission
+denied"): rebuilding `ytool` during such a test was the cause of one false alarm here.
 
 ## `execute`
 

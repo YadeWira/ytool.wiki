@@ -2,16 +2,21 @@
 
 All releases are on the [GitHub Releases page](https://github.com/YadeWira/ytool/releases).
 
-## Current release: `v0.9.9c`
+## Current release: `v0.9.9d`
 
-Published 2026-11-27 from commit `92b0cf1`:
-[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9c), [Changelog](Changelog).
+Published 2026-11-27 from commit `6573ef2`:
+[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9d), [Changelog](Changelog).
 
-Four packages as in 0.9.9b (Linux x64/x86, Windows x64/x86, Windows 7 or later), now also with
-`libdeflate` 1.26 (`-mlibdeflate`), `lzlib` 1.16 (`-mlzip`) and **OSREP 0.0.18** (`-ddo`). Not
-included: srep (program or library, `libsrep.so`/`srep.dll`, from
-[srep-builds](https://github.com/YadeWira/srep-builds) 3.97; the library is used first) and Oodle.
-Files from 0.9.9b decode.
+A bug-fix release: damaged `.ytp` files now always fail with a message (found by fuzzing the
+decoder). Four packages as in 0.9.9c (Linux x64/x86, Windows x64/x86, Windows 7 or later) with
+`libdeflate` 1.26, `lzlib` 1.16 and **OSREP 0.0.18**. Not included: srep (program or library,
+`libsrep.so`/`srep.dll`, from [srep-builds](https://github.com/YadeWira/srep-builds) 3.98; the
+library is used first) and Oodle. Files from 0.9.9b and 0.9.9c decode.
+
+### `v0.9.9c`
+
+Published 2026-11-27 from commit `92b0cf1`: `-mlibdeflate`, `-mlzip`, `analyze` rewritten, OSREP
+0.0.18 shipped, srep as a library. [Release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9c).
 
 Checked before publishing: the strict regression suite on Linux x64 (602 of 602) and the suite on
 Linux x86 (601 of 601), the libsrep check (the program's bytes, used before a failing program),
