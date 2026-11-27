@@ -140,6 +140,35 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
+## November 2026 — 0.9.9c
+
+### New codecs
+- **`-mlibdeflate`**: deflate written by libdeflate 1.26 (levels 0-12), which zlib does not
+  rebuild. Codec 4 of the zlib unit, tried after zlib and before preflate; only the shipped
+  library is loaded (each libdeflate version writes other bytes). x86 = x86-64 bytes.
+- **`-mlzip`**: lzip members rebuilt with lzlib 1.16: every level of lzip 1.22, 1.24 and 1.26.
+  The dictionary from the header, the match length limit searched; appended after the stock
+  codecs so no codec number in a `.ytp` moves. lzlib's `member_finished` is true only right
+  after the read that ends a member.
+
+### analyze
+Rewritten: it compared the `.ytp` size, which grows when a codec works. Now the size after
+`-l#` against no codec, codecs in parallel, the best per group combined with and without
+`-dd`, the recommendation decoded back before it is printed, samples from all over large files.
+
+### Deduplication
+- OSREP 0.0.18 shipped (`fetch_osrep`, SHA-256 checked), up to 8 threads.
+- **libsrep**: `TProcessStream` runs a registered program in-process through the same pipes
+  (`RegisterInProcess`); `SrepLibDLL` registers srep's library (srep-builds 3.97), used before
+  the program.
+- Windows: `-ddo` failed (scratch file still open); x86 left it behind on a failure
+  (`ExceptObject` is nil in a `finally` on i386-win32); `-seed` never reached srep (no
+  environment given to `CreateProcess`).
+
+### Fixes
+- `-mlz4` without a size: lz4.pas's "fast" decoder had no input or offset bounds, and the
+  raw-block probe ran it on every candidate: 18 s on 20 KB, minutes on 2 MB. Bounded.
+
 ## November 2026 — 0.9.9b
 
 - **On Linux ytool ran on one thread unless given `-t`.** FPC 3.2.2's `CPUCount` returns 1 on
