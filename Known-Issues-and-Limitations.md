@@ -16,6 +16,28 @@ inconsistently.
 
 See [Codec Reference](Codec-Reference#closed--unavailable-codecs) for detail.
 
+## Same input, same `.ytp`: only with `-t1`
+
+Found 2026-12-02; it applies to every ytool version so far (xtool works the same way).
+
+With several threads (`-t`, by default half the CPUs) two `.ytp` made from the same input can
+differ in a few bytes. **Both decode to the same original**; only a comparison by hash tells
+them apart. With `-t1` the `.ytp` is the same byte for byte on every run.
+
+Why: a zlib stream is rebuilt by trying compression levels until one reproduces it exactly.
+To go faster, each thread tries first the level that last worked for it. A small stream that
+several levels rebuild exactly keeps whichever was tried first, and which one that is depends
+on which streams that thread handled before. Measured: streams of 37-43 compressed bytes
+stored as level 21 in one run and 23 in another, same size, nothing else different.
+
+With `-zsp` (0.9.9g) the difference carries into the compressed result. zpaq-std itself is
+deterministic: called directly with the same data it writes the same bytes at 1, 4 and 8
+threads, from a file or from a pipe.
+
+What to do: for a reproducible `.ytp` (comparing a repack against an earlier one by hash),
+use `-t1`. Making it deterministic at any thread count (always storing the first level that
+works, in a fixed order) costs more level attempts per stream; it is considered for 1.0.0.
+
 ## Open, found in the September 2026 cycle
 
 Each item below was measured, not inferred; each is either safe (bit-exact, just not
