@@ -167,8 +167,9 @@ Same `.ytp` format; files from 0.9.9a-g decode.
   names) are found.
 
 ### Known
-- x86 decode, under heavy load, very rarely ends in an access violation (about 2 in 100 in a stress
-  run, never alone). Tracked with 32-bit memory use for 1.0.0 (ROADMAP item 11).
+- Decode, under very heavy load, very rarely ends in an access violation: on x86 about 2 in 100 in a
+  stress run, on x64 2 in 8,000 with 40-60 decodes at once; never alone. Running it again works and
+  the `.ytp` is not damaged. Tracked with 32-bit memory use for 1.0.0 (ROADMAP item 11).
 
 ## December 2026 — 0.9.9g
 
