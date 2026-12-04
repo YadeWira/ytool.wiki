@@ -7,7 +7,7 @@ stdout.
 
 ```
 $ ytool
-ytool 0.9.9a - open-source recreation of xtool, by YadeWira
+ytool 0.9.9h - open-source recreation of xtool, by YadeWira
 
 Usage: ytool <command> [options] <files>
 
@@ -15,11 +15,11 @@ Commands
   precomp    find compressed streams and unpack them into a .ytp file
   decode     rebuild the original from a .ytp file, byte for byte
   analyze    try each codec on a file and recommend a -m combination
-  generate   build a database of streams for a precomp run
-  find       search for sectors within files
-  extract    extract sectors from files
-  erase      blank out sectors within files
-  replace    replace sectors with another within files
+  generate   build a database of known streams, a codec for precomp
+  find       find where some files sit inside a bigger one
+  extract    copy out the files a map from find points to
+  erase      blank out those files inside the bigger one
+  replace    swap those files for new versions
   execute    run a program on chunks of a file, in parallel
 
 Examples
@@ -104,7 +104,7 @@ whichever of the two (combined vs. best single) actually produced the smaller ou
 ## `precomp`
 
 ```
-ytool 0.9.9a - open-source recreation of xtool, by YadeWira
+ytool 0.9.9h - open-source recreation of xtool, by YadeWira
 
 precomp - find compressed streams and unpack them
 
@@ -118,29 +118,31 @@ Usage: ytool precomp [options] input output
 Examples
   ytool precomp -mzlib+zstd+pja game.pak game.ytp
   ytool precomp -mpreflate+png -t8 -dd -l9 data.bin data.ytp
+  ytool precomp -mzlib+pja -zsp2 -chunk4gb MyGame MyGame.ytp
   ytool decode game.ytp game.pak
 
 Codecs (-m, several joined with +)
-  deflate     zlib  preflate  png
+  deflate     zlib  libdeflate  preflate  png
   JPEG        pja  brunsli
   lz4         lz4  lz4hc  lz4f
   zstd        zstd
   lzo         lzo1x  lzo1c  lzo2a
-  lzma        lzma
+  lzma        lzma  lzip
   audio       flac  wavpack
   Oodle       kraken*  mermaid*  selkie*  hydra*  leviathan*  lzna*
   * library not found next to ytool: that codec does nothing
   Also plugins (.ini, .dll/.so, programs) from ytool's folder, by name.
 
 Scanning
-  -m<codecs>           codecs to use
+  -m<codecs>           codecs to use (-mzlib+zstd, -mzstd:l19); an unknown one is skipped with a warning
   -d#                  depth: also scan inside unpacked streams [0]
-  -c#                  scanning range (chunk size) [16mb]
+  -c#                  how much of the input is scanned at a time [16mb]
   -r<a>=<b>            process the streams codec a finds with codec b
   -scan                detect only, write nothing: prints "SCAN n streams"
 
 Speed and memory
   -t#                  threads (a number, or a share of the CPUs) [50p]
+                       byte-identical .ytp for the same input: only with -t1
   -lm#                 low memory mode, 0-3 [0]
   -p#                  prefetch cache [0mb]
   -T#                  priority, 0 idle .. 6 time critical [3]
@@ -149,14 +151,24 @@ Speed and memory
 Deduplication
   -dd                  store repeated streams once (in memory)
   -dd1 .. -dd5         the same with srep, method 1-5 (srep64 next to ytool)
+  -ddo                 the same with OSREP, built into ytool (MIT)
   -dm#                 deduplication memory limit [75p]
   -sp<params>          srep parameters, joined with :
+  -osp<params>         osrep parameters, joined with : (-ospm3:l64)
   -f                   full scan: no early exit in the dedup hash search
 
 Output
   -l#[x][:d#][:o#]     compress the result with fast-lzma2, level 1-10 [0]
                        x high compression, d dictionary, o overlap
+  -zsp[#[#]]           compress the result with zpaq-std, level 0-5 (bare: 2),
+                       and the block, 2^n MiB 0-11 (-zsp36); built in (without bzip3)
+  -zsp:ma:<a>[:#]      zpaq-std with one of its algorithms instead of its
+                       levels: -zsp:ma:zstd:19, -zsp36:ma:lzma:9 (zstd brotli lzma
+                       flzma2 lz bzip2 deflate ppmd bsc lz4 lzav and more: -zsp:ma:list)
   -e<program>          compress the result with an external program instead
+                       -l, -zsp and -e: one of them at most
+  -chunk<size>         write the result in parts of that size: output.001,
+                       output.002... (-chunk700mb, -chunk4gb)
   -x<dir>              also write every stream found to dir
   -X<dir>              write only the streams that could not be processed
   -o                   optimise decode: drop codec variants already verified
@@ -232,7 +244,21 @@ turn them off. More: https://github.com/YadeWira/ytool/wiki/CLI-Reference
   Measured on 48 MB with duplicates: `-m6` 9.08 MB in 0.47 s and 92 MB of memory, against
   srep 3.95 `-m3f` 9.25 MB, 0.39 s and 545 MB; osrep decodes with 29 MB.
 - **`-l#`** — the *final-stage* compressor (fast-lzma2), applied on top of whatever
-  `-m` already precompressed. `-l0` (the default) disables it.
+  `-m` already precompressed. `-l0` (the default) disables it. Since 0.9.9h a level outside
+  1-10 or an unknown option (`-l11`, `-lx`, `-l9:dzz`, `-l9:o99`) is an error that says what
+  `-l` takes; before, it was ignored or misread.
+- **`-zsp[#[#]]`** (0.9.9g) — the final stage with
+  [zpaq-std](https://github.com/YadeWira/zpaq-std) instead: level 0-5 (bare `-zsp` is 2) and,
+  as a second digit, the block size 2^n MiB 0-11 (`-zsp36`: level 3, 64 MiB blocks). Built
+  in; bzip3 only in the `-plugins` packages (LGPL).
+- **`-zsp[#[#]]:ma:<algorithm>[:<level>]`** (0.9.9h) — zpaq-std with one of its 27
+  algorithms instead of its levels (`-zsp:ma:zstd:19`, `-zsp36:ma:lzma:9`). The level is
+  checked against that algorithm's range; without one it uses the algorithm's default.
+  `-zsp:ma:list` lists the algorithms and their ranges. `-l`, `-zsp` and `-e` exclude each
+  other.
+- **`-chunk<size>`** (0.9.9g) — the result in parts of that size: `output.001`,
+  `output.002`... (`-chunk700mb`, `-chunk4gb`). `decode` takes `output.001` or the name
+  without the number.
 - **`-r#`** — `-rA=B` (entries separated by `;`, as in 0.9.9: `-rzstd=zstd;ue3=lz4hc`):
   streams codec A detects are processed with B instead, and A is not tried. A B that
   cannot use them leaves them as they are (`-mzlib -rzlib=lzo1x`: 0 processed). An entry
@@ -305,7 +331,7 @@ of fast-lzma2; `-X` is like `-x` but writes only the streams that could not be p
 ## `decode`
 
 ```
-ytool 0.9.9a - open-source recreation of xtool, by YadeWira
+ytool 0.9.9h - open-source recreation of xtool, by YadeWira
 
 decode - rebuild the original from a .ytp file
 
@@ -313,10 +339,13 @@ Usage: ytool decode [options] input output
 
   Writes back exactly what precomp read. Codecs and settings come from the
   file: none of precomp's options are needed. input or output can be -.
+  A file written in parts (-chunk) is read from its first part, x.ytp.001,
+  or from its name without the number.
 
 Examples
   ytool decode game.ytp game.pak
   ytool decode -t4 game.ytp - | sha256sum
+  ytool decode game.ytp.001 game.pak
 
 Options
   -t#                  threads (a number, or a share of the CPUs) [50p]
@@ -338,18 +367,25 @@ logic.
 ## `generate`
 
 ```
-ytool 0.9.9a - open-source recreation of xtool, by YadeWira
+ytool 0.9.9h - open-source recreation of xtool, by YadeWira
 
-generate - database generator
+generate - build a database of known streams for precomp
 
-Usage:
-  ytool generate [parameters] extracted_streams original_data database_output
+Usage: ytool generate [options] streams original database
 
+  Finds each file of the streams folder in original and writes their
+  signatures and the codec given with -m. Saved next to ytool as
+  <name>.xtl it becomes a codec: precomp -m<name> finds those streams
+  by their signatures and processes them with that codec.
 
-Parameters:
-  -m#  - codec to use for precompression
-  -c#  - scanning range [16mb]
-  -t#  - number of working threads [50p]
+Examples
+  ytool generate -mzlib streams game.pak game.xtl
+  ytool precomp -mgame game.pak game.ytp
+
+Options
+  -m<codec>            the codec the streams are processed with
+  -c#                  how much of original is searched at a time [16mb]
+  -t#                  threads (a number, or a share of the CPUs) [50p]
 ```
 
 Part of the legacy binary-patching toolkit. See [Legacy Toolkit](Legacy-Toolkit) —
@@ -359,17 +395,23 @@ codebase was never conclusively identified.
 ## `find`
 
 ```
-ytool 0.9.9a - open-source recreation of xtool, by YadeWira
+ytool 0.9.9h - open-source recreation of xtool, by YadeWira
 
-find - search for sectors within files
+find - find where some files sit inside a bigger one
 
-Usage:
-  ytool find [parameters] extracted_streams original_data [decode_data]
+Usage: ytool find [options] streams original [map]
 
+  Searches original for each file in the streams folder (for example the
+  streams precomp -x wrote) and writes map: which file is at which offset.
+  extract, and decode after erase, read that map. original is not changed.
 
-Parameters:
-  -c#  - scanning range [16mb]
-  -t#  - number of working threads [50p]
+Examples
+  ytool precomp -mzlib -xstreams game.pak game.ytp
+  ytool find streams game.pak game.map
+
+Options
+  -c#                  how much of original is searched at a time [16mb]
+  -t#                  threads (a number, or a share of the CPUs) [50p]
 ```
 
 Verified: `find` → `extract` is a real, working, bit-exact chain. See
@@ -378,17 +420,23 @@ Verified: `find` → `extract` is a real, working, bit-exact chain. See
 ## `erase`
 
 ```
-ytool 0.9.9a - open-source recreation of xtool, by YadeWira
+ytool 0.9.9h - open-source recreation of xtool, by YadeWira
 
-erase - blank out sectors within files
+erase - blank out the places where some files sit inside a bigger one
 
-Usage:
-  ytool erase [parameters] extracted_streams original_data [decode_data]
+Usage: ytool erase [options] streams original [map]
 
+  Like find, and then fills each match in original with zeros, in place:
+  work on a copy. The size does not change. With map, decode puts the
+  streams back: ytool decode map streams original.
 
-Parameters:
-  -c#  - scanning range [16mb]
-  -t#  - number of working threads [50p]
+Examples
+  ytool erase streams game.pak game.map
+  ytool decode game.map streams game.pak
+
+Options
+  -c#                  how much of original is searched at a time [16mb]
+  -t#                  threads (a number, or a share of the CPUs) [50p]
 ```
 
 Runs and finds matches (shares `find`'s search logic); the actual blanking effect
@@ -397,17 +445,22 @@ wasn't independently verified. See [Legacy Toolkit](Legacy-Toolkit).
 ## `replace`
 
 ```
-ytool 0.9.9a - open-source recreation of xtool, by YadeWira
+ytool 0.9.9h - open-source recreation of xtool, by YadeWira
 
-replace - replace sectors with another within files
+replace - swap files inside a bigger one for new versions
 
-Usage:
-  ytool replace [parameters] old_streams new_streams original_data [decode_data]
+Usage: ytool replace [options] old new original [map]
 
+  Finds each file of the old folder in original and writes over it, in place,
+  the file with the same name in the new folder (up to the shorter of the
+  two). Work on a copy. Known issue: it sometimes exits with code 2.
 
-Parameters:
-  -c#  - scanning range [16mb]
-  -t#  - number of working threads [50p]
+Examples
+  ytool replace old new game.pak game.map
+
+Options
+  -c#                  how much of original is searched at a time [16mb]
+  -t#                  threads (a number, or a share of the CPUs) [50p]
 ```
 
 **Known unreliable** — showed inconsistent exit codes across identical repeated
@@ -417,12 +470,18 @@ this command for anything.
 ## `extract`
 
 ```
-ytool 0.9.9a - open-source recreation of xtool, by YadeWira
+ytool 0.9.9h - open-source recreation of xtool, by YadeWira
 
-extract - extract sectors from files
+extract - copy out the files a map points to
 
-Usage:
-  ytool extract decode_data original_data extracted_streams 
+Usage: ytool extract map original folder
+
+  Reads the map find or erase wrote and copies each byte range it lists
+  from original into folder, one file per entry, with its name.
+
+Examples
+  ytool find streams game.pak game.map
+  ytool extract game.map game.pak streams2
 ```
 
 No `Parameters:` section — purely positional. Consumes the `decode_data` file that
@@ -431,17 +490,28 @@ No `Parameters:` section — purely positional. Consumes the `decode_data` file 
 ## `execute`
 
 ```
-ytool 0.9.9a - open-source recreation of xtool, by YadeWira
+ytool 0.9.9h - open-source recreation of xtool, by YadeWira
 
-execute - parallel program execution
+execute - run a program on chunks of a file, in parallel
 
-Usage:
-  ytool execute [parameters] input output [exec_syntax]
+Usage: ytool execute [options] input output program [arguments]
 
+  Cuts input in chunks, runs program on each (several at once) and joins
+  the results in output. decode gives back input with the reverse program:
+  ytool decode output input program [arguments].
 
-Parameters:
-  -c#  - chunk size [64mb]
-  -t#  - number of working threads [50p]
+  In the arguments, how the program gets and returns each chunk:
+  {stdin} {stdout}     through its standard input / output
+  {filein} {fileout}   through files, named data.in and data.out
+  [filein] [fileout]   through files, with their names passed as arguments
+
+Examples
+  ytool execute -c32mb game.pak game.gz gzip -c {stdin} {stdout}
+  ytool decode game.gz game.pak gzip -dc {stdin} {stdout}
+
+Options
+  -c#                  chunk size [64mb]
+  -t#                  threads (a number, or a share of the CPUs) [50p]
 ```
 
 Runs an external program over chunked input/output with parallel worker threads.

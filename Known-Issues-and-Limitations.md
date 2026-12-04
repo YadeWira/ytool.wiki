@@ -115,16 +115,22 @@ compressed) or loud (non-zero exit), unless it says otherwise.
 - ~~**The srep helper's stderr is discarded on decompression.**~~ **Fixed in 0.9.9b**: decode
   keeps srep's stderr and shows srep's own message when it fails ("checksum ... is not the
   same"), and a failing srep makes `precomp`/`decode` fail. Two related points:
-  - `-sp<options>` still forwards any srep option in 0.9.9g. `-spindex=…` compresses with
-    exit 0 into a `.ytp` that does not decode, and `-spm3` (index-LZ) does not decode through
-    ytool's pipe. From the next release ytool accepts only the options that tune matching,
-    memory and checksums, and skips the rest with a warning.
+  - ~~`-sp<options>` forwarded any srep option~~ **Fixed in 0.9.9h.** Up to 0.9.9g,
+    `-spindex=…` compressed with exit 0 into a `.ytp` that did not decode, and `-spm3`
+    (index-LZ) did not decode through ytool's pipe. Now ytool skips, with a warning, the
+    options it sets itself or that would break the file (`-d` alone, `-m`, `-index=`...).
   - `-spc3` killed srep with `SIGFPE` and no message (measured by omega-srep's maintainer on
     its 1.0.7 release). srep 3.99 from [srep-builds](https://github.com/YadeWira/srep-builds)
     exits with 5 and says how much memory it would need.
 - **`-mzlib -dd1` non-reversibility, once in seven runs**, never reproduced in 47
   attempts; the failing run coincided with heavy machine load and predates exit-code
   capture. The harness now preserves artifacts on failure.
+- **`decode` can end in an access violation under very heavy load** (0.9.9g and 0.9.9h,
+  open). Seen on x86 (`-mzlib -rxor`, about 2 runs in 100 with other ytool jobs running) and on
+  x64 (`-plugins`, a `pja` reference file: 2 in 8,000 with 40-60 decodes at once; 0.9.9g gave 0
+  in 8,000 in the same test, too few to call it a regression). Never seen with a single run.
+  Running the same command again works and the `.ytp` file is not damaged. Tracked for 1.0.0
+  (ROADMAP item 11).
 
 ## 0.9.9a library baseline: what no longer reproduces
 
