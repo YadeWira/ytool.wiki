@@ -140,6 +140,50 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
+## December 2026 — 0.9.9g
+
+Same `.ytp` format; files from 0.9.9a-f decode. Second step of 1.0.0's "decode with only the binary":
+the full packages carry no codec library at all.
+
+### Libraries
+- **Built in**: zstd 1.6.0 and fast-lzma2 1.2.0 (`-l#` files decode without `libfast-lzma2`), FLAC,
+  WavPack, PJA 0.9.15 (from its sources, through its `pjaembed` unit), libdeflate **1.27**.
+- **Carried inside the program and loaded from memory**: preflate, brunsli and zpaq-std (C++, which
+  can't be linked into an FPC program).
+- **LZO is plzo**, an MIT rewrite of LZO 2.10 with the same output (`-mlzo1x`, `-mlzo1c`, `-mlzo2a`),
+  built in. No GPL code ships in any package; `-lzo<library>` still loads your own LZO.
+- **Two package variants**: the full one (`ytool-<os>-<arch>`) and `-plugins`, the same ytool with
+  FLAC, WavPack, PJA, preflate, brunsli and zpaq-std as separate libraries. Same `.ytp` files.
+
+### New
+- **`-zsp#`**: zpaq-std 2.20.0 as the final compressor, an alternative to `-l#`. Inside the full build
+  without bzip3 (LGPL); the `-plugins` build ships the normal library. Files decode with either.
+- **`-chunk<size>`**: the output in parts (`.001`, `.002`…); `decode` takes the first part or the bare
+  name and names a missing part.
+- **ytool-gui**: a window over ytool (Pack with "Detect for this file", Unpack, Analyze, Tools: find,
+  extract, erase, replace, put back), in English, Spanish, Portuguese and Russian; it always shows the
+  exact command line. Windows x64/x86 and Linux x64 (GTK2).
+
+### Fixes
+- **FreeArc stdio (issue #1)**: a closed stderr is now the null device; ytool used to fail before
+  reading anything.
+- **x86 with a large `-c`**: an access violation before. Without `-t` it uses fewer threads; with `-t`
+  it says what fits.
+- **`-t`**: `-tabc`, `-t0`, `-t-1` are errors (they meant one thread silently); a huge `-t` is lowered
+  to max(64, 4 × CPUs) with a note.
+- **A bad option no longer deletes an existing output file**: options are read before the output is
+  opened. (An unknown `-m` method is still found after; not changed.)
+- **A command without its files** shows its help and exits with 1 (it was 0).
+- **`decode`/`extract` with a map** use the file given as the big file, whatever name the map has.
+- **Options**: `-c` no longer swallows `-chunk` or `-cfg`.
+- Documented: with several threads two `.ytp` files of the same input can differ in a few bytes (both
+  decode to the original); `-t1` gives byte-identical output.
+
+### Checked
+Strict regression suite on Linux x64, x64-plugins and x86 (613/614/612); the four Windows zips on
+Windows 10 and 7 with only their own files: codec smoke 24/24, the 121 reference files, `-ddo`, `-zsp`.
+The command line was checked with Testillo.
+
 ## November 2026 — 0.9.9f
 
 Same `.ytp` format. First step of 1.0.0's "decode with only the binary" (`docs/ROADMAP-1.0.0.md`).

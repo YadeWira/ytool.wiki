@@ -2,7 +2,16 @@
 
 All releases are on the [GitHub Releases page](https://github.com/YadeWira/ytool/releases).
 
-## Current release: `v0.9.9f`
+## Current release: `v0.9.9g`
+
+Published 2026-12-03 from commit `7d6ecbb`:
+[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9g), [Changelog](Changelog).
+
+Every codec inside ytool: the full packages need no library next to the program (srep excepted,
+never shipped). LZO is now plzo (MIT), so no GPL code ships. New `-zsp#` (zpaq-std), `-chunk` and
+ytool-gui. Two variants of each package: full and `-plugins`. Files from 0.9.9a-f decode.
+
+### `v0.9.9f`
 
 Published 2026-11-27 from commit `21d0660`:
 [release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9f), [Changelog](Changelog).
