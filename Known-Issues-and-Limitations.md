@@ -112,13 +112,16 @@ compressed) or loud (non-zero exit), unless it says otherwise.
   the live status block (`Streams:`, `Size:`) still calls `WriteConsole` directly
   (`PrecompMain.pas`). The banner survives a redirect, the stream counts do not — which is
   why the dead-codec assertion cannot run on Windows.
-- **The srep helper's stderr is discarded on decompression.** The two compression call
-  sites capture it (and until recently used it only to scrape a figure that was always
-  zero); the decompression call site passes `nil`. A helper failure there reaches the user
-  as a broken pipe with no message. Relevant because `-sp#` forwards arbitrary options:
-  measured by omega-srep's maintainer on its 1.0.7 release with this project's exact
-  invocation, `-spindex=…` compresses with exit 0 into an undecompressable stream and
-  `-spc3` dies with `SIGFPE` and no message.
+- ~~**The srep helper's stderr is discarded on decompression.**~~ **Fixed in 0.9.9b**: decode
+  keeps srep's stderr and shows srep's own message when it fails ("checksum ... is not the
+  same"), and a failing srep makes `precomp`/`decode` fail. Two related points:
+  - `-sp<options>` still forwards any srep option in 0.9.9g. `-spindex=…` compresses with
+    exit 0 into a `.ytp` that does not decode, and `-spm3` (index-LZ) does not decode through
+    ytool's pipe. From the next release ytool accepts only the options that tune matching,
+    memory and checksums, and skips the rest with a warning.
+  - `-spc3` killed srep with `SIGFPE` and no message (measured by omega-srep's maintainer on
+    its 1.0.7 release). srep 3.99 from [srep-builds](https://github.com/YadeWira/srep-builds)
+    exits with 5 and says how much memory it would need.
 - **`-mzlib -dd1` non-reversibility, once in seven runs**, never reproduced in 47
   attempts; the failing run coincided with heavy machine load and predates exit-code
   capture. The harness now preserves artifacts on failure.
