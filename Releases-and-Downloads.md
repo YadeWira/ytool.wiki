@@ -2,7 +2,16 @@
 
 All releases are on the [GitHub Releases page](https://github.com/YadeWira/ytool/releases).
 
-## Current release: `v0.9.9g`
+## Current release: `v0.9.9h`
+
+Published 2026-12-04 from commit `316fe8d`:
+[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9h), [Changelog](Changelog).
+
+ytool-gui redone (black theme with a coral accent, Ubuntu Mono, a control for every `precomp`
+option), `-zsp:ma:<algorithm>[:<level>]`, zpaq-std 2.21.0, and stricter `-l`, `-m` and `-sp`
+checks. Files from 0.9.9a-g decode.
+
+### `v0.9.9g`
 
 Published 2026-12-03 from commit `7d6ecbb`:
 [release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9g), [Changelog](Changelog).

@@ -140,6 +140,36 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
+## December 2026 — 0.9.9h
+
+Same `.ytp` format; files from 0.9.9a-g decode.
+
+### New
+- **ytool-gui redone**: black theme with a coral red accent, in Ubuntu Mono (carried inside; Ubuntu
+  Font Licence). Pack in three columns (codecs, result, advanced) with a control for every `precomp`
+  option: fast-lzma2 level/`x`/`:d`/`:o`, zpaq-std by level and block or by algorithm (`:ma`), `-e`,
+  `-dd`, srep `-dd1..5` with `-sp`/`-seed`, OSREP with `-osp`, `-dm`, `-f`, `-chunk`, `-t -d -lm -T -c
+  -p -db -df -r -x -X -cfg -s -o -pa -v`. Unpack has decode's options. Buttons, boxes and tabs are drawn
+  by the window itself (same on Windows and Linux); Windows 10+ gets dark fields, scroll bars and title
+  bar. The columns scroll on low screens. Languages switch with EN ES PT RU.
+- **`-zsp[#[#]]:ma:<algorithm>[:<level>]`**: one of zpaq-std's 27 algorithms (its `-ma`) instead of its
+  levels; the level is checked against the algorithm's range; `-zsp:ma:list` lists them. bzip3 only in
+  the `-plugins` packages.
+- **zpaq-std 2.21.0** (was 2.20.0): same bytes with `-t1`; 0.9.9g `-zsp` files decode.
+
+### Fixes
+- **`-l`**: a level outside 1-10, a non-number (`-lx`) or a bad `:d`/`:o` is an error (it was ignored
+  or misread).
+- **Unknown `-m` methods and codec options** are skipped with a warning; with no method left, ytool
+  stops before opening the output, so an existing output file is no longer deleted.
+- **`-sp`** keeps only the srep options that are safe there; the rest are skipped with a warning.
+- **srep on 32 bits**: `srep32`, `libsrep32.so`, `srep-x86.exe` and `srep-x86.dll` (srep-builds'
+  names) are found.
+
+### Known
+- x86 decode, under heavy load, very rarely ends in an access violation (about 2 in 100 in a stress
+  run, never alone). Tracked with 32-bit memory use for 1.0.0 (ROADMAP item 11).
+
 ## December 2026 — 0.9.9g
 
 Same `.ytp` format; files from 0.9.9a-f decode. Second step of 1.0.0's "decode with only the binary":
