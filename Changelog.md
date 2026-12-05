@@ -140,6 +140,42 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
+## December 2026 — 0.9.9j
+
+Same `.ytp` format; files from 0.9.9a-i decode, and 0.9.9i decodes 0.9.9j files. Fixes and speed.
+
+### New
+- **`-srep[:m#:...]` and `-osrep[:m#:...]`**: one option for the deduplicator, its method and its
+  parameters (`-srep:m5:l64`, `-osrep:m3:l64`). `-dd1`..`-dd5`/`-ddo` with `-sp`/`-osp` stay
+  (same `.ytp`); next to the new form they are ignored with a warning. ytool-gui writes the new
+  form. See [CLI Reference](CLI-Reference#flag-notes).
+- **preflate on large streams**: the wrapper asked for one meta block per stream, so preflate
+  worked it on one thread (~2 MB/s). 1 MB meta blocks (what xtool passed) let its task pool spread
+  them: a zip with one 22 MB entry went from 13.3 s to 3.0 s in precomp and from 12.2 s to 1.8 s in
+  decode, for 119 bytes. Earlier `.ytp` files decode as before (reencode follows the diff).
+- **OSREP 0.0.20** inside: same format and bytes; rejects an output that is its own input.
+
+### Fixes
+- **The decode access violation under heavy load** (0.9.9g-i): DecChunk started each task without
+  the lock the workers used to restart ready tasks, so the main thread could call `Perform` on a
+  running task, which clears its procedure first; the task then called nil. 2 in 640 decodes
+  before, 0 in 3,000 after. `YTOOL_TRACE=1` adds the call stack to an error from a worker thread.
+- **`-e` on Linux**: the program name was cut to three letters unless it ended in `.exe`, then
+  not found, and `-e` dropped silently. Now: up to `.exe` or the first space; looked for next to
+  ytool, as given, and in PATH; not found is an error. decode without `-e` on such a `.ytp` says so.
+- **A failing final compressor** (`-e`, `-zsp` out of memory) left a short `.ytp` with exit 0.
+  precomp stops with the program's exit code and stderr and removes the output.
+- **Embedded libraries** were loaded from `/proc/self/fd/<n>` and the descriptor closed, so the next
+  one got the same path and `dlopen` returned the first library: with `-zsp`, preflate got
+  zpaq-std's and processed nothing.
+- **Reproducible `.ytp` with any `-t`**: zlib/libdeflate try levels in a fixed order on streams up
+  to 4 KB, so which thread finds a level first no longer changes the bytes.
+- **32-bit `-zsp`**: zpaq-std gets at most 4 threads (32 ran out of address space).
+- **srep with a block above 8 MB** made a `.ytp` that did not decode (srep does not record `-b`
+  and could not learn it through a pipe). srep 4.01 decodes it; with an older srep, precomp refuses.
+- **OSREP options** given with `-osp`/`-osrep` are checked: `-t`, `--temp`, `--seed`, `-d`, `-i`
+  are skipped with a warning.
+
 ## December 2026 — 0.9.9i
 
 Same `.ytp` format; files from 0.9.9a-h decode, and 0.9.9h decodes 0.9.9i files.

@@ -2,7 +2,18 @@
 
 All releases are on the [GitHub Releases page](https://github.com/YadeWira/ytool/releases).
 
-## Current release: `v0.9.9i`
+## Current release: `v0.9.9j`
+
+Published 2026-12-05 from commit `4e9b516`:
+[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9j), [Changelog](Changelog).
+
+`-srep[:m#:...]`/`-osrep[:m#:...]` (one option for the deduplicator and its parameters; the older
+`-dd#`/`-ddo` with `-sp`/`-osp` still work), preflate several times faster on large streams,
+OSREP 0.0.20. Fixes: the decode access violation under heavy load, `-e` on Linux, a failing final
+compressor is an error, preflate with `-zsp`, the same `.ytp` with any `-t`, 32-bit `-zsp` memory,
+srep blocks above 8 MB. Files from 0.9.9a-i decode.
+
+### `v0.9.9i`
 
 Published 2026-12-05 from commit `88cdac6`:
 [release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9i), [Changelog](Changelog).

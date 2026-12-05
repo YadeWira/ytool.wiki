@@ -7,7 +7,7 @@ stdout.
 
 ```
 $ ytool
-ytool 0.9.9i - open-source recreation of xtool, by YadeWira
+ytool 0.9.9j - open-source recreation of xtool, by YadeWira
 
 Usage: ytool <command> [options] <files>
 
@@ -104,7 +104,7 @@ whichever of the two (combined vs. best single) actually produced the smaller ou
 ## `precomp`
 
 ```
-ytool 0.9.9i - open-source recreation of xtool, by YadeWira
+ytool 0.9.9j - open-source recreation of xtool, by YadeWira
 
 precomp - find compressed streams and unpack them
 
@@ -153,12 +153,14 @@ Speed and memory
 
 Deduplication
   -dd                  store repeated streams once (in memory)
-  -dd1 .. -dd5         the same with srep, method 1-5 (srep64 next to ytool)
-  -ddo                 the same with OSREP, built into ytool (MIT)
+  -srep[:m#:..]        the same with srep (next to ytool), method m0-m5 and
+                       its options: -srep, -srep:m5:l64 (method 3 if not given)
+  -osrep[:m#:..]       the same with OSREP, built into ytool (MIT), method m0-m6
+                       and its options: -osrep, -osrep:m3:l64, -osrep:align=1
   -dm#                 deduplication memory limit [75p]
-  -sp<params>          srep parameters, joined with :
-  -osp<params>         osrep parameters, joined with : (-ospm3:l64)
   -f                   full scan: no early exit in the dedup hash search
+                       legacy, still read: -dd1..5 = -srep:m1..5, -ddo = -osrep,
+                       -sp<a:b> and -osp<a:b> their options; ignored next to -srep/-osrep
 
 Output
   -l#[x][:d#][:o#]     compress the result with fast-lzma2, level 1-10 [0]
@@ -168,7 +170,8 @@ Output
   -zsp:ma:<a>[:#]      zpaq-std with one of its algorithms instead of its
                        levels: -zsp:ma:zstd:19, -zsp36:ma:lzma:9 (zstd brotli lzma
                        flzma2 lz bzip2 deflate ppmd bsc lz4 lzav and more: -zsp:ma:list)
-  -e<program>          compress the result with an external program instead
+  -e<program>          compress the result with a program instead, reading
+                       stdin, writing stdout: "-exz -9" (next to ytool or in PATH)
                        -l, -zsp and -e: one of them at most
   -chunk<size>         write the result in parts of that size: output.001,
                        output.002... (-chunk700mb, -chunk4gb)
@@ -188,7 +191,7 @@ Tuning
   -b[#][:n#][:s#]      brute: find the lz4/lz4f/zstd settings of the streams,
                        process nothing [5p of the candidates, n5 matches]
   -lz4<lib>            use that library (also -zstd<lib>, -oodle<lib>)
-  -seed<hex>           srep seed, 64 hex digits, for reproducible -dd1..5
+  -seed<hex>           srep/OSREP seed, 64 hex digits, for reproducible -srep/-osrep
 
 Display
   -v                   verbose: log each stream
@@ -216,6 +219,16 @@ turn them off. More: https://github.com/YadeWira/ytool/wiki/CLI-Reference
 
 
 ### Flag notes
+
+- **`-srep[:m#:...]`, `-osrep[:m#:...]`** (0.9.9j) — one option chooses the deduplicator and
+  carries its method and parameters: `-srep` (srep, method 3), `-srep:m5:l64`, `-osrep` (OSREP,
+  method 6), `-osrep:m3:l64`, `-osrep:align=1` (long names get `--`). They give the same `.ytp`
+  as the older `-dd1`..`-dd5`/`-ddo` with `-sp`/`-osp`, which are still read; given next to
+  `-srep`/`-osrep`, the older ones are ignored with a warning. `-srep` with `-osrep`, a method the
+  program lacks (`-srep:m9`, `-osrep:m7`) or `-srepx` are errors. OSREP's `-t`, `--temp` and
+  `--seed` are ytool's (`-t`, `-seed`) and are skipped with a warning. A srep block above 8 MB
+  (`-srep:m3:b16mb`) needs srep 4.01 or later; with an older one precomp refuses it.
+  `decode -srep:mem600mb` passes srep's decode options.
 
 - **`-m#`** — the codec/method string. Chain multiple with `+` (e.g. `-mzlib+zstd`).
   See [Codec Reference](Codec-Reference) for every valid name and the full static list
@@ -334,7 +347,7 @@ of fast-lzma2; `-X` is like `-x` but writes only the streams that could not be p
 ## `decode`
 
 ```
-ytool 0.9.9i - open-source recreation of xtool, by YadeWira
+ytool 0.9.9j - open-source recreation of xtool, by YadeWira
 
 decode - rebuild the original from a .ytp file
 
@@ -360,8 +373,8 @@ Options
   -T#                  priority, 0 idle .. 6 time critical [3]
   -dm#                 deduplication memory limit [75p]
   -p#                  prefetch cache [0mb]
-  -sp<params>          srep parameters, joined with :
-  -e<program>          the external program the file was compressed with
+  -srep:<params>       srep decode parameters: -srep:mem600mb (legacy: -sp)
+  -e<program>          the program that unpacks what precomp -e packed: "-exz -d"
   -v                   verbose: log each stream
   -bar                 print "PROGRESS done total" lines on stderr, for programs
 ```

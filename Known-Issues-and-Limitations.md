@@ -128,12 +128,9 @@ compressed) or loud (non-zero exit), unless it says otherwise.
 - **Folders keep names and contents only**: empty folders, modification dates and attributes are
   not stored, and names are stored as the system gives them (non-ASCII names may not carry over
   between Windows and Linux). To be settled before the format freezes for 1.0.0 (ROADMAP item 2).
-- **`decode` can end in an access violation under very heavy load** (0.9.9g to 0.9.9i,
-  open). Seen on x86 (`-mzlib -rxor`, about 2 runs in 100 with other ytool jobs running) and on
-  x64 (`-plugins`, a `pja` reference file: 2 in 8,000 with 40-60 decodes at once; 0.9.9g gave 0
-  in 8,000 in the same test, too few to call it a regression). Never seen with a single run.
-  Running the same command again works and the `.ytp` file is not damaged. Tracked for 1.0.0
-  (ROADMAP item 11).
+- **`decode` could end in an access violation under very heavy load** (0.9.9g to 0.9.9i):
+  **fixed in 0.9.9j**. Two threads could start the same task; 2 in 640 decodes before the fix,
+  0 in 3,000 after.
 
 ## 0.9.9a library baseline: what no longer reproduces
 
