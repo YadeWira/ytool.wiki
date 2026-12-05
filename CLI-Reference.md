@@ -7,7 +7,7 @@ stdout.
 
 ```
 $ ytool
-ytool 0.9.9h - open-source recreation of xtool, by YadeWira
+ytool 0.9.9i - open-source recreation of xtool, by YadeWira
 
 Usage: ytool <command> [options] <files>
 
@@ -104,7 +104,7 @@ whichever of the two (combined vs. best single) actually produced the smaller ou
 ## `precomp`
 
 ```
-ytool 0.9.9h - open-source recreation of xtool, by YadeWira
+ytool 0.9.9i - open-source recreation of xtool, by YadeWira
 
 precomp - find compressed streams and unpack them
 
@@ -113,12 +113,15 @@ Usage: ytool precomp [options] input output
   Finds the compressed streams inside input (deflate, JPEG, zstd, lz4...),
   unpacks them and writes output, which a general compressor packs better.
   'ytool decode' rebuilds input from it byte for byte. input or output
-  can be - (stdin, stdout).
+  can be - (stdin, stdout). input can be a folder (with its subfolders)
+  or a pattern in quotes, "Folder/*.pak" (also in subfolders), so that the
+  shell does not expand it.
 
 Examples
   ytool precomp -mzlib+zstd+pja game.pak game.ytp
   ytool precomp -mpreflate+png -t8 -dd -l9 data.bin data.ytp
   ytool precomp -mzlib+pja -zsp2 -chunk4gb MyGame MyGame.ytp
+  ytool precomp -mzlib "MyGame/*.pak" paks.ytp
   ytool decode game.ytp game.pak
 
 Codecs (-m, several joined with +)
@@ -331,7 +334,7 @@ of fast-lzma2; `-X` is like `-x` but writes only the streams that could not be p
 ## `decode`
 
 ```
-ytool 0.9.9h - open-source recreation of xtool, by YadeWira
+ytool 0.9.9i - open-source recreation of xtool, by YadeWira
 
 decode - rebuild the original from a .ytp file
 
@@ -341,9 +344,14 @@ Usage: ytool decode [options] input output
   file: none of precomp's options are needed. input or output can be -.
   A file written in parts (-chunk) is read from its first part, x.ytp.001,
   or from its name without the number.
+  A .ytp made from a folder is rebuilt in the folder given as output, made
+  if it is not there. A .ytp of one file goes into an existing folder under
+  the name it had (.ytp files from 0.9.9i on).
 
 Examples
   ytool decode game.ytp game.pak
+  ytool decode MyGame.ytp D:\Games\MyGame
+  ytool decode game.ytp D:\Restored
   ytool decode -t4 game.ytp - | sha256sum
   ytool decode game.ytp.001 game.pak
 
@@ -367,7 +375,7 @@ logic.
 ## `generate`
 
 ```
-ytool 0.9.9h - open-source recreation of xtool, by YadeWira
+ytool 0.9.9i - open-source recreation of xtool, by YadeWira
 
 generate - build a database of known streams for precomp
 
@@ -395,7 +403,7 @@ codebase was never conclusively identified.
 ## `find`
 
 ```
-ytool 0.9.9h - open-source recreation of xtool, by YadeWira
+ytool 0.9.9i - open-source recreation of xtool, by YadeWira
 
 find - find where some files sit inside a bigger one
 
@@ -420,7 +428,7 @@ Verified: `find` → `extract` is a real, working, bit-exact chain. See
 ## `erase`
 
 ```
-ytool 0.9.9h - open-source recreation of xtool, by YadeWira
+ytool 0.9.9i - open-source recreation of xtool, by YadeWira
 
 erase - blank out the places where some files sit inside a bigger one
 
@@ -445,7 +453,7 @@ wasn't independently verified. See [Legacy Toolkit](Legacy-Toolkit).
 ## `replace`
 
 ```
-ytool 0.9.9h - open-source recreation of xtool, by YadeWira
+ytool 0.9.9i - open-source recreation of xtool, by YadeWira
 
 replace - swap files inside a bigger one for new versions
 
@@ -470,7 +478,7 @@ this command for anything.
 ## `extract`
 
 ```
-ytool 0.9.9h - open-source recreation of xtool, by YadeWira
+ytool 0.9.9i - open-source recreation of xtool, by YadeWira
 
 extract - copy out the files a map points to
 
@@ -490,7 +498,7 @@ No `Parameters:` section — purely positional. Consumes the `decode_data` file 
 ## `execute`
 
 ```
-ytool 0.9.9h - open-source recreation of xtool, by YadeWira
+ytool 0.9.9i - open-source recreation of xtool, by YadeWira
 
 execute - run a program on chunks of a file, in parallel
 

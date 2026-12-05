@@ -2,7 +2,17 @@
 
 All releases are on the [GitHub Releases page](https://github.com/YadeWira/ytool/releases).
 
-## Current release: `v0.9.9h`
+## Current release: `v0.9.9i`
+
+Published 2026-12-05 from commit `88cdac6`:
+[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9i), [Changelog](Changelog).
+
+Folders: `decode` makes the output folder, a one-file `.ytp` keeps its name, `?` in patterns, the
+output left out of a pattern, and progress for folders. Progress names the step that runs (precomp,
+srep/OSREP, final compressor). An unquoted pattern no longer writes over a file; xor/rc4/aes with
+`-r` fixed. Files from 0.9.9a-h decode.
+
+### `v0.9.9h`
 
 Published 2026-12-04 from commit `316fe8d`:
 [release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9h), [Changelog](Changelog).

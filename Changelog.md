@@ -140,6 +140,34 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
+## December 2026 — 0.9.9i
+
+Same `.ytp` format; files from 0.9.9a-h decode, and 0.9.9h decodes 0.9.9i files.
+
+### New
+- **Folders and patterns.** `decode` makes the output folder of a folder `.ytp` (it needed an
+  existing one; a path that did not exist got one file with everything joined). A `.ytp` of one file
+  keeps its name, so `decode game.ytp D:\Restored` writes `D:\Restored\game.pak`. Both are marked in
+  the header (`ytool:folder`, `ytool:name`), which no codec sees. Patterns take `?` as well as `*`;
+  the output `.ytp` is left out when the pattern matches it. A folder or pattern shows a percentage
+  and time left like a file.
+- **Progress says which step runs**: `precomp`, srep/OSREP and the final compressor (fast-lzma2,
+  zpaq-std or `-e`), on the console (`STAGE` lines with `-bar`) and in ytool-gui; decode names the
+  chain (`fast-lzma2 > OSREP > ytool`).
+- **ytool-gui**: one height for every control, text fields drawn like the rest, rows that end at the
+  same edge, a "Memory and blocks" section; Unpack's output has a Folder button.
+
+### Fixes
+- **An unquoted pattern on Linux** (`precomp Folder/*.txt x.ytp`) was expanded by the shell into
+  several names, and ytool wrote over one of the files. `precomp` and `decode` now stop when given
+  more than two names and say to quote the pattern. The same check catches a separated option value
+  (`-cfg zstd:wl22` instead of `-cfgzstd:wl22`).
+- **xor, rc4 and aes with `-r`** got the output of the codec that had failed instead of the stream,
+  and could write a `.ytp` that decode could not restore. They now leave such a stream as it is.
+
+### Known
+- Decode under very heavy load, very rarely, ends in an access violation (see 0.9.9h). Unchanged.
+
 ## December 2026 — 0.9.9h
 
 Same `.ytp` format; files from 0.9.9a-g decode.
