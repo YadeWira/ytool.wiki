@@ -2,7 +2,16 @@
 
 All releases are on the [GitHub Releases page](https://github.com/YadeWira/ytool/releases).
 
-## Current release: `v0.9.9l`
+## Current release: `v0.9.9m`
+
+Published 2026-12-10 from commit `06cf7f0`:
+[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9m), [Changelog](Changelog).
+
+`-munity` (Unity bundles), lz4 1.10.0's fast mode and 1.7.5's lz4hc after 1.11.1 for `-mlz4`/`-mlz4hc`,
+and a progress bar for srep, OSREP and zpaq-std (2.22.1). Files from 0.9.9a-l decode; a file that used
+the older lz4 does not decode with 0.9.9l.
+
+### `v0.9.9l`
 
 Published 2026-12-10 from commit `e49be3f`:
 [release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9l), [Changelog](Changelog).

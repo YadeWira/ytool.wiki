@@ -81,6 +81,16 @@ passed once."
   written by the lz4 library: with `s64kb` the scanner finds the 4 whose first token is
   in the `$F0..$F4` range it keys on, `-mlz4` processes 3 and `-mlz4hc` 1, every
   round-trip bit-exact.
+- **Older lz4 (0.9.9m)**: lz4 1.11 changed its fast mode; what 1.7.5 to 1.10.0 wrote at acceleration
+  1 (the same bytes in all of them, measured) does not come out of 1.11.1, and lz4hc's levels 9-10
+  changed in 1.8.0 and 1.8.3. ytool links lz4 1.10.0's fast mode and 1.7.5's lz4hc as well
+  (`contrib/LZ4Delphi/lz4legacy.pas`, each a private copy with only its wrapper global) and tries them
+  when 1.11.1 does not rebuild a single-call stream; bit 28 of the option records it. Same bytes on
+  x64 and x86 (1.10.0 on 32-bit built with byU32 instead of byPtr).
+- **`-munity` (0.9.9m)**: Unity asset bundles (UnityFS, formats 6-8). The blocks are raw lz4/lz4hc with
+  no header, so the scan above cannot find them; `-munity` reads the bundle's block table (stored or
+  lz4-compressed, at the start or at the end) and adds each block as an lz4/lz4hc stream. lzma blocks
+  are left alone. TUNIC (Unity 2020.3): 15,905 of 15,906 blocks; a Unity 2019.1 lz4hc bundle: 67 of 68.
 - **`-lz4<path>` is repeatable** (xtool 0.9.9): each occurrence is a candidate, tried in
   order until one loads.
 

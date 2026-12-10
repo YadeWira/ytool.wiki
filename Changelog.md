@@ -140,6 +140,26 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
+## December 2026 — 0.9.9m
+
+Same `.ytp` format; files from 0.9.9a-l decode. A file that used one of the older lz4 copies does not
+decode with 0.9.9l or earlier.
+
+- **`-munity`**: Unity asset bundles (UnityFS, formats 6-8). Reads the bundle's block table (stored,
+  lz4 or lz4hc; at the start or, with flag 0x80, at the end) and adds each lz4/lz4hc block as an
+  lz4/lz4hc stream; blocks past the current chunk become future streams. lzma blocks are left alone.
+  TUNIC: 15,905 of 15,906 blocks, `data.unity3d` 576 -> 493 MB with `-osrep -zsp36`.
+- **Older lz4**: lz4 1.11 changed its fast mode, and what 1.7.5-1.10.0 wrote (the same bytes in all of
+  them) did not come out of 1.11.1; lz4hc levels 9-10 changed in 1.8.0 and 1.8.3. When 1.11.1 does not
+  rebuild a single-call lz4/lz4hc stream, lz4 1.10.0's fast mode or 1.7.5's lz4hc is tried; bit 28 of
+  the stream's option says which (`lz4legacy`, `build_lz4_legacy` in `contrib/pin-repo.sh`). On 32-bit,
+  1.10.0 indexes its hash table by pointer, which finds other matches: built with byU32, as on 64-bit.
+- **Progress bar** for the dedup and final stages: srep's two passes and OSREP's measure (read from
+  their stderr), and zpaq-std's `-progress` (2.22.1). `-bar` adds `DEDUP <per mille> <pass>` and
+  `FINAL <per mille>` lines; the GUI shows both.
+- **zpaq-std 2.22.1** (was 2.22.0): `-progress`, same bytes.
+- Regression: `-munity` on two synthetic bundles (78/79, made with the system liblz4); 688 cases.
+
 ## December 2026 — 0.9.9l
 
 Same `.ytp` format; files from 0.9.9a-k decode, and 0.9.9k decodes 0.9.9l files. Two libraries updated.

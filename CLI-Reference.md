@@ -62,7 +62,7 @@ Windows had no `Streams:` line at all.
 
 `analyze [-full] input` — **exclusive to `ytool`, no equivalent in xtool.** Tries
 every codec with its own independent stream detection (`zlib`, `preflate`,
-`lz4`, `lz4hc`, `lz4f`, `lzo1x`, `lzo2a`, `lzo1c`, `zstd`, `flac`, `wavpack`,
+`lz4`, `lz4hc`, `lz4f`, `unity`, `lzo1x`, `lzo2a`, `lzo1c`, `zstd`, `flac`, `wavpack`,
 `pja`, `brunsli`, `png`) against the input file with a
 **real compression pass each** (not just signature detection), reports the resulting
 size and ratio per codec, and recommends a `-m` combination for `precomp`. Excludes
@@ -133,6 +133,7 @@ Codecs (-m, several joined with +)
   deflate     zlib  libdeflate  preflate  png
   JPEG        pja  brunsli
   lz4         lz4  lz4hc  lz4f
+  Unity       unity
   zstd        zstd
   lzo         lzo1x  lzo1c  lzo2a
   lzma        lzma  lzip
@@ -222,6 +223,13 @@ turn them off. More: https://github.com/YadeWira/ytool/wiki/CLI-Reference
 > Flags present here but not in 0.9.9: `-bar` and `-scan` (both diagnostics added by this
 > port), and `analyze` (a whole subcommand, see above).
 
+
+### `-munity` and the progress lines (0.9.9m)
+
+- **`-munity`** finds the lz4/lz4hc blocks of Unity asset bundles (UnityFS) through the bundle's block
+  table and rebuilds them with the lz4 codec. Combine it with others: `-munity+preflate`.
+- **`-bar`** also prints `DEDUP <per mille> <pass>` while srep (passes 1 and 2) or OSREP (pass 0)
+  runs, and `FINAL <per mille>` while zpaq-std (`-zsp`, 2.22.1 or later) finishes.
 
 ### Flag notes
 
@@ -323,7 +331,7 @@ turn them off. More: https://github.com/YadeWira/ytool/wiki/CLI-Reference
 
 ```
 zlib, preflate, png,
-lz4, lz4hc, lz4f,
+lz4, lz4hc, lz4f, unity,
 lzo1x, lzo2a, lzo1c,
 zstd, lzma,
 flac, pja, brunsli, wavpack,
