@@ -140,6 +140,50 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
+## December 2026 — 0.9.9k
+
+Same `.ytp` format; files from 0.9.9a-j decode. 0.9.9j decodes 0.9.9k files, except a folder `.ytp`
+with empty folders in it ("unsafe file name"). Fixes for folders, and a clean Ctrl+C.
+
+### New
+- **Clean cancel** (`common/Cleanup.pas`, modeled on zpaq-std's): every temporary file, output
+  file and output folder a run makes is listed as it is made.
+  - On Ctrl+C or SIGTERM, ytool stops the programs it started and deletes the list, then exits with
+    130. On Linux it finds those programs through `/proc` (srep runs under a `/bin/sh -c`), not
+    through the process group.
+  - On Windows, a console handler and the named event `Local\ytool-cancel-<pid>` do the same. The
+    programs are stopped through a job object, or found in a list of processes when ytool cannot
+    have a job of its own (Windows 7 does not nest jobs, and ssh already puts ytool in one). The
+    other threads are suspended, and the files are let go of (unmapped, closed) before they are
+    deleted.
+  - An error deletes the same list. A cancel that makes a child fail exits 130, not with that
+    child's error.
+- **ytool-gui's Cancel** sets that event on Windows, or sends SIGTERM on Linux. It kills ytool only
+  if ytool has not stopped after 15 s. Closing the window does the same.
+- **Temporary files next to the output**: named `ytool_<pid>_<hex>-<kind>.tmp`, or a folder.
+  They go next to the output, else in the current folder, else in the system's temp folder. The
+  next run deletes those of a dead process (`note: deleted N temporary file(s)...`).
+- **Empty folders** are stored (a name ending in a separator, size 0) and made again by decode.
+
+### Fixes (a test of folders, 2026-12-09)
+- **`-d1` and deeper decoded to wrong bytes with exit 0** (0.9.9j regression). In DecChunk's
+  depth-0 loop, `Tasks[I].Update(I, ...)` had become `Update(Index, ...)`, so every task restored
+  the same block's streams. Only decode was affected.
+- **A file shorter than its size** (still being written, or a `/sys` file) made the `.ytp` grow
+  without end. Two causes:
+  - FPC 3.2.2 -O2 on x86_64 drops the store of `LCount := FStream.Read(...)` inside an implicit
+    try frame, which was seen in the assembly. The result now goes through another variable.
+  - A read of 0 bytes was not checked. It now raises "changed while ytool read it".
+- **Decode over larger existing files** kept their tail: `TFileStreamEx` now sets the size.
+- **Folder walk**: links to a folder above are skipped (checked by dev/inode), as are broken links,
+  fifos, sockets and devices, each with a warning. It uses `opendir`/`readdir`, because FPC's
+  `FindFirst` cut a name at `\`. A name with `\` is an error. The entries are sorted by name.
+- **Windows names**: reserved device names, `<>:"|?*`, a trailing dot or space and paths of 260 or
+  more are errors. A name that differs only in capitals from another gets a warning.
+- **Output folders**: a file in the way, no permission, or a read-only file to replace give a clear
+  error.
+- `analyze <folder>` and `decode <folder .ytp> -` say what to do.
+
 ## December 2026 — 0.9.9j
 
 Same `.ytp` format; files from 0.9.9a-i decode, and 0.9.9i decodes 0.9.9j files. Fixes and speed.

@@ -7,7 +7,7 @@ stdout.
 
 ```
 $ ytool
-ytool 0.9.9j - open-source recreation of xtool, by YadeWira
+ytool 0.9.9k - open-source recreation of xtool, by YadeWira
 
 Usage: ytool <command> [options] <files>
 
@@ -28,6 +28,11 @@ Examples
 
 'ytool help <command>' or 'ytool <command> -h' shows its options;
 'ytool --version' prints the version.
+
+Ctrl+C stops a run cleanly: the programs it started stop, and its
+temporary files and the unfinished output are deleted (exit code 130).
+Temporary files (ytool_<pid>_*) go next to the output; the ones a
+killed run left are deleted by the next run.
 ```
 
 **Output.** Everything but the payload goes to stderr. On a terminal, precomp and decode redraw
@@ -104,7 +109,7 @@ whichever of the two (combined vs. best single) actually produced the smaller ou
 ## `precomp`
 
 ```
-ytool 0.9.9j - open-source recreation of xtool, by YadeWira
+ytool 0.9.9k - open-source recreation of xtool, by YadeWira
 
 precomp - find compressed streams and unpack them
 
@@ -347,7 +352,7 @@ of fast-lzma2; `-X` is like `-x` but writes only the streams that could not be p
 ## `decode`
 
 ```
-ytool 0.9.9j - open-source recreation of xtool, by YadeWira
+ytool 0.9.9k - open-source recreation of xtool, by YadeWira
 
 decode - rebuild the original from a .ytp file
 

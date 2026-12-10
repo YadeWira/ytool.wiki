@@ -125,8 +125,8 @@ compressed) or loud (non-zero exit), unless it says otherwise.
 - **`-mzlib -dd1` non-reversibility, once in seven runs**, never reproduced in 47
   attempts; the failing run coincided with heavy machine load and predates exit-code
   capture. The harness now preserves artifacts on failure.
-- **Folders keep names and contents only**: empty folders, modification dates and attributes are
-  not stored, and names are stored as the system gives them (non-ASCII names may not carry over
+- **Folders keep names, contents and empty folders** (empty folders since 0.9.9k): modification
+  dates and attributes are not stored, and names are stored as the system gives them (non-ASCII names may not carry over
   between Windows and Linux). To be settled before the format freezes for 1.0.0 (ROADMAP item 2).
 - **`decode` could end in an access violation under very heavy load** (0.9.9g to 0.9.9i):
   **fixed in 0.9.9j**. Two threads could start the same task; 2 in 640 decodes before the fix,

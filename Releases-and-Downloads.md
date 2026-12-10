@@ -2,7 +2,19 @@
 
 All releases are on the [GitHub Releases page](https://github.com/YadeWira/ytool/releases).
 
-## Current release: `v0.9.9j`
+## Current release: `v0.9.9k`
+
+Published 2026-12-09 from commit `bd6dd2f`:
+[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9k), [Changelog](Changelog).
+
+Ctrl+C (and SIGTERM, and Cancel in ytool-gui) stops a run cleanly: the programs it started stop,
+its temporary files and the unfinished output are deleted, exit code 130. Temporary files go next to
+the output, and the next run deletes those a killed run left. Empty folders are stored. Fixes from a
+test of folders: `-d1` decoded to wrong bytes (0.9.9j), a file that ends early made the `.ytp` grow
+without end, decode over larger files kept their tail, link loops, `\` in Linux names, names
+Windows cannot write. Files from 0.9.9a-j decode; 0.9.9j decodes 0.9.9k files without empty folders.
+
+### `v0.9.9j`
 
 Published 2026-12-05 from commit `4e9b516`:
 [release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9j), [Changelog](Changelog).
