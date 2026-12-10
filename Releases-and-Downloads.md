@@ -2,7 +2,15 @@
 
 All releases are on the [GitHub Releases page](https://github.com/YadeWira/ytool/releases).
 
-## Current release: `v0.9.9k`
+## Current release: `v0.9.9l`
+
+Published 2026-12-10 from commit `e49be3f`:
+[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9l), [Changelog](Changelog).
+
+OSREP 0.0.22 (was 0.0.20) and zpaq-std 2.22.0 for `-zsp` (was 2.21.0), both with the same bytes as
+before. Files from 0.9.9a-k decode, and 0.9.9k decodes 0.9.9l files.
+
+### `v0.9.9k`
 
 Published 2026-12-09 from commit `bd6dd2f`:
 [release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9k), [Changelog](Changelog).

@@ -7,7 +7,7 @@ stdout.
 
 ```
 $ ytool
-ytool 0.9.9k - open-source recreation of xtool, by YadeWira
+ytool 0.9.9l - open-source recreation of xtool, by YadeWira
 
 Usage: ytool <command> [options] <files>
 
@@ -109,7 +109,7 @@ whichever of the two (combined vs. best single) actually produced the smaller ou
 ## `precomp`
 
 ```
-ytool 0.9.9k - open-source recreation of xtool, by YadeWira
+ytool 0.9.9l - open-source recreation of xtool, by YadeWira
 
 precomp - find compressed streams and unpack them
 
@@ -352,7 +352,7 @@ of fast-lzma2; `-X` is like `-x` but writes only the streams that could not be p
 ## `decode`
 
 ```
-ytool 0.9.9k - open-source recreation of xtool, by YadeWira
+ytool 0.9.9l - open-source recreation of xtool, by YadeWira
 
 decode - rebuild the original from a .ytp file
 

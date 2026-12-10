@@ -140,6 +140,18 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
+## December 2026 — 0.9.9l
+
+Same `.ytp` format; files from 0.9.9a-k decode, and 0.9.9k decodes 0.9.9l files. Two libraries updated.
+
+- **OSREP 0.0.22** inside (was 0.0.20): same `.osr` v7 format and bytes. Its unit now picks the objects
+  of its target by itself, so `contrib/fetch-osrep-unit.sh` copies units and objects as they are.
+- **zpaq-std 2.22.0** for `-zsp` (was 2.21.0): same bytes with `-t1`, and each version decodes the
+  other's (Linux, Windows 10 and 7, x64 and x86, full and `-plugins`); its DLLs import the same functions.
+- The package READMEs and THIRD_PARTY said OSREP 0.0.19; they give the version inside.
+- `package-release.sh` stops if the Windows `zpaqstd.dll` is not the zpaq-std release pinned in
+  `pin-repo.sh` (the first 0.9.9l packages had 2.21.0's).
+
 ## December 2026 — 0.9.9k
 
 Same `.ytp` format; files from 0.9.9a-j decode. 0.9.9j decodes 0.9.9k files, except a folder `.ytp`
