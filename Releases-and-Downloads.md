@@ -2,7 +2,15 @@
 
 All releases are on the [GitHub Releases page](https://github.com/YadeWira/ytool/releases).
 
-## Current release: `v0.9.9n`
+## Current release: `v0.9.9o`
+
+Published 2026-12-10 from commit `efaf163`:
+[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9o), [Changelog](Changelog).
+
+With srep 4.02's library, file names go to srep as they are, in any script. Files from 0.9.9a-n decode,
+and 0.9.9n decodes 0.9.9o files.
+
+### `v0.9.9n`
 
 Published 2026-12-10 from commit `11d3bdd`:
 [release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9n), [Changelog](Changelog).

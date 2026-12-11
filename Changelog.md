@@ -140,6 +140,17 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
+## December 2026 — 0.9.9o
+
+Same `.ytp` format; files from 0.9.9a-n decode, and 0.9.9n decodes 0.9.9o files.
+
+- **srep's library takes UTF-8**: srep 4.02 (its patch 50) opens files through the W API and reads
+  its names as UTF-8 (a name that is not valid UTF-8 in the ANSI code page). `SrepLibDLL` reads
+  `srep_version` once and, from 4.02 on, passes the names as they are; an older library still gets the
+  ANSI code page, a relative name or the folder's 8.3 name. A folder named in Japanese on a drive
+  without 8.3 names now works with `srep.dll` 4.02 (checked with `fsutil file setshortname`).
+- Windows kit: `-srep` with `srep.dll` 4.02 into folders named with an ñ, in Japanese and with an emoji.
+
 ## December 2026 — 0.9.9n
 
 Same `.ytp` format; files from 0.9.9a-m decode, and 0.9.9m decodes 0.9.9n files.
