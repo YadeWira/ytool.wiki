@@ -140,6 +140,33 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
+## December 2026 — 0.9.9n
+
+Same `.ytp` format; files from 0.9.9a-m decode, and 0.9.9m decodes 0.9.9n files.
+
+- **`analyze` on a folder**: the folder is read as `precomp` reads it (name, size and data of each file,
+  one after another). Over 64 MB it is sampled like a file; the GUI's Analyze page has a Folder button, and
+  Detect takes a folder.
+- **`analyze` sampling** is one sequential pass: 8 pieces of 8 MB from all over the input, plus up to 4
+  pieces of 8 MB starting where a Unity bundle starts (`UnityFS\0`; its block table is at its start).
+  Overlapping pieces are merged. TUNIC.tar: `unity` went from "no streams" to 187/188 and `-munity` is
+  recommended.
+- **Shorter report**: codecs that find candidates but rebuild none share one line (`found, none rebuilt:
+  ...`; rows with `-v`). A codec, combination or `-dd` is recommended only if it saves 0.1% or more.
+- **`-nocolor`** / `--no-color` (anywhere on the line, any command) and `NO_COLOR=1`. Windows: colours
+  need Windows 10 (RtlGetVersion) and a console that keeps `ENABLE_VIRTUAL_TERMINAL_PROCESSING` once set.
+- **Windows, Unicode names**: mORMot sets UTF-8 as the code page at start, but FPC 3.2.2 had read argv
+  from `GetCommandLineA` in the ANSI code page, so `añ.bmp` became `a?.bmp` (`input not found`) in every
+  command up to 0.9.9m. `compat/WinArgs.pas` parses `GetCommandLineW` with FPC's rules; TEMP
+  (`GetTempPathW`), the module name, `FileSize` and child processes (`CreateProcessU`) use the W APIs too.
+- **srep with any path**: srep reads its arguments in the ANSI code page. Its files are now named relative
+  to its working folder (`..\ytool_..-dd.tmp`, `-temp=srep0.tmp`); srep.dll makes them whole again and
+  passes them in the ANSI code page, relative to the current folder, or with the folder's 8.3 name.
+- GUI: the `unity` box.
+- Regression: `analyze` on a folder and on a Unity bundle between sample pieces, `-nocolor`; 690 cases.
+  Windows kit: 19 names in many scripts (Linux `.ytp` decoded, each name, the whole folder, OSREP + zpaq-std
+  into a folder named in Japanese).
+
 ## December 2026 — 0.9.9m
 
 Same `.ytp` format; files from 0.9.9a-l decode. A file that used one of the older lz4 copies does not

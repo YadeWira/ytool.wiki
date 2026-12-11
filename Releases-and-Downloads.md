@@ -2,7 +2,15 @@
 
 All releases are on the [GitHub Releases page](https://github.com/YadeWira/ytool/releases).
 
-## Current release: `v0.9.9m`
+## Current release: `v0.9.9n`
+
+Published 2026-12-10 from commit `11d3bdd`:
+[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9n), [Changelog](Changelog).
+
+`analyze` on folders (and samples that find Unity bundles), names with accents or any script on Windows
+(srep too), and `-nocolor`. Files from 0.9.9a-m decode, and 0.9.9m decodes 0.9.9n files.
+
+### `v0.9.9m`
 
 Published 2026-12-10 from commit `06cf7f0`:
 [release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9m), [Changelog](Changelog).

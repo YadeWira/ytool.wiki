@@ -60,10 +60,11 @@ Windows had no `Streams:` line at all.
 
 ## `analyze`
 
-`analyze [-full] input` — **exclusive to `ytool`, no equivalent in xtool.** Tries
+`analyze [-full] input` — **exclusive to `ytool`, no equivalent in xtool.** The input
+is a file or (0.9.9n) a folder, read as `precomp` reads it. Tries
 every codec with its own independent stream detection (`zlib`, `preflate`,
 `lz4`, `lz4hc`, `lz4f`, `unity`, `lzo1x`, `lzo2a`, `lzo1c`, `zstd`, `flac`, `wavpack`,
-`pja`, `brunsli`, `png`) against the input file with a
+`pja`, `brunsli`, `png`) against the input with a
 **real compression pass each** (not just signature detection), reports the resulting
 size and ratio per codec, and recommends a `-m` combination for `precomp`. Excludes
 codecs that only activate via `-r` reassign (`xor`/`aes`/`rc4`, since `PrecompCrypto`'s
@@ -76,9 +77,10 @@ Produces no output file — console report only.
 scales with file size × candidate count — on a multi-GB file this can take minutes to
 hours (and codecs like `zlib`/`preflate` can temporarily expand real matched streams
 to several× the input size before a final compressor would shrink them, adding heavy
-disk I/O on top). By default, files larger than 64MB are analyzed by sampling only the
-first 64MB (copied to a temp file, same subprocess mechanism as everything else),
-clearly labeled as a sample in the output. Pass `-full` to force analyzing the whole
+disk I/O on top). By default, inputs larger than 64MB are analyzed on a sample (copied to a
+temp file, same subprocess mechanism as everything else), clearly labeled as such in the output.
+Since 0.9.9n the sample is 8 pieces of 8MB from all over the input, plus up to 4 pieces of 8MB
+that start where a Unity bundle starts, so `-munity` finds its block table. Pass `-full` to force analyzing the whole
 file instead — flags go *before* the positional input path (`analyze -full input`, not
 `analyze input -full`), same convention as the rest of the CLI, since the argument
 parser treats everything after the first positional as positional too. Measured on a
@@ -223,6 +225,11 @@ turn them off. More: https://github.com/YadeWira/ytool/wiki/CLI-Reference
 > Flags present here but not in 0.9.9: `-bar` and `-scan` (both diagnostics added by this
 > port), and `analyze` (a whole subcommand, see above).
 
+
+### `-nocolor` (0.9.9n)
+
+`-nocolor` or `--no-color`, before or after the command, prints no colours (as `NO_COLOR=1`). On
+Windows there are colours only from Windows 10 on.
 
 ### `-munity` and the progress lines (0.9.9m)
 
