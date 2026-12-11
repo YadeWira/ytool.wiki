@@ -140,6 +140,29 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
+## December 2026 — 0.9.9p
+
+Same `.ytp` format; files from 0.9.9a-o decode, and 0.9.9o decodes 0.9.9p files.
+
+- **lz4 with a patch after the older lz4** (`PrecompLZ4`): when neither lz4 1.11.1 nor 1.10.0/1.7.5
+  rebuilt a stream, the patch was made against the older lz4's output with bit 28 left at 0; decode
+  rebuilt with 1.11.1 and failed ("Checksum mismatch restoring 'lz4'") after a precomp with exit 0.
+  Bit 28 now says which output the patch is against. Regression: a Unity bundle with lz4
+  acceleration 2 and lz4hc level 10, `-munity -t1 -df100p`.
+- **`find`, `erase`, `replace`** stop with exit 1 and name a missing file or folder (they did nothing,
+  exit 0). **`-c` below 4 MB** gets a note (it was raised silently). Both found with testillo.
+- **OSREP's error message**: with no error line of its own, the last line that is not progress.
+- **Final compressor and the status thread**: `FinalProc` read and cleared under a lock (it could be
+  read once freed).
+- **srep library version**: `LibTakesUtf8` sets its answer once, and reads the major version up to the dot.
+- **`analyze -full`** checks the room in the temporary folder: stops when the copy does not fit, warns
+  when it is tight.
+- **`-zsp` threads by free memory**: zpaq-std 2.22.1 takes about k x block per thread compressing
+  (level 0: 2, 1-4: 6, 5: 13, `-ma`: 7, plus ~20 MB); the threads fit in 70% of the free memory, with a
+  note when lowered. The output does not depend on the thread count. Decoding waits for zpaq-std
+  2.23.0's `-mem`.
+- **`-munity` alone** jumps to the next "U" (`IndexByte`): TUNIC 3% faster, same `.ytp`.
+
 ## December 2026 — 0.9.9o
 
 Same `.ytp` format; files from 0.9.9a-n decode, and 0.9.9n decodes 0.9.9o files.

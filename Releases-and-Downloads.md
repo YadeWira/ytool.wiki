@@ -2,7 +2,16 @@
 
 All releases are on the [GitHub Releases page](https://github.com/YadeWira/ytool/releases).
 
-## Current release: `v0.9.9o`
+## Current release: `v0.9.9p`
+
+Published 2026-12-11 from commit `de169fc`:
+[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9p), [Changelog](Changelog).
+
+Fixes from a code review and from testillo (an lz4 stream with a patch did not decode; `find`, `erase`
+and `replace` ended with 0 on missing files), and `-zsp` lowers zpaq-std's threads to what fits in the
+free memory. Files from 0.9.9a-o decode, and 0.9.9o decodes 0.9.9p files.
+
+### `v0.9.9o`
 
 Published 2026-12-10 from commit `efaf163`:
 [release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9o), [Changelog](Changelog).
