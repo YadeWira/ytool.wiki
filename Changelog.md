@@ -140,6 +140,18 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
+## December 2026 — 0.9.9q
+
+Same `.ytp` format; files from 0.9.9a-p decode, and 0.9.9p decodes 0.9.9q files.
+
+- **zpaq-std 2.22.3 with `-mem<MiB>`**: ytool passes 70% of the free memory (1.5 GB at most in 32 bits)
+  to `c` and to `d`; zpaq-std runs fewer threads than `-t` when they would not fit, with the same output.
+  2.22.2 decoded the first block alone with `-mem` (300 MB, `-zsp36 -t16`: 52 s against 28 s); 2.22.3
+  reads its header instead (27 s).
+- **OSREP 0.0.23**: same `.ytp`; `-osrep:b<N>` with no unit is MB, as in srep (it was bytes:
+  `-osrep:b32` gave 199 KB instead of 11 KB on the test file).
+- **PJA 0.9.16**: same bytes as 0.9.15 (20 JPEGs from the corpus); faster with long trailers and cut JPEGs.
+
 ## December 2026 — 0.9.9p
 
 Same `.ytp` format; files from 0.9.9a-o decode, and 0.9.9o decodes 0.9.9p files.
