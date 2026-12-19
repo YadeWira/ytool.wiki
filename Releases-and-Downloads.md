@@ -2,7 +2,16 @@
 
 All releases are on the [GitHub Releases page](https://github.com/YadeWira/ytool/releases).
 
-## Current release: `v0.9.9q`
+## Current release: `v0.9.9r`
+
+Published 2026-12-19 from commit `04e4d1e`:
+[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9r), [Changelog](Changelog).
+
+`-mfsb` recompresses FMOD sound banks (FSB5, Vorbis) through POA 0.2.1; zpaq-std 2.23.0 (`-zsp:ma:lz6hc2`)
+and PJA 0.9.18. Files from 0.9.9a-q decode, and 0.9.9q decodes 0.9.9r files except banks taken with
+`-mfsb`.
+
+### `v0.9.9q`
 
 Published 2026-12-12 from commit `c5083b0`:
 [release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9q), [Changelog](Changelog).

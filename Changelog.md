@@ -140,6 +140,20 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
+## December 2026 — 0.9.9r
+
+Same `.ytp` format; files from 0.9.9a-q decode, and 0.9.9q decodes 0.9.9r files except FMOD banks taken
+with `-mfsb`.
+
+- **`-mfsb`** (`PrecompMedia`, `imports/POADLL.pas`): FMOD's FSB5 sound banks with Vorbis audio. Each
+  sound is a stream; its Vorbis packets go to POA 0.2.1 (`poa_vorbis_compress`), which recompresses them
+  losslessly and verifies; the stream keeps the `.poa` and the bytes after the packets. TUNIC's banks:
+  402 MB → 347 MB after `-zsp36` (378 MB without `-mfsb`). About 75 KB/s a thread, 90 MB a thread.
+  POA is inside the full build (resource `YPOA`, loaded on first use) and next to ytool-plugins.
+  `tests/gen_corpus.py` builds a synthetic bank (`80_fsb.bin`) with ffmpeg's libvorbis.
+- **zpaq-std 2.23.0**: `-zsp:ma:lz6hc2`; the other algorithms give the same `.ytp` as 2.22.3.
+- **PJA 0.9.18**.
+
 ## December 2026 — 0.9.9q
 
 Same `.ytp` format; files from 0.9.9a-p decode, and 0.9.9p decodes 0.9.9q files.
