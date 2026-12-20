@@ -2,7 +2,17 @@
 
 All releases are on the [GitHub Releases page](https://github.com/YadeWira/ytool/releases).
 
-## Current release: `v0.9.9r`
+## Current release: `v0.9.9s`
+
+Published 2026-12-20 from commit `6806c00`:
+[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9s), [Changelog](Changelog).
+
+`-mppa` recompresses PNG, APNG, MNG and JNG through PPA 0.9.1; `analyze` recommends three measured and
+checked combinations (fast, balanced, max); POA 0.3.0 makes `-mfsb` about twice as fast; zpaq-std 2.24.0,
+fast-lzma2 1.2.1. Files from 0.9.9a-r decode, and 0.9.9r decodes 0.9.9s files except PNG taken with
+`-mppa`.
+
+### `v0.9.9r`
 
 Published 2026-12-19 from commit `04e4d1e`:
 [release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9r), [Changelog](Changelog).

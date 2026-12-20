@@ -140,6 +140,27 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
+## December 2026 — 0.9.9s
+
+Same `.ytp` format; files from 0.9.9a-r decode, and 0.9.9r decodes 0.9.9s files except PNG taken with
+`-mppa`.
+
+- **`-mppa`** (`PrecompMedia`, `imports/PPADLL.pas`): PNG, APNG, MNG and JNG through PPA 0.9.1
+  (`ppa_compress_level`), codec slot 3 (jojpeg's, which never wrote a stream). Each whole file is a stream
+  (to IEND, or MEND for MNG); `PPA_E_NOT_TAKEN` leaves it raw. 67 PNG of the corpus (46.9 MB) after
+  `-l10`: 18.4 MB, against 38.8 MB with `-mpng+preflate -d1`; about 2.7 times slower to compress.
+  `-mppa:l1`-`l5`. Inside the full build (`YPPA`) and next to ytool-plugins.
+- **`analyze`: three combinations** (`PrecompAnalyze`): fast (quick codecs, `-l6`), balanced (best of each
+  kind, `-dd` if it helps, `-l9` or `-zsp`; recommended) and max (all, `-osrep`, `-l10` or `-zsp36`), each
+  run, timed, and decoded back. Codecs are ranked after `-zsp` (or the `-l#` given), not `-l3`, which
+  made preflate look like a loss on PNG; `-mpng` is tried as `png+preflate -d1`.
+- **POA 0.3.0**: a global of its Vorbis model written by every thread made 16 threads cost 3 times the
+  CPU. TUNIC with `-munity+fsb -osrep -l10`: 33 → 17 min to compress, 22 → 17 to decode; same bytes.
+- **zpaq-std 2.24.0, fast-lzma2 1.2.1, plzo 03d1045**: same bytes; fast-lzma2's decoder fixes.
+- **Levels out of range** (`-mppa:l9`, `-mflac:l99`) are reported and skipped (found by testillo).
+- **Review fixes**: analyze's fallback to an unchecked no-codec recommendation, FSB banks claiming 2 GB
+  or more, a stricter FSB restore, `Bind` under a lock.
+
 ## December 2026 — 0.9.9r
 
 Same `.ytp` format; files from 0.9.9a-q decode, and 0.9.9q decodes 0.9.9r files except FMOD banks taken
