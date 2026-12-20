@@ -36,7 +36,7 @@ threads, from a file or from a pipe.
 
 What to do: for a reproducible `.ytp` (comparing a repack against an earlier one by hash),
 use `-t1`. Making it deterministic at any thread count (always storing the first level that
-works, in a fixed order) costs more level attempts per stream; it is considered for 1.0.0.
+works, in a fixed order) costs more level attempts per stream; it is considered for 2.0.0.
 
 ## Open, found in the September 2026 cycle
 
@@ -127,7 +127,7 @@ compressed) or loud (non-zero exit), unless it says otherwise.
   capture. The harness now preserves artifacts on failure.
 - **Folders keep names, contents and empty folders** (empty folders since 0.9.9k): modification
   dates and attributes are not stored, and names are stored as the system gives them (non-ASCII names may not carry over
-  between Windows and Linux). To be settled before the format freezes for 1.0.0 (ROADMAP item 2).
+  between Windows and Linux). To be settled before the format freezes for 2.0.0 (ROADMAP item 2).
 - **`decode` could end in an access violation under very heavy load** (0.9.9g to 0.9.9i):
   **fixed in 0.9.9j**. Two threads could start the same task; 2 in 640 decodes before the fix,
   0 in 3,000 after.
