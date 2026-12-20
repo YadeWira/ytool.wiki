@@ -2,7 +2,16 @@
 
 All releases are on the [GitHub Releases page](https://github.com/YadeWira/ytool/releases).
 
-## Current release: `v0.9.9s`
+## Current release: `v0.9.9t`
+
+Published 2026-12-20 from commit `ebd7640`:
+[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9t), [Changelog](Changelog).
+
+Plugins: `.so` library plugins on Linux, `ytool plugin-test`, a plugin kit in `contrib/plugin-sdk`
+([Writing plugins](Writing-plugins)), and warnings instead of silent failures. Same `.ytp` format both
+ways with 0.9.9s.
+
+### `v0.9.9s`
 
 Published 2026-12-20 from commit `6806c00`:
 [release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9s), [Changelog](Changelog).

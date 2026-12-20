@@ -140,6 +140,25 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
+## December 2026 — 0.9.9t
+
+Same `.ytp` format both ways with 0.9.9s. Plugins:
+
+- **`.so` library plugins on Linux** (`PrecompDLL`): exports read from the ELF `.dynsym` (32 and 64 bit)
+  without loading the file, since ytool's own libraries sit in the same folder; `*.so` on Linux, `*.dll`
+  on Windows, same API.
+- **`ytool plugin-test <plugin> <sample>`** (`PrecompPluginTest`): exports and codec names of a library,
+  then precomp and decode at `-t1` and `-t4` as separate ytool runs (`-bd` the plugin's folder); streams
+  found/taken, sizes, byte-for-byte check, exit 0/1, hints for the usual mistakes.
+- **`contrib/plugin-sdk`**: `ytool_plugin.h` (the xtool 0.7.9 API, documented, 8-bit strings),
+  `example/xorblk.c`, a stream INI, a program codec with `rle.c` and the `<library>` protocol,
+  `build-example.sh`, README. See [Writing plugins](Writing-plugins).
+- **Warnings instead of silence**: a library that exports `PrecompInit` but does not load, a `PrecompInit`
+  that refuses, a program codec whose `Decode=` program is missing (`PrecompEXE.MissingExe`); exceptions in
+  Scan2/Process keep the stream raw with one warning per plugin, in Restore they are an error naming it.
+- Tests: the SDK example as `.so` at -t1/-t4 and `plugin-test` good and bad in `tests/regression.sh`;
+  the example `.dll` (x64, x86, and the wrong architecture) in the Windows kit, Windows 10 and 7.
+
 ## December 2026 — 0.9.9s
 
 Same `.ytp` format; files from 0.9.9a-r decode, and 0.9.9r decodes 0.9.9s files except PNG taken with

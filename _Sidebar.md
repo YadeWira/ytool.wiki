@@ -6,6 +6,7 @@
 
 **Reference**
 - [CLI Reference](CLI-Reference)
+- [Writing plugins](Writing-plugins)
 - [Codec Reference](Codec-Reference)
 - [Precomp File Format](Precomp-File-Format)
 - [Legacy Toolkit](Legacy-Toolkit)
