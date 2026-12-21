@@ -36,17 +36,17 @@ used to carry (before it was cut short in 0.9.9a) are kept verbatim in
 | Oodle | 🔒 dormant without your own `oo2core`/`oo2ext` | same |
 | TAK | ❌ no open-source encoder exists | same |
 | `jojpeg`, `reflate` | removed in 0.9.9a (no source / closed DLLs) | same |
-| `packpng`, `packmp3` | removed in 0.9.9a (successors PPA / PMPA not stable yet) | same |
+| `packpng`, `packmp3` | removed in 0.9.9a (successors: `ppa` since 0.9.9s, `pmpa` since 0.9.9v) | same |
 
 Full detail: [Codec Reference](Codec-Reference).
 
-**Coming soon**: [PJA](https://github.com/YadeWira/PJA) (`-mpja`) is the first of a new
-family of recompressors by YadeWira; the others join ytool as each reaches a stable
-release: [PMPA](https://github.com/YadeWira/PMPA) (MPEG audio, successor of
-packMP3/packMP2), [PPA](https://github.com/YadeWira/PPA) (PNG/APNG/MNG/JNG, successor of
-packPNG), [PRA](https://github.com/YadeWira/PRA) (raster: PNM, BMP, TIFF, PSD, HDR;
+**The pack family**: [PJA](https://github.com/YadeWira/PJA) (`-mpja`),
+[PPA](https://github.com/YadeWira/PPA) (`-mppa`), [PMPA](https://github.com/YadeWira/PMPA)
+(`-mpmpa`) and [POA](https://github.com/YadeWira/POA) (`-mfsb`, for FMOD banks) are already here,
+the first of a new family of recompressors by YadeWira. The others join ytool as each reaches a
+stable release: [PRA](https://github.com/YadeWira/PRA) (raster: PNM, BMP, TIFF, PSD, HDR;
 successor of packPNM), [PAIA](https://github.com/YadeWira/PAIA) (animated: GIF, WebP,
-FLI/FLC, ANI), [POA](https://github.com/YadeWira/POA) (Ogg: Vorbis, Opus, FLAC, Speex,
+FLI/FLC, ANI), POA for Ogg files (Vorbis, Opus, FLAC, Speex,
 Theora) and [PDA](https://github.com/YadeWira/PDA) (documents: PDF, Office,
 OpenDocument, EPUB, CHM).
 

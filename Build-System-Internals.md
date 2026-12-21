@@ -146,7 +146,8 @@ checked against the release's SHA-256, renamed from the release's `pja.so`),
 `preflate` (`libpreflate.so`), `fast-lzma2` (`libfast-lzma2.so`, 1.2.0 from YadeWira/ultra-fast-lzma2), `brunsli`
 (`libbrunsli.so`, needs cmake + vendored brotli static libs). Since 0.9.9a it no longer
 builds `libpackmp3.so` (with its packMP2 dependency) or downloads `libpackpng.so`: both
-codecs were removed, and their successors PMPA and PPA join when they are stable.
+codecs were removed. Their successors PPA (0.9.9s) and PMPA (0.9.9v) are downloaded as
+released libraries, SHA-256 checked (`pin-repo.sh`: `fetch_ppa`, `fetch_pmpa`).
 
 The documented cross-cutting lesson:
 

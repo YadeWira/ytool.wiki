@@ -11,8 +11,8 @@ inconsistently.
 | TAK | ❌ Impossible | No open-source **encoder** exists anywhere, only a reverse-engineered decoder (FFmpeg). `decode(precomp(x))==x` requires re-encoding to verify — with nothing to re-encode with, there's no path forward at all, not even a dormant/loader-ready one. |
 | `jojpeg` | Removed in 0.9.9a | No source or binary for the library it would load exists anywhere, so it never loaded. `-mjojpeg` now exits 1 with `Method 'jojpeg' not found`; before, it was accepted and did nothing. Its codec number stays reserved. |
 | `reflate` | Removed in 0.9.9a | Needed `RAW2HIF_DLL.DLL` and `HIF2RAW_DLL.DLL`, which nothing in this repo builds and which have no known public source (xtool 0.9.9 bundles them; they are not redistributable here), so it was always disabled and reported `0 / 0` on streams where `zlib` and `preflate` report `6 / 6`. `-mreflate` now exits 1 with `Method 'reflate' not found`. Its codec number stays reserved. |
-| `packpng` | Removed in 0.9.9a | Successor [PPA](https://github.com/YadeWira/PPA) is not stable yet; it joins when it is. Its module's slot is held by `PrecompReserved`, which does nothing. `-mpackpng` exits 1 (`Method not found`). `-mpng` (zlib + preflate) is unaffected. |
-| `packmp3` | Removed in 0.9.9a | Successor [PMPA](https://github.com/YadeWira/PMPA) (MPEG audio, also replacing packMP2) is not stable yet. ytool has no MP3 codec until then. `-mpackmp3` exits 1. Its codec number stays reserved. |
+| `packpng` | Removed in 0.9.9a | Use `-mppa`, its successor [PPA](https://github.com/YadeWira/PPA) (0.9.9s). Its module's slot is held by `PrecompReserved`, which does nothing. `-mpackpng` exits 1 (`Method not found`). `-mpng` (zlib + preflate) is unaffected. |
+| `packmp3` | Removed in 0.9.9a | Use `-mpmpa`, its successor [PMPA](https://github.com/YadeWira/PMPA) (0.9.9v; MP3, MP2 and MP1). `-mpackmp3` exits 1. |
 
 See [Codec Reference](Codec-Reference#closed--unavailable-codecs) for detail.
 
@@ -139,7 +139,7 @@ Safe in every case (the stream is stored literally, still bit-exact), but worth 
 - **`.ytp` files with packJPG streams** (`-mpackjpg`, earlier pre-releases) do not restore:
   packJPG is gone and its codec number is reserved, not mapped to PJA.
 - **`.ytp` files with packPNG or packMP3 streams** (`-mpackpng`, `-mpackmp3`) do not
-  restore: both codecs are gone and their slots are reserved.
+  restore: both codecs are gone.
 - **JPEG 2000 codestreams whose last tile-part has `Psot = 0`** are not found by the PJA
   scanner (no length to follow), unless they sit in a `jp2c` box that gives their size.
   They stay raw.

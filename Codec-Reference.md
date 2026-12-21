@@ -38,8 +38,7 @@ passed once."
 
 - **Removed in 0.9.9a.** [packPNG](https://github.com/YadeWira/packPNG) (preflate +
   WebP-lossless on the un-filtered pixels, for PNG, APNG, JNG and MNG) is no longer part
-  of ytool. Its successor, [PPA](https://github.com/YadeWira/PPA), is not stable yet; it
-  joins ytool when it is.
+  of ytool. Its successor is [PPA](https://github.com/YadeWira/PPA), `-mppa` since 0.9.9s.
 - packPNG was a whole codec module (`PrecompPackPNG.pas`), and a module's position in
   the `Codecs` array is stored in every stream header. So the module was replaced by
   `precompressor/PrecompReserved.pas`, a module that does nothing (no names, `Init`
@@ -216,13 +215,21 @@ passed once."
   so it's excluded from the build entirely, not just skipped).
 - Verified ✅ Linux, ✅ Windows.
 
+## MPEG audio (`pmpa`)
+
+- Since 0.9.9v: MP3, MP2 and MP1 through [PMPA](https://github.com/YadeWira/PMPA) 0.9.1 (MIT, formats
+  frozen since 0.9.0), the successor of packMP3 and packMP2. Inside the full build; `libpmpa.so` /
+  `pmpa.dll` next to ytool-plugins. No options.
+- A stream is a run of 3 or more frames of the same version, layer and sample rate, with the ID3v2 tag
+  before it (covers included) and the ID3v1 tag after it. A run ends before a frame with a Xing, Info or
+  VBRI header, where the next file starts.
+- About 17% smaller; about 0.5 MB/s a thread compressing and 1 MB/s decoding.
+
 ## MP3 (`packmp3`, removed)
 
-- **Removed in 0.9.9a.** ytool has no MP3 codec right now. The successor of packMP3 and
-  packMP2, [PMPA](https://github.com/YadeWira/PMPA) (MPEG audio: MP1, MP2, MP3), is not
-  stable yet; it joins ytool when it is.
-- Its codec number (slot 4 in `PrecompMedia`) stays reserved and empty, so no number
-  stored in a container ever means something else. `imports/PackMP3DLL.pas` is deleted;
+- **Removed in 0.9.9a**; use `-mpmpa` (above).
+- Its codec number (slot 4 in `PrecompMedia`) is `pmpa`'s since 0.9.9v; PMPA checks its own
+  data, so an old packMP3 stream is an error there, never wrong bytes. `imports/PackMP3DLL.pas` is deleted;
   `packmp3_dll.dll` / `libpackmp3.so` and the packMP2 build dependency are gone from the
   build scripts and the packages. `-mpackmp3` is an unknown method (exit 1), and `.ytp`
   files made with it do not restore with this build.

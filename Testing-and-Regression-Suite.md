@@ -35,7 +35,7 @@ targeting a specific code path:
 | `64_jpeg2000.bin` *(optional)* | A lossless JP2 file and a lossy raw J2K codestream between noise — exercises `-mpja`'s JPEG 2000 detection (the JP2 box walk and the J2K tile-part walk); needs Pillow built with OpenJPEG |
 | `70_lz4f.bin` *(optional)* | Real LZ4 frame, no checksum — needs the python `lz4` module |
 | `71_jpeg_min.bin` *(optional)* | Real baseline JPEG — needs Pillow |
-| `72_mp3_min.bin` *(optional)* | Real CBR MP3 with LAME tag — needs the `lame` CLI. Kept in the corpus, but with no codec expectation since packMP3 was removed in 0.9.9a (ytool has no MP3 codec until PMPA is stable) |
+| `72_mp3_min.bin` *(optional)* | Real CBR MP3 with LAME tag — needs the `lame` CLI. `-mpmpa` must take its one stream (0.9.9v) |
 | `73_lz4f_crc.bin` *(optional)* | LZ4 frame **with** a content checksum, 4 MB blocks — what the `lz4` CLI writes |
 | `74_lz4f_64k.bin` *(optional)* | Checksummed frame with **64 KB** blocks at level 9 — the case the destination bound was 4 bytes short for |
 | `75_lz4f_fast.bin` *(optional)* | Frame at the CLI's default **fast** level — unreachable while the level search started at 2 |

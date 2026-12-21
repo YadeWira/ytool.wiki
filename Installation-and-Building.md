@@ -67,7 +67,7 @@ long-lived working tree — which is also how the mORMot trimming was proven har
 scripts. Its library is PJA 0.9.14's released `libpja` binary, downloaded from the GitHub
 release and checked against the release's SHA-256 (the Linux script renames the
 release's `pja.so` to `libpja.so`). packPNG, which was fetched the same way, was removed
-in 0.9.9a along with packMP3; their successors PPA and PMPA join when they are stable
+in 0.9.9a along with packMP3; their successors are PPA (0.9.9s) and PMPA (0.9.9v)
 (see [Codec Reference](Codec-Reference)).
 
 ## Windows build

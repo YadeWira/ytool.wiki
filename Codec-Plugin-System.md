@@ -95,7 +95,8 @@ an entry out would renumber everything after it, so an old `.ytp` would hand its
 to the wrong codec. Removed codecs therefore keep their place:
 
 - **A method inside a module** keeps an empty entry in that module's name list:
-  `PrecompMedia` keeps slots 1 (`packjpg`), 3 (`jojpeg`) and 4 (`packmp3`) empty, and
+  `PrecompMedia` keeps slot 1 (`packjpg`) empty (3, `jojpeg`'s, is `ppa` since 0.9.9s, and 4,
+  `packmp3`'s, is `pmpa` since 0.9.9v), and
   `PrecompZLib` keeps slot 1 (`reflate`).
 - **A whole module** is replaced by `precompressor/PrecompReserved.pas`, a module that
   does nothing: no names, so no `-m` method reaches it, and `Init` returns `False`, so
