@@ -2,7 +2,16 @@
 
 All releases are on the [GitHub Releases page](https://github.com/YadeWira/ytool/releases).
 
-## Current release: `v0.9.9t`
+## Current release: `v0.9.9u`
+
+Published 2026-12-21 from commit `8d82086`:
+[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9u), [Changelog](Changelog).
+
+zpaq-std 2.25.0 (lz6's new names: `-zsp:ma:lz6hc` is hc v2, the old one is `lz6hc1`), PPA 0.9.2
+(interlaced PNG and 16-bit RGB smaller) and PJA 0.9.19 (less memory). Same `.ytp` format both ways
+with 0.9.9t.
+
+### `v0.9.9t`
 
 Published 2026-12-20 from commit `ebd7640`:
 [release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9t), [Changelog](Changelog).

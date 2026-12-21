@@ -140,6 +140,19 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
+## December 2026 — 0.9.9u
+
+Same `.ytp` format both ways with 0.9.9t. Libraries:
+
+- **zpaq-std 2.25.0** (`contrib/pin-repo.sh`, the four libraries' sums): lz6's new names in
+  `ZspAlgorithm` and the GUI's list. `-zsp:ma:lz6hc` is hc v2 (1-15, 9), `lz6hc1` the LZ5 v1.5 profile
+  (0-15, 0), `lz6hc2` still accepted. Only names: old `.ytp` decode as before.
+- **PPA 0.9.2**: stream version 8 (interlaced 8/16-bit images coded flat, 16-bit RGB blue from green
+  and red). 25 interlaced PNGs: 268,754 -> 250,816 bytes; 0.9.9t's `.ytp` decode.
+- **PJA 0.9.19** (`PJA_REF` bb89f05): the same bytes, less memory.
+- `docs/ROADMAP-1.0.0.md` is now `docs/ROADMAP-2.0.0.md`: everything planned for 1.0.0 moves to
+  2.0.0 (Wira, 2026-12-20).
+
 ## December 2026 — 0.9.9t
 
 Same `.ytp` format both ways with 0.9.9s. Plugins:
