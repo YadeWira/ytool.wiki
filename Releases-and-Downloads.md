@@ -2,7 +2,15 @@
 
 All releases are on the [GitHub Releases page](https://github.com/YadeWira/ytool/releases).
 
-## Current release: `v0.9.9u`
+## Current release: `v0.9.9v`
+
+Published 2026-12-21:
+[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9v), [Changelog](Changelog).
+
+`-mpmpa` (MP3, MP2 and MP1, through PMPA 0.9.1) and Oodle's own library on Linux x64. Same `.ytp`
+format; a `.ytp` made with `-mpmpa` needs this version or later.
+
+### `v0.9.9u`
 
 Published 2026-12-21 from commit `8d82086`:
 [release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9u), [Changelog](Changelog).

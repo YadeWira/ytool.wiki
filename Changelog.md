@@ -140,6 +140,19 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
+## December 2026 — 0.9.9v
+
+Same `.ytp` format; a `.ytp` made with `-mpmpa` needs 0.9.9v or later.
+
+- **`-mpmpa`** (`PMPADLL`, `PrecompMedia`): MP3, MP2 and MP1 through PMPA 0.9.1, codec slot 4 (packMP3's).
+  Runs of 3 or more frames of one stream, found by the rule of PMPA's own filter, with the ID3v2 tag before
+  and the ID3v1 tag after; a run ends before a frame with a Xing, Info or VBRI header. One thread per
+  stream. 9 files: 7.98 -> 6.63 MB; about 0.5 MB/s a thread compressing, 1 MB/s decoding.
+- **Oodle on Linux x64** (`OodleDLL`): `liboo2corelinux64.so.9`..`.3` and `liboo2core.so.9`..`.3` next to
+  ytool. Tested with a stand-in library only.
+- README: the Linux build command was missing `-Fucontrib/plzo`.
+- Tests: `-mpmpa` in `tests/regression.sh` (807 checks) and in the Windows kit.
+
 ## December 2026 — 0.9.9u
 
 Same `.ytp` format both ways with 0.9.9t. Libraries:
