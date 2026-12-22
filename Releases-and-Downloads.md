@@ -2,7 +2,15 @@
 
 All releases are on the [GitHub Releases page](https://github.com/YadeWira/ytool/releases).
 
-## Current release: `v0.9.9v`
+## Current release: `v0.9.9w`
+
+Published 2026-12-22:
+[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9w), [Changelog](Changelog).
+
+Fixes `-mpja` with big photos on Windows (0.9.9u and 0.9.9v, full `ytool.exe`: please update), and
+`-mfsb` takes about half the time. Same `.ytp` format as 0.9.9v.
+
+### `v0.9.9v`
 
 Published 2026-12-21:
 [release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9v), [Changelog](Changelog).

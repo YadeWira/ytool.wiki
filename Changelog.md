@@ -140,6 +140,20 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
+## December 2026 — 0.9.9w
+
+Same `.ytp` format as 0.9.9v.
+
+- **Fixed: `-mpja` on Windows** in the full `ytool.exe` (x64, x86) of 0.9.9u and 0.9.9v, which had PJA
+  0.9.19's units with 0.9.18's C objects. Compressing, some big photos stayed raw (no data lost, larger
+  output); decoding, a `.ytp` with big photos made on Linux or with 0.9.9t stopped with an error in
+  `pja`. Linux and the `-plugins` packages were not affected. `build-pja.sh` now writes the objects'
+  commit (`c.ref`) and `winbuild*.ps1` stops if it is not the one of the units.
+- PJA 0.9.20: the same bytes, half the memory compressing.
+- POA 0.5.0: `-mfsb` in about half the time, the same bytes.
+- Tests: big photos in the Windows kit; `package-release.sh` runs the two regression suites at the same
+  time and prints what was left out.
+
 ## December 2026 — 0.9.9v
 
 Same `.ytp` format; a `.ytp` made with `-mpmpa` needs 0.9.9v or later.
