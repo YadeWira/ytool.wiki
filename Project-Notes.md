@@ -58,7 +58,7 @@ literal store would produce. See [Testing](#testing).
 | preflate | [deus-libri/preflate](https://github.com/deus-libri/preflate) | ✅ | ✅ |
 | PNG | zlib + preflate | ✅ | ✅ |
 | PNG/APNG/JNG/MNG (alt, `-mpackpng`) | [packPNG](https://github.com/YadeWira/packPNG) (preflate + WebP-lossless) | ✅ | ✅ |
-| JPEG, JPEG-LS, JPEG 2000 (`-mpja`) | [PJA](https://github.com/YadeWira/PJA) 0.9.14, packJPG's successor (MIT) ⁴ | ✅ | ✅ |
+| JPEG, JPEG-LS, JPEG 2000 (`-mpja`) | [PJA](https://github.com/YadeWira/PJA) 0.9.22, packJPG's successor (MIT) ⁴ | ✅ | ✅ |
 | JPEG (alt) | [brunsli](https://github.com/google/brunsli) | ✅ | ✅ |
 | FLAC / WAV | [xiph/flac](https://github.com/xiph/flac) | ✅ | ✅ |
 | WavPack / WAV | [dbry/WavPack](https://github.com/dbry/WavPack) | ✅ | ✅ |
