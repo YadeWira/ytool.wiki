@@ -2,7 +2,15 @@
 
 All releases are on the [GitHub Releases page](https://github.com/YadeWira/ytool/releases).
 
-## Current release: `v0.9.9z`
+## Current release: `v0.9.9aa`
+
+Published 2026-12-23 from commit `e319ba6`:
+[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9aa), [Changelog](Changelog).
+
+`-mpoa` is faster when threads are free, `-mpja` takes less memory (PJA 0.9.22), and the codec libraries are
+updated. Same `.ytp` format as 0.9.9z. (After `z` come `aa`, `ab`...)
+
+### `v0.9.9z`
 
 Published 2026-12-23 from commit `2cd6bbb`:
 [release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9z), [Changelog](Changelog).

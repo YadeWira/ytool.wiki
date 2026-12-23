@@ -149,7 +149,7 @@ passed once."
 ## JPEG, JPEG-LS, JPEG 2000 — PJA (`pja`)
 
 - **Library**: [PJA](https://github.com/YadeWira/PJA) (MIT), packJPG's successor by the
-  same author. Replaces packJPG since 0.9.9a. ytool uses PJA **0.9.14**'s released
+  same author. Replaces packJPG since 0.9.9a. ytool uses PJA **0.9.22**'s released
   `libpja` binary, not a local build: `contrib/build-plugins-*.sh` download it from the
   GitHub release and check it against the SHA-256 in that release's `SHA256SUMS`.
 - **Linux**: `libpja.so` (the release's `pja.so`, renamed like the other plugins).

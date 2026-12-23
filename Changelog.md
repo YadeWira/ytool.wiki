@@ -140,6 +140,17 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
+## December 2026 — 0.9.9aa
+
+Same `.ytp` format as 0.9.9z.
+
+- **`-mpoa` and `-mfsb`: a second thread for POA's check** when one of `-t`'s threads has nothing left to do
+  (`SpareThread` in `PrecompMain`). Same bytes, never more threads than `-t`; not in the 32-bit builds. One
+  2.6 MB `.flac` with `-t16`: 4.5 to 2.7 s, 104 to 191 MB of memory. `-mfsb` gains little.
+- **PJA 0.9.22**: less memory (45 MB of photos, `-t8`: 660 to 557 MB compressing, 425 to 377 MB decoding).
+- PPA 0.9.3, PMPA 0.9.3, POA 0.6.1 and zpaq-std 2.26.0: the same bytes as before.
+- Tests: `tests/regression.sh` has 866 checks.
+
 ## December 2026 — 0.9.9z
 
 Same `.ytp` format as 0.9.9y.
