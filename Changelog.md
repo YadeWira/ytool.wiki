@@ -140,6 +140,21 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
+## December 2026 — 0.9.9x
+
+Same `.ytp` format as 0.9.9w.
+
+- **`-mlzma`**: a candidate must start like a range coder (first byte 0, not all zeros) and its stream
+  must end the range coder; other data is no longer compressed again. A mixed 218 MB tar: 23 -> 2.9 s
+  (16 threads), 44 -> 7.5 s (one), the same result on real streams.
+- **`-mlzo1x`, `-mlzo1c`, `-mlzo2a`**: the scan remembers the next end mark (52 -> 40 s of CPU on a 40 MB
+  sample with `-mlzo1x`, the same bytes). Decoding `-mflac`: a 32 MB WAV, 0.94 -> 0.62 s.
+- **Fixed: damaged `.ytp`** could crash `decode` (`-mflac`) or make it read outside its memory (`-mlz4`);
+  sizes and codec numbers are now checked before use, and it stops with an error.
+- **Fixed, outputs on Linux**: a FIFO or `>(...)` hung; a failed `decode` deleted a symbolic link and left
+  the half-written file; several ytool could not write to `/dev/null` at once.
+- **OSREP 0.1.0** for `-ddo`: the same bytes, about 10% less memory compressing.
+
 ## December 2026 — 0.9.9w
 
 Same `.ytp` format as 0.9.9v.

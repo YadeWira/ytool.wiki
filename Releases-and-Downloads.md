@@ -2,7 +2,15 @@
 
 All releases are on the [GitHub Releases page](https://github.com/YadeWira/ytool/releases).
 
-## Current release: `v0.9.9w`
+## Current release: `v0.9.9x`
+
+Published 2026-12-22 from commit `b0390e4`:
+[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9x), [Changelog](Changelog).
+
+Fixes for damaged `.ytp` files and for pipes, links and devices as output; `-mlzma` much faster on mixed
+data; OSREP 0.1.0. Same `.ytp` format as 0.9.9w.
+
+### `v0.9.9w`
 
 Published 2026-12-22:
 [release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9w), [Changelog](Changelog).
