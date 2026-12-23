@@ -334,6 +334,19 @@ Windows there are colours only from Windows 10 on.
   136 and no message. `ytool` currently discards the helper's stderr on the
   decompression side, so neither would reach the user as anything but a broken pipe.
 
+### Several codecs without `+` (FreeArc)
+
+Several `-m` options are joined: `-mkraken -mmermaid` is the same as `-mkraken+mermaid`. This helps where `+`
+cannot be used, as in a FreeArc `arc.ini` that passes the method's parameters with `{-moption}`: each `:`
+parameter becomes its own `-m`.
+
+```
+-mytool:kraken:mermaid   ->   ytool precomp -mkraken -mmermaid ...
+```
+
+For a codec's own options use `,` instead of `:` there, e.g. `-mytool:zstd,l19:zlib`. (Confirmed by the user
+who asked for it, issue #2.)
+
 ### Full static `-m` codec/method name list
 
 ```

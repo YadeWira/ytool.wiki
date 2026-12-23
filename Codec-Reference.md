@@ -462,6 +462,10 @@ passed once."
   to one specific Oodle version's bitstream (not general enough to round-trip arbitrary
   real-world Oodle streams), so a self-contained open build is not possible.
 
+- Mermaid and Selkie share a decoder, and Hydra uses the others', so a stream does not say which codec wrote
+  it. Since 0.9.9z ytool tries each stream with every codec asked for that can write it; before, use
+  `-mselkie` without `-mmermaid`, and `-mhydra` alone.
+
 ### TAK
 
 - No open-source **encoder** exists anywhere — only a reverse-engineered decoder

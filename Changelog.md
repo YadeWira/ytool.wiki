@@ -140,6 +140,18 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
+## December 2026 — 0.9.9z
+
+Same `.ytp` format as 0.9.9y.
+
+- **Fixed: several Oodle codecs together** (`PrecompOodle`, issue #3). A stream names its decoder, not its
+  compressor: Mermaid and Selkie share one, and Hydra uses the others'. With `-mmermaid+selkie` every such
+  stream was tried only as Mermaid's, and with `-mhydra` and any other, only as Hydra's; the rest stayed
+  raw (no data lost, larger output). Now each stream is tried with every codec asked for that can write it,
+  starting with the one of Mermaid and Selkie that worked last.
+- Tests: `tests/helpers/fakeoodle.c`, a stand-in library, in `tests/regression.sh` (865 checks) and in the
+  Windows kit. Not tested with the real Oodle.
+
 ## December 2026 — 0.9.9y
 
 A `.ytp` made with `-mpoa` needs 0.9.9y or later; any other stays as it was.

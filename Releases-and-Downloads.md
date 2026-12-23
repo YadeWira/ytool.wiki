@@ -2,7 +2,15 @@
 
 All releases are on the [GitHub Releases page](https://github.com/YadeWira/ytool/releases).
 
-## Current release: `v0.9.9y`
+## Current release: `v0.9.9z`
+
+Published 2026-12-23 from commit `2cd6bbb`:
+[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9z), [Changelog](Changelog).
+
+Fixes streams left out when several Oodle codecs are used together (`-mmermaid+selkie`, or `-mhydra` with
+any other). Same `.ytp` format as 0.9.9y.
+
+### `v0.9.9y`
 
 Published 2026-12-22 from commit `49c5000`:
 [release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9y), [Changelog](Changelog).
