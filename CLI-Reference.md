@@ -336,16 +336,25 @@ Windows there are colours only from Windows 10 on.
 
 ### Several codecs without `+` (FreeArc)
 
-Several `-m` options are joined: `-mkraken -mmermaid` is the same as `-mkraken+mermaid`. This helps where `+`
-cannot be used, as in a FreeArc `arc.ini` that passes the method's parameters with `{-moption}`: each `:`
-parameter becomes its own `-m`.
+Several `-m` options are joined: `-mkraken -mmermaid` is the same as `-mkraken+mermaid`. This helps in
+FreeArc, where `+` separates methods. In `arc.ini`, next to `Arc.exe` and `ytool.exe`:
 
 ```
--mytool:kraken:mermaid   ->   ytool precomp -mkraken -mmermaid ...
+[External compressor:ytool]
+header    = 0
+packcmd   = ytool precomp {-moption } - - <stdin> <stdout>
+unpackcmd = ytool decode - - <stdin> <stdout>
 ```
 
-For a codec's own options use `,` instead of `:` there, e.g. `-mytool:zstd,l19:zlib`. (Confirmed by the user
-who asked for it, issue #2.)
+Keep the space before `}`: without it FreeArc joins the options into one (`-mzlib-mlz4`). Then `:` separates
+codecs, and `,` goes before a codec's own options:
+
+```
+Arc a -mytool:zlib:zstd:pja+lzma:64m game.arc files
+Arc a -mytool:zstd,l19:zlib+lzma game.arc files
+```
+
+Tested with FreeArc 0.67.1 (under Wine): packed, extracted and compared.
 
 ### Full static `-m` codec/method name list
 
