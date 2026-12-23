@@ -42,7 +42,7 @@ Full detail: [Codec Reference](Codec-Reference).
 
 **The pack family**: [PJA](https://github.com/YadeWira/PJA) (`-mpja`),
 [PPA](https://github.com/YadeWira/PPA) (`-mppa`), [PMPA](https://github.com/YadeWira/PMPA)
-(`-mpmpa`) and [POA](https://github.com/YadeWira/POA) (`-mfsb`, for FMOD banks) are already here,
+(`-mpmpa`) and [POA](https://github.com/YadeWira/POA) (`-mfsb`, for FMOD banks; `-mpoa`, for `.flac` files) are already here,
 the first of a new family of recompressors by YadeWira. The others join ytool as each reaches a
 stable release: [PRA](https://github.com/YadeWira/PRA) (raster: PNM, BMP, TIFF, PSD, HDR;
 successor of packPNM), [PAIA](https://github.com/YadeWira/PAIA) (animated: GIF, WebP,

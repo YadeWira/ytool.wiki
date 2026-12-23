@@ -215,6 +215,16 @@ passed once."
   so it's excluded from the build entirely, not just skipped).
 - Verified ✅ Linux, ✅ Windows.
 
+## FLAC files (`poa`)
+
+- Since 0.9.9y: whole `.flac` files, with their tags and covers, through
+  [POA](https://github.com/YadeWira/POA) 0.6.0. (`flac` is something else: it compresses the WAV it finds.)
+- About 7% smaller on POA's set of 19 real files; it depends on the audio. Slow: hundreds of KB/s a
+  thread, and a file with many MB of metadata takes long.
+- Damaged or cut files are taken up to their last whole frame.
+- With the default `-c16mb`, ytool takes 16 to 32 MB of each file, depending on where it starts, and leaves
+  the rest as it is; for longer files give a larger `-c`, such as `-c256mb`.
+
 ## MPEG audio (`pmpa`)
 
 - Since 0.9.9v: MP3, MP2 and MP1 through [PMPA](https://github.com/YadeWira/PMPA) 0.9.1 (MIT, formats

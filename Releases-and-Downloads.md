@@ -2,7 +2,15 @@
 
 All releases are on the [GitHub Releases page](https://github.com/YadeWira/ytool/releases).
 
-## Current release: `v0.9.9x`
+## Current release: `v0.9.9y`
+
+Published 2026-12-22 from commit `49c5000`:
+[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9y), [Changelog](Changelog).
+
+`-mpoa` makes whole `.flac` files smaller, through POA 0.6.0. A `.ytp` made with `-mpoa` needs this
+version or later; any other stays as it was.
+
+### `v0.9.9x`
 
 Published 2026-12-22 from commit `b0390e4`:
 [release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9x), [Changelog](Changelog).

@@ -140,6 +140,17 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
+## December 2026 — 0.9.9y
+
+A `.ytp` made with `-mpoa` needs 0.9.9y or later; any other stays as it was.
+
+- **`-mpoa`** (`PrecompPOA`, `POADLL`): whole `.flac` files, with their tags and covers, through POA 0.6.0.
+  The end of a file is found by walking its frames (CRC-8 and CRC-16); damaged or cut files go up to
+  their last whole frame. About 7% smaller on POA's set of 19 real files; slow, hundreds of KB/s a
+  thread. `analyze` and the window know it.
+- **POA 0.6.0** (from 0.5.0): `-mfsb` writes the same bytes.
+- Tests: `81_flac_files.bin` in `tests/regression.sh` (864 checks) and `.flac` files in the Windows kit.
+
 ## December 2026 — 0.9.9x
 
 Same `.ytp` format as 0.9.9w.
