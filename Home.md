@@ -3,7 +3,7 @@
 **ytool** is an open-source recreation of **xtool**, the data precompressor originally
 written by [Razor12911](https://github.com/Razor12911). It's an in-place refactor of
 xtool's last open-source snapshot (`0.7.9` / `ES_R54`), migrated from Delphi to **Free
-Pascal (FPC 3.2.2, `{$mode delphi}`)**, running natively on **Linux and Windows**.
+Pascal (FPC 3.2.4, `{$mode delphi}`)**, running natively on **Linux and Windows**.
 
 A precompressor scans a file for embedded compressed/encoded streams (zlib, JPEG,
 FLAC/WAV, LZ4, ...), decompresses them to their raw form, and re-compresses that

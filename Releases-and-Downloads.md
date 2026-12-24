@@ -2,7 +2,14 @@
 
 All releases are on the [GitHub Releases page](https://github.com/YadeWira/ytool/releases).
 
-## Current release: `v0.9.9ab`
+## Current release: `v0.9.9ac`
+
+Published 2026-12-24 from commit `db08318`:
+[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9ac), [Changelog](Changelog).
+
+Built with FPC 3.2.4. Same behaviour and same `.ytp` format as 0.9.9ab.
+
+### `v0.9.9ab`
 
 Published 2026-12-23 from commit `95a4a9b`:
 [release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9ab), [Changelog](Changelog).

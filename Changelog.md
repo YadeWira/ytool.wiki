@@ -140,6 +140,17 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
+## December 2026 — 0.9.9ac
+
+Same `.ytp` format as 0.9.9ab, and the same behaviour.
+
+- **FPC 3.2.4** in all the packages (3.2.2 before; the sources compile with both). `IComparer`'s `Compare` takes
+  `const` in 3.2.4 and `constref` in 3.2.2.
+- **The Windows programs are compiled on Linux**, with FPC's own Windows compiler under Wine:
+  `contrib/winbuild-wine.sh`. They are still tested on real Windows 10 and Windows 7.
+- Linux x86: the program is stripped, as the x64 one was (17.4 to 14.7 MB).
+- plzo 0.2.1: the units ytool uses did not change.
+
 ## December 2026 — 0.9.9ab
 
 Same `.ytp` format as 0.9.9aa.

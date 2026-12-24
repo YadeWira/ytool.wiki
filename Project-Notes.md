@@ -28,7 +28,7 @@ original file — and `decode` reverses the whole pipeline back to the exact ori
 ## Status
 
 Migrated in full: build, native reversibility, dynamic codec loading, and the encode/decode pipeline all run
-on **FPC 3.2.2 (`{$mode delphi}`)**, Linux and Windows, x86-64.
+on **FPC 3.2.4 (`{$mode delphi}`)**, Linux and Windows, x86-64.
 
 **How the ✅ marks below were earned, because the obvious method is not enough.** A bit-exact round-trip
 (`decode(precomp(x)) == x`) proves the tool is *reversible*. It does **not** prove a codec works: when a
@@ -401,7 +401,7 @@ one check it cannot automate — see the note in [Testing](#testing).
 ### Windows
 
 Everything is cross-compiled **from Linux** with mingw-w64, then the FPC binary itself is compiled on
-Windows (FPC/Lazarus has no Linux→Windows cross-compiler for this codebase's dependency set):
+Windows with FPC, or on Linux with FPC's Windows compiler under Wine (`contrib/winbuild-wine.sh`, how the releases are built since 0.9.9ac):
 
 ```bash
 # on Linux:

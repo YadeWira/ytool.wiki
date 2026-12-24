@@ -250,6 +250,12 @@ fixed upstream in omega-srep. The full cross-architecture regression matrix
 [Known Issues & Limitations](Known-Issues-and-Limitations#fixed-since-this-page-was-first-written)
 for the complete investigation and fix.
 
+## `winbuild-wine.sh`
+
+Since 0.9.9ac the released Windows programs are built on Linux: FPC 3.2.4's own `fpc.exe` runs under Wine and
+builds x64 and x86 at once, the GUI's LCL from its sources. It stops if PJA's C objects are not of the commit
+whose units are compiled. The commands are in [Installation and Building](Installation-and-Building).
+
 ## `winbuild.ps1`
 
 The native (non-cross-compiled) Windows build, run **on** a Windows machine with

@@ -8,16 +8,16 @@ is faster to skim.
 
 ## Prerequisites
 
-**Linux**: FPC 3.2.2+, a C compiler (`clang++` or `g++`), `git`, `cmake` (for brunsli),
+**Linux**: FPC 3.2.4 (3.2.2 also works), a C compiler (`clang++` or `g++`), `git`, `cmake` (for brunsli),
 `7z`/`7za` (p7zip, to extract the LZMA SDK), `curl` and `unzip` (for the downloaded
 PJA library).
 
-**Windows**: two phases, on two different machines/toolchains —
+**Windows**: two phases, with two different toolchains —
 1. Cross-compile the native objects and plugin libraries **from Linux** using
    `x86_64-w64-mingw32-gcc`/`g++` and `cmake`.
-2. Compile the actual `ytool.exe` **on Windows** with FPC/Lazarus 3.2.2 (there is no
-   Linux→Windows cross-compiler for this codebase's full dependency set — see
-   [Build System Internals](Build-System-Internals) for why).
+2. Compile the actual `ytool.exe` with FPC's native Windows compiler: **on Linux under
+   Wine** (`contrib/winbuild-wine.sh`, how the releases are built since 0.9.9ac) or **on
+   Windows** (`contrib/winbuild.ps1`, `winbuild-x86.ps1`).
 
 ## Linux build
 
@@ -87,6 +87,18 @@ pwsh -File contrib\winbuild.ps1
 defensively renames the output if FPC drops the `.exe` extension from `-o` (a real,
 observed FPC-on-Windows quirk — see
 [Build System Internals](Build-System-Internals#winbuildps1)).
+
+### The six Windows programs from Linux, under Wine
+
+```bash
+# once: FPC 3.2.4 for Windows (both compilers) in a Wine prefix; Wine needs a display (Xvfb does)
+wine fpc-3.2.4.win32.and.win64.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- '/DIR=C:\fpc324'
+# LCL: the Lazarus sources, for ytool-gui.exe
+WINEPREFIX=<prefix> LCL=<lazarus sources> bash contrib/winbuild-wine.sh <outdir>
+```
+
+It writes `ytool.exe`, `ytool-plugins.exe` and `ytool-gui.exe`, and their `-x86` versions. Building is not
+testing: run them on real Windows.
 
 ## Windows x86 (32-bit) build
 
