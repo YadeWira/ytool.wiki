@@ -140,6 +140,15 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
+## December 2026 — 0.9.9ae
+
+Same `.ytp` format as 0.9.9ad.
+
+- **OSREP 1.0.0** inside (was 0.1.2), its first stable release: the same `.ytp` files, and less memory to decode
+  method 6 when the data has very long repeats.
+- Known issue, since 0.9.9ac: under Wine, `-osrep` fails when the output is on the `Z:` drive, and so does decoding a
+  folder to a full `Z:` path. Work on `C:`, or use the Linux program.
+
 ## December 2026 — 0.9.9ad
 
 Same `.ytp` format as 0.9.9ac.

@@ -2,7 +2,14 @@
 
 All releases are on the [GitHub Releases page](https://github.com/YadeWira/ytool/releases).
 
-## Current release: `v0.9.9ad`
+## Current release: `v0.9.9ae`
+
+Published 2026-12-24 from commit `08cfcfb`:
+[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9ae), [Changelog](Changelog).
+
+OSREP 1.0.0 inside; the `.ytp` files are the same as 0.9.9ad's.
+
+### `v0.9.9ad`
 
 Published 2026-12-24 from commit `a1bfecc`:
 [release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9ad), [Changelog](Changelog).
