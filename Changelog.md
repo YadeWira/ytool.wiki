@@ -140,6 +140,17 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
+## December 2026 — 0.9.9ad
+
+Same `.ytp` format as 0.9.9ac.
+
+- **Data loss fixed (OSREP 0.1.2):** `-osrep:m1`, `-osrep:m2` and the `dup` option with 2 GiB or more reaching OSREP gave a `.ytp`
+  that cannot be decoded, with exit code 0. Affected: 0.9.9c to 0.9.9ac. Such files cannot be recovered: make them again
+  from the originals. Methods 0 and 3 to 6 (6 is the default) without `dup`, and `-srep`, were not affected.
+- 32-bit programs: those three refuse 2 GiB or more (they keep all the data in memory).
+- `-osrep` ends with an error when its output cannot be written (disk full); it waited for ever.
+- zpaq-std 2.26.1: a fix for lz5 in 32-bit programs.
+
 ## December 2026 — 0.9.9ac
 
 Same `.ytp` format as 0.9.9ab, and the same behaviour.

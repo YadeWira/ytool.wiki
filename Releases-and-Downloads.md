@@ -2,7 +2,14 @@
 
 All releases are on the [GitHub Releases page](https://github.com/YadeWira/ytool/releases).
 
-## Current release: `v0.9.9ac`
+## Current release: `v0.9.9ad`
+
+Published 2026-12-24 from commit `a1bfecc`:
+[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9ad), [Changelog](Changelog).
+
+Fixes a data loss with `-osrep:m1`, `-osrep:m2` and `dup` and 2 GiB or more (affected: 0.9.9c to 0.9.9ac).
+
+### `v0.9.9ac`
 
 Published 2026-12-24 from commit `db08318`:
 [release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9ac), [Changelog](Changelog).
