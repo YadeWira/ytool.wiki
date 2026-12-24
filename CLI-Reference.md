@@ -577,4 +577,6 @@ Options
   -t#                  threads (a number, or a share of the CPUs) [50p]
 ```
 
-Runs an external program over chunked input/output with parallel worker threads.
+Runs an external program over chunked input/output with parallel worker threads. The program is looked for next to
+ytool and, since 0.9.9ab, in `PATH`. A chunk it fails on is stored as it is, and a warning says how many. Files with
+such chunks need 0.9.9ab or later to decode, or `-t1` with an older version.

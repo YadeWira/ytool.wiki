@@ -2,7 +2,15 @@
 
 All releases are on the [GitHub Releases page](https://github.com/YadeWira/ytool/releases).
 
-## Current release: `v0.9.9aa`
+## Current release: `v0.9.9ab`
+
+Published 2026-12-23 from commit `95a4a9b`:
+[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9ab), [Changelog](Changelog).
+
+Fixes `execute`: with several threads, `decode` could write a different file and still report success. It also
+finds programs in `PATH`. Same `.ytp` format as 0.9.9aa.
+
+### `v0.9.9aa`
 
 Published 2026-12-23 from commit `e319ba6`:
 [release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9aa), [Changelog](Changelog).

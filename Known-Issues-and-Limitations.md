@@ -212,7 +212,7 @@ permanent limitation pending real demand.
 | `erase` | ✅ Verified: zeroes exactly the matched byte ranges in-place, rest of the file untouched, size unchanged |
 | `generate` | ✅ Consumer identified: `precompressor/PrecompSearch.pas` loads its `YTOOL_DB`-tagged output as a `.xtl` plugin to force a known codec for previously-seen streams |
 | `replace` | ✅ The inconsistent exit codes (`0` vs `2`) seen earlier did not reproduce on 0.9.9d: 300 identical runs with `-t1`..`-t4`, all exit 0, all restored bit-exact by `decode` (2026-11-27). The worker-error logging stays in place |
-| `execute` | ✅ Verified on Linux with real external tools across all 4 I/O modes (see above); Windows verification still limited to confirming it dispatches |
+| `execute` | ✅ Verified on Linux with real external tools across all 4 I/O modes (see above); Windows 7 and 10 covered over stdin/stdout by the release kit since 0.9.9ab |
 
 Full detail: [Legacy Toolkit](Legacy-Toolkit).
 

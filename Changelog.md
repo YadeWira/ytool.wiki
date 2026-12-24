@@ -140,6 +140,23 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
+## December 2026 — 0.9.9ab
+
+Same `.ytp` format as 0.9.9aa.
+
+- **`execute` files could decode to a different file, with exit code 0.** A chunk the program failed on is stored
+  as it is; `decode` with more than one thread wrote it at once, ahead of the chunks before it. It waits for its
+  turn now. The files are fine: this version decodes them, and so do older ones with `-t1`. `precomp` never had it.
+- **`execute` looks for the program in `PATH` too**, not only next to ytool; one that is nowhere is an error before
+  the output is opened (every chunk was stored without a word). The chunks the program failed on are counted in a
+  warning.
+- `execute ... gzip -c {stdin} {stdout}`, the example in the help, was refused: `-c` was taken for ytool's.
+- Options written together (`-mzlib-mlz4`) stop with an error that shows where the space is missing.
+- `-zsp:ma:list` prints the algorithms with their levels and needs no files. An out-of-range zstd level gives a
+  warning.
+- plzo 0.2.0: the units ytool uses did not change.
+- Tests: `tests/regression.sh` has 871 checks; the Windows kit covers `execute`.
+
 ## December 2026 — 0.9.9aa
 
 Same `.ytp` format as 0.9.9z.

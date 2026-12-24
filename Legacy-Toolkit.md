@@ -112,9 +112,9 @@ harness, not a codec.
 Verified end-to-end with real external tools (`cat`, `cp`, small shell scripts) across
 all four I/O modes (file/stdin/stdout/stdio) via `execute` + `decode`, including a
 multi-chunk large file. The `-e<exe>` external-codec mechanism in the precompressor
-shares the same underlying fix. On Windows, verification is still limited to
-confirming the subcommand dispatches and runs without crashing — it hasn't been
-stress-tested there with a variety of real external tools.
+shares the same underlying fix. On Windows, the 0.9.9ab release kit
+runs `execute` + `decode` (stdin/stdout, a program that fails on some chunks, a
+program found in `PATH`) on Windows 7 and 10, x64 and x86.
 
 Note the `{filein}`/`{fileout}` markers swap their implied filename between the
 `execute` and `decode` sides (matching an asymmetric encode/decode tool pair, e.g.
