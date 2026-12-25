@@ -356,6 +356,20 @@ Arc a -mytool:zstd,l19:zlib+lzma game.arc files
 
 Tested with FreeArc 0.67.1 (under Wine): packed, extracted and compared.
 
+### `info`, `BYTES` and `-cancel` (0.9.9ag)
+
+For programs that run ytool; a complete example: [Inno Setup installers](Inno-Setup).
+
+- **`ytool info x.ytp`** reads the header only and prints `name=value` lines on stdout: `type` (`folder` or
+  `file`), `name` (empty for a folder, or when made from stdin or a URL), `size` (bytes once unpacked),
+  `files` (empty folders count too; 1 for a single file), `packed` (all parts together), `codecs`. `size`, and
+  a folder's `files`, are `unknown` in a `.ytp` from before 0.9.9ag; `size` also in one made from stdin or a
+  URL. Line breaks in a name are shown as `?`.
+- **`decode -bar`** also prints `BYTES <written> <total> <read> <.ytp size>`, 0 where the total is not known.
+  `PROGRESS` still counts streams.
+- **`-cancel:<name>`** (Windows): ytool stops, as with Ctrl+C, when the event `Local\ytool-cancel-<name>` is
+  set. The caller can create it first. The exit code is 130.
+
 ### Full static `-m` codec/method name list
 
 ```

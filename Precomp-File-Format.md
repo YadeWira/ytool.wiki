@@ -132,6 +132,13 @@ So the only shapes that survive all four constraints are: a per-block field insi
 body (attempt 1), or changing the encoder's ownership contract so a whole-file hash can be
 computed over a wrapper stream (attempt 2). Both are more invasive than they look.
 
+## Names in the resource list
+
+Besides the codecs' own resources, the header can hold these, which no codec sees and older versions
+ignore: `ytool:folder` (the output is a folder; 1 byte), `ytool:name` (the file's name) and, since 0.9.9ag,
+`ytool:size` (two 64-bit integers, little-endian: the bytes precomp read, and the number of files and
+empty folders, 0 for a single file).
+
 ## Legacy toolkit formats (contrast)
 
 The `YTOOL_IODEC`-tagged format used by `find`/`erase`/`extract` is genuinely different

@@ -6,6 +6,7 @@
 
 **Reference**
 - [CLI Reference](CLI-Reference)
+- [Inno Setup installers](Inno-Setup)
 - [Writing plugins](Writing-plugins)
 - [Codec Reference](Codec-Reference)
 - [Precomp File Format](Precomp-File-Format)

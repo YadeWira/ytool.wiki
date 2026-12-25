@@ -2,7 +2,14 @@
 
 All releases are on the [GitHub Releases page](https://github.com/YadeWira/ytool/releases).
 
-## Current release: `v0.9.9af`
+## Current release: `v0.9.9ag`
+
+Published 2026-12-25 from commit `5b9fac3`:
+[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9ag), [Changelog](Changelog).
+
+For installers: `ytool info`, progress in bytes and a clean cancel; same `.ytp` format.
+
+### `v0.9.9af`
 
 Published 2026-12-25 from commit `7a2ef83`:
 [release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9af), [Changelog](Changelog).

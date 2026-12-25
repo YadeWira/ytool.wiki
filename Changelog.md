@@ -140,6 +140,20 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
+## December 2026 — 0.9.9ag
+
+Same `.ytp` format as 0.9.9af, with the original size added to the header.
+
+- **For installers:** `ytool info x.ytp` (size and more, as `name=value` lines), `BYTES` lines in `decode -bar`, and
+  `-cancel:<name>` (Windows). Complete example: [Inno Setup installers](Inno-Setup).
+- **ytool-gui:** the bar of Unpack counts bytes.
+- OSREP 1.1.2 inside. In the 32-bit ytool, `-osrep:m6:l32` with more than 4 GiB says how much memory it needs (it was
+  an "Access violation").
+- **A read error in the middle of the input** was taken for its end: a shorter `.ytp` and code 0. It is an error now.
+- **Windows:** a cancelled run no longer leaves `ytool_..._lib.tmp` in the temporary folder.
+- A `.ytp` read from a URL whose server cannot send parts of a file: an error, not a crash.
+- A warning when the input file changes while ytool reads it.
+
 ## December 2026 — 0.9.9af
 
 Same `.ytp` format as 0.9.9ae.
