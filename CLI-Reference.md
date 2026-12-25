@@ -165,6 +165,7 @@ Deduplication
                        its options: -srep, -srep:m5:l64 (method 3 if not given)
   -osrep[:m#:..]       the same with OSREP, built into ytool (MIT), method m0-m6
                        and its options: -osrep, -osrep:m3:l64, -osrep:align=1
+                       (method 6 if not given)
   -dm#                 deduplication memory limit [75p]
   -f                   full scan: no early exit in the dedup hash search
                        legacy, still read: -dd1..5 = -srep:m1..5, -ddo = -osrep,

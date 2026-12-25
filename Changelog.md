@@ -140,6 +140,21 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
+## December 2026 — 0.9.9ah
+
+Same `.ytp` format as 0.9.9ag.
+
+- **Patterns (`"folder/*"`), `find`, `erase`, `replace` and `generate`:** a subfolder that cannot be read was left out without a word. It is an error now, as it already was with a folder as the input. A link back to a folder above it is skipped with a warning (before, the same files were taken again and again), and so are `System Volume Information` and `lost+found`. On Linux, files in hidden folders are now included.
+- **Patterns on Linux:** a file with `\` in its name was stored empty under another name. It is an error now, as with a folder. A fifo was stored as an empty file; it is skipped with a warning, like a link to nothing.
+- **A full temporary folder** while a plugin (or a `.ini` format) was reading ahead: part of the input was lost, and `precomp` ended with code 0. It is an error now. All older versions have this.
+- **`-e` and `-zsp`:** when the final compressor stopped early, ytool only said "Stream write error". It now shows which program failed, its exit code and its last message.
+- **Linux:** when the disk filled up while a folder was being unpacked, ytool stopped with "Access violation". It now names the file and says that there is no space left.
+- A failed or cancelled decode also removes the parent folders it had made.
+- **Plugins that use resources:** some gave a `.ytp` that did not decode, with exit code 0: when the plugin added a resource in its Init and others later, when it added large files as resources with several threads, or when it added more than `decode` accepts (it gets an error now). Files made with a resource in Init decode now, also those already made.
+- **ytool-gui:** working out the size of a folder no longer goes round in links that point back to it.
+- A warning when a stream format (`.ini`) uses a codec that is not there: its streams were left as they are without a word.
+- The help says that `-osrep` uses method 6 if none is given.
+
 ## December 2026 — 0.9.9ag
 
 Same `.ytp` format as 0.9.9af, with the original size added to the header.
