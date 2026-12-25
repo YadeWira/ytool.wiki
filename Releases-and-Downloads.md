@@ -2,7 +2,14 @@
 
 All releases are on the [GitHub Releases page](https://github.com/YadeWira/ytool/releases).
 
-## Current release: `v0.9.9ae`
+## Current release: `v0.9.9af`
+
+Published 2026-12-25 from commit `7a2ef83`:
+[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9af), [Changelog](Changelog).
+
+Fixes `.ytp` files that could not be decoded with zstd data, and folders on `Z:` under Wine; same `.ytp` format.
+
+### `v0.9.9ae`
 
 Published 2026-12-24 from commit `08cfcfb`:
 [release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9ae), [Changelog](Changelog).

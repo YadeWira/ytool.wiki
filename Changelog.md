@@ -140,6 +140,27 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
+## December 2026 — 0.9.9af
+
+Same `.ytp` format as 0.9.9ae.
+
+- **zstd: `.ytp` files that could not be decoded.** `precomp -mzstd` could write one and end without an error; seen in
+  every version checked, 0.9.9c to 0.9.9ae. A frame that did not fit at some level spoiled the settings of the next
+  one; repeated frames, one level, `-pa` and `-o` had their own cases. Check old files with `ytool decode file.ytp`.
+- **Decoding with several threads** could fail or never end with many very small blocks (`-d1` or more, `-db1kb`); the
+  files are good. A damaged `.ytp` with nested streams could decode to wrong bytes with no error: it is an error now.
+- Codecs that are a program (`ytool.ini`), and patches of streams under 512 bytes, could give a `.ytp` that did not
+  decode; this version also decodes the ones already written.
+- **Windows, `precomp -e`:** the last bytes could be lost with no error when ytool's own output was slow.
+- A full disk, or a reader that goes away, could leave ytool waiting for ever with `-zsp`, `-e` or `-srep`.
+- A folder that cannot be read is an error (it was packed empty, without a word); so is a folder given as the output of
+  `precomp` or `execute`.
+- **Wine:** `-osrep`, `-srep`, `-X` and decoding a folder work again on the `Z:` drive (broken since 0.9.9ac), and
+  linked folders work as input and output.
+- **Windows:** a link back to a folder above it is skipped, with a warning, when packing a folder; path limits count
+  characters, not bytes.
+- The clean-up after a failed decode no longer touches a link to a missing folder.
+
 ## December 2026 — 0.9.9ae
 
 Same `.ytp` format as 0.9.9ad.
