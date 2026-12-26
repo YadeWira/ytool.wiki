@@ -2,7 +2,14 @@
 
 All releases are on the [GitHub Releases page](https://github.com/YadeWira/ytool/releases).
 
-## Current release: `v0.9.9al`
+## Current release: `v0.9.9am`
+
+Published 2026-12-26 from commit `d46dc74`:
+[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9am), [Changelog](Changelog).
+
+`decode`'s bar no longer waits at 100%, and errors are clearer; the same formats.
+
+### `v0.9.9al`
 
 Published 2026-12-26 from commit `5bf109c`:
 [release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9al), [Changelog](Changelog).
@@ -85,7 +92,7 @@ finds programs in `PATH`. Same `.ytp` format as 0.9.9aa.
 Published 2026-12-23 from commit `e319ba6`:
 [release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9aa), [Changelog](Changelog).
 
-`-mpoa` is faster when threads are free, `-mpja` takes less memory (PJA 0.9.23), and the codec libraries are
+`-mpoa` is faster when threads are free, `-mpja` takes less memory (PJA 0.9.22), and the codec libraries are
 updated. Same `.ytp` format as 0.9.9z. (After `z` come `aa`, `ab`...)
 
 ### `v0.9.9z`

@@ -140,6 +140,18 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
+## December 2026 — 0.9.9am
+
+Corrections; the formats are those of 0.9.9al.
+
+- **`decode`'s bar stood at 100% for a good part of the time** with `-zsp` and `-osrep`: it only counted what was read. Half of it is now what is read and half what is written, also in ytool-gui.
+- **`-mpreflate` with no memory left** ended ytool with exit code 134.
+- **A `.ytp` made with `-zsp` whose checksum is damaged** was unpacked with exit code 0; it is an error now.
+- On Linux, a new thread is only started if there is memory for it: without it, ytool could crash or hang.
+- `decode` says why zpaq-std or the `-e` program failed, and not only "Stream read error".
+- The first line says whether this ytool is the 32-bit or the 64-bit one, and `precomp` warns when ytool itself is one of the input files.
+- **PJA 0.9.24** (`-mpja`): the same files, byte for byte.
+
 ## December 2026 — 0.9.9al
 
 The formats of 0.9.9aj.
