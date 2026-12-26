@@ -140,6 +140,17 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
+## December 2026 — 0.9.9ak
+
+The formats of 0.9.9aj.
+
+- **POA 0.7.1**: the same files; `-mfsb` faster and with less memory, `-mpoa` about 4 times faster in a 32-bit ytool.
+- **`-osrep:max-distance=64`** (`m6`, `m7`): no repeat is taken from further back than that; decoding needs less memory.
+- **OSREP 1.3.2**: `m7` keeps exact repeats from 256 bytes on.
+- **With no memory left**: `precomp -l` never ended; ytool could end with exit code 217 and no message, with an "Access
+  violation", or with an empty output file. They are clear errors now, with exit code 1.
+- `-b` for zstd says when it did not have the memory to try every setting.
+
 ## December 2026 — 0.9.9aj
 
 A `.ytp` made with `-osrep:m7` needs 0.9.9ai or later to decode; the rest is the format of 0.9.9ai.

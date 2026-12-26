@@ -2,7 +2,14 @@
 
 All releases are on the [GitHub Releases page](https://github.com/YadeWira/ytool/releases).
 
-## Current release: `v0.9.9aj`
+## Current release: `v0.9.9ak`
+
+Published 2026-12-26 from commit `43dcc41`:
+[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9ak), [Changelog](Changelog).
+
+Faster `-mfsb` with less memory (POA 0.7.1), and clear errors when there is no memory left.
+
+### `v0.9.9aj`
 
 Published 2026-12-26 from commit `8f6cb12`:
 [release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9aj), [Changelog](Changelog).

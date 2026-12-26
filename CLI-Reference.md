@@ -165,7 +165,8 @@ Deduplication
                        its options: -srep, -srep:m5:l64 (method 3 if not given)
   -osrep[:m#:..]       the same with OSREP, built into ytool (MIT), method m0-m7
                        and its options: -osrep, -osrep:m3:l64, -osrep:align=1
-                       (method 6 if not given; m7: also data almost equal)
+                       (method 6 if not given; m7: also data almost equal;
+                       max-distance=64: repeats from 64 MB back at most)
   -dm#                 deduplication memory limit [75p]
   -f                   full scan: no early exit in the dedup hash search
                        legacy, still read: -dd1..5 = -srep:m1..5, -ddo = -osrep,
@@ -252,6 +253,8 @@ Windows there are colours only from Windows 10 on.
   `decode -srep:mem600mb` passes srep's decode options.
   `-osrep:m7` (0.9.9aj) also finds data that is almost the same, such as two versions of a program, and stores the
   difference. Use it with a final compressor (`-l`, `-zsp`). Its `.ytp` files need 0.9.9ai or later to decode.
+  `-osrep:max-distance=64` (0.9.9ak; MB, or with `kb`/`mb`/`gb`; `m6` and `m7`) takes no repeat from further back than
+  that: decoding needs less memory, and the repeats further away are lost.
 
 - **`-m#`** — the codec/method string. Chain multiple with `+` (e.g. `-mzlib+zstd`).
   See [Codec Reference](Codec-Reference) for every valid name and the full static list
