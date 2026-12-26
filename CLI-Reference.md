@@ -163,9 +163,9 @@ Deduplication
   -dd                  store repeated streams once (in memory)
   -srep[:m#:..]        the same with srep (next to ytool), method m0-m5 and
                        its options: -srep, -srep:m5:l64 (method 3 if not given)
-  -osrep[:m#:..]       the same with OSREP, built into ytool (MIT), method m0-m6
+  -osrep[:m#:..]       the same with OSREP, built into ytool (MIT), method m0-m7
                        and its options: -osrep, -osrep:m3:l64, -osrep:align=1
-                       (method 6 if not given)
+                       (method 6 if not given; m7: also data almost equal)
   -dm#                 deduplication memory limit [75p]
   -f                   full scan: no early exit in the dedup hash search
                        legacy, still read: -dd1..5 = -srep:m1..5, -ddo = -osrep,
@@ -246,10 +246,12 @@ Windows there are colours only from Windows 10 on.
   method 6), `-osrep:m3:l64`, `-osrep:align=1` (long names get `--`). They give the same `.ytp`
   as the older `-dd1`..`-dd5`/`-ddo` with `-sp`/`-osp`, which are still read; given next to
   `-srep`/`-osrep`, the older ones are ignored with a warning. `-srep` with `-osrep`, a method the
-  program lacks (`-srep:m9`, `-osrep:m7`) or `-srepx` are errors. OSREP's `-t`, `--temp` and
+  program lacks (`-srep:m9`, `-osrep:m8`) or `-srepx` are errors. OSREP's `-t`, `--temp` and
   `--seed` are ytool's (`-t`, `-seed`) and are skipped with a warning. A srep block above 8 MB
   (`-srep:m3:b16mb`) needs srep 4.01 or later; with an older one precomp refuses it.
   `decode -srep:mem600mb` passes srep's decode options.
+  `-osrep:m7` (0.9.9aj) also finds data that is almost the same, such as two versions of a program, and stores the
+  difference. Use it with a final compressor (`-l`, `-zsp`). Its `.ytp` files need 0.9.9ai or later to decode.
 
 - **`-m#`** — the codec/method string. Chain multiple with `+` (e.g. `-mzlib+zstd`).
   See [Codec Reference](Codec-Reference) for every valid name and the full static list

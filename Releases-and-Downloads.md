@@ -2,7 +2,14 @@
 
 All releases are on the [GitHub Releases page](https://github.com/YadeWira/ytool/releases).
 
-## Current release: `v0.9.9ai`
+## Current release: `v0.9.9aj`
+
+Published 2026-12-26 from commit `8f6cb12`:
+[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9aj), [Changelog](Changelog).
+
+`-osrep:m7`, for data that is almost the same. A `.ytp` made with it needs 0.9.9ai or later to decode.
+
+### `v0.9.9ai`
 
 Published 2026-12-26 from commit `48ae2f1`:
 [release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9ai), [Changelog](Changelog).

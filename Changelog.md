@@ -140,6 +140,14 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
+## December 2026 — 0.9.9aj
+
+A `.ytp` made with `-osrep:m7` needs 0.9.9ai or later to decode; the rest is the format of 0.9.9ai.
+
+- **`-osrep:m7`**: deduplication that also finds data that is almost the same, and stores the differences. Five versions
+  of ytool (113 MB, `-mzlib`): 26.0 MB, 49.3 with `m6`; with `-l9`, 11.2 and 12.7 MB. `m6` is still the default.
+- **OSREP 1.3.0** inside: the format of `m7` is frozen; the other methods write the same files.
+
 ## December 2026 — 0.9.9ai
 
 A `.ytp` made with `-mfsb` or `-mpoa` needs 0.9.9ai or later to decode; the rest is the format of 0.9.9ah.
