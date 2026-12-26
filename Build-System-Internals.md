@@ -141,7 +141,7 @@ one failing doesn't stop the rest. Builds, from real upstream sources cloned int
 `contrib/.csrc/`: `liblz4.so` (lz4 1.11.1, see
 [Installation and Building](Installation-and-Building) for why Linux ships its own),
 `libzstd.so` (zstd 1.6.0, own checkout `contrib/.csrc/zstd-lib`),
-`pja` (`libpja.so`: PJA 0.9.22's released library, downloaded rather than built and
+`pja` (`libpja.so`: PJA 0.9.23's released library, downloaded rather than built and
 checked against the release's SHA-256, renamed from the release's `pja.so`),
 `preflate` (`libpreflate.so`), `fast-lzma2` (`libfast-lzma2.so`, 1.2.0 from YadeWira/ultra-fast-lzma2), `brunsli`
 (`libbrunsli.so`, needs cmake + vendored brotli static libs). Since 0.9.9a it no longer
@@ -162,7 +162,7 @@ for the actual fix.
 
 Cross-compiles the same plugin set to `.dll` via mingw-w64 + cmake. srep is no longer
 built here (see [srep-builds](https://github.com/YadeWira/srep-builds)). PJA is not
-built either: `pja.dll` (`pja-x86.dll` from the x86 script) is PJA 0.9.22's released
+built either: `pja.dll` (`pja-x86.dll` from the x86 script) is PJA 0.9.23's released
 DLL, downloaded and checked against the release's SHA-256. It imports only
 `kernel32`, `oleaut32` and `user32`.
 Sibling of the Linux plugin script — same upstream sources, different toolchain.

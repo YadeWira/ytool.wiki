@@ -64,7 +64,7 @@ step 3, produces a binary **byte-identical** (sha256 `9c23720e…`) to a build f
 long-lived working tree — which is also how the mORMot trimming was proven harmless.
 
 `pja` (`libpja.so`/`pja.dll`) is the one plugin **not** built from source by these
-scripts. Its library is PJA 0.9.22's released `libpja` binary, downloaded from the GitHub
+scripts. Its library is PJA 0.9.23's released `libpja` binary, downloaded from the GitHub
 release and checked against the release's SHA-256 (the Linux script renames the
 release's `pja.so` to `libpja.so`). packPNG, which was fetched the same way, was removed
 in 0.9.9a along with packMP3; their successors are PPA (0.9.9s) and PMPA (0.9.9v)

@@ -140,6 +140,13 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
+## December 2026 — 0.9.9al
+
+The formats of 0.9.9aj.
+
+- **PJA 0.9.23** (`-mpja`): the same files with a little less memory (79 pictures, 23 MB, compressing: 272 to 257 MB with
+  `-t1`, 514 to 487 MB with `-t8`).
+
 ## December 2026 — 0.9.9ak
 
 The formats of 0.9.9aj.
