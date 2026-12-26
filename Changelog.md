@@ -140,6 +140,18 @@ follows was found by asserting engagement instead.
 - **Removed** a stderr scrape that reported a constant zero to the user, and `-mreflate`
   from the test matrix, where it exercised nothing.
 
+## December 2026 — 0.9.9ai
+
+A `.ytp` made with `-mfsb` or `-mpoa` needs 0.9.9ai or later to decode; the rest is the format of 0.9.9ah.
+
+- **`decode` with several threads** goes on with the blocks that follow while the slowest stream of a block finishes.
+  `YTOOL_AHEAD=<MB>` in the environment sets how much is read ahead (512 MB at most by default, 64 MB on 32 bits; 0: off).
+- **POA 0.7.0** (`-mfsb`, `-mpoa`): smaller files; Vorbis in about half the time. TUNIC with `-munity+fsb -t16`: `precomp`
+  445 → 266 s, `decode` 712 → 134 s.
+- **OSREP 1.2.0** inside: the same files; `m1`, `m2` and `dup` need less memory to compress, and the 32-bit ytool takes
+  2 GiB or more with them.
+- A `.ytp` with data of a newer PJA, PPA, PMPA or POA says so.
+
 ## December 2026 — 0.9.9ah
 
 Same `.ytp` format as 0.9.9ag.

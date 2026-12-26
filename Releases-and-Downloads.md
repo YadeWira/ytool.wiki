@@ -2,7 +2,21 @@
 
 All releases are on the [GitHub Releases page](https://github.com/YadeWira/ytool/releases).
 
-## Current release: `v0.9.9ag`
+## Current release: `v0.9.9ai`
+
+Published 2026-12-26 from commit `48ae2f1`:
+[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9ai), [Changelog](Changelog).
+
+`decode` keeps every thread busy, and POA 0.7.0. A `.ytp` made with `-mfsb` or `-mpoa` needs this version or later.
+
+### `v0.9.9ah`
+
+Published 2026-12-25 from commit `75173d3`:
+[release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9ah), [Changelog](Changelog).
+
+Errors that say what happened, and patterns that skip nothing silently; same `.ytp` format.
+
+### `v0.9.9ag`
 
 Published 2026-12-25 from commit `5b9fac3`:
 [release notes](https://github.com/YadeWira/ytool/releases/tag/v0.9.9ag), [Changelog](Changelog).
